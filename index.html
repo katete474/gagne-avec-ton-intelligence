@@ -2,78 +2,35 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gagne avec ton intelligence</title>
-
 <style>
-body {
-  font-family: Arial, sans-serif;
-  background: #101d35;
-  color: white;
-  text-align: center;
-  padding: 15px;
-}
-.container {
-  max-width: 450px;
-  margin: auto;
-  background: #1d3152;
-  padding: 20px;
-  border-radius: 15px;
-}
-h1 {color: #ffd700;}
-input, select, button {
-  width: 100%;
-  padding: 13px;
-  margin: 8px 0;
-  border-radius: 8px;
-  border: none;
-  box-sizing: border-box;
-  font-size: 16px;
-}
-button {
-  background: #ffd700;
-  color: #101d35;
-  font-weight: bold;
-  cursor: pointer;
-}
-.question {
-  font-size: 20px;
-  margin: 20px 0;
-}
-.option {
-  background: white;
-  color: #101d35;
-}
-.hidden {display:none;}
-#timer {color: #ffd700;font-size: 25px;}
-.notice {font-size: 13px;color: #ddd;}
+body{font-family:Arial;background:#101d35;color:white;text-align:center;padding:15px}
+.container{max-width:450px;margin:auto;background:#1d3152;padding:20px;border-radius:15px}
+h1{color:#ffd700}
+input,select,button{width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px;box-sizing:border-box;font-size:16px}
+button{background:#ffd700;color:#101d35;font-weight:bold}
+.option{background:white;color:#101d35}
+.hidden{display:none}
+#timer{font-size:28px;color:#ffd700}
+.notice{font-size:13px;color:#ddd}
 </style>
 </head>
-
 <body>
-
 <div class="container">
-
 <h1>GAGNE AVEC TON INTELLIGENCE</h1>
 
 <div id="inscription">
 <h2>INSCRIPTION</h2>
-
 <input id="nom" type="text" placeholder="Nom complet">
-<input id="telephone" type="tel" placeholder="Numéro de téléphone">
-
-<p class="notice">
-Version de démonstration : ne saisissez pas votre véritable
-numéro Orange Money ni aucune information financière.
-</p>
-
-<button onclick="inscrire()">S'INSCRIRE</button>
+<input id="telephone" type="tel" placeholder="Téléphone fictif pour le test">
+<p class="notice">Démonstration gratuite. N'entrez aucune information financière réelle.</p>
+<button id="btnInscription" type="button">S'INSCRIRE</button>
 </div>
 
 <div id="accueil" class="hidden">
 <h2>Bienvenue <span id="bienvenue"></span> !</h2>
 <p>Choisis ta mise virtuelle :</p>
-
 <select id="mise">
 <option value="500">500 FC</option>
 <option value="1000">1 000 FC</option>
@@ -81,14 +38,13 @@ numéro Orange Money ni aucune information financière.
 <option value="3000">3 000 FC</option>
 <option value="5000">5 000 FC</option>
 </select>
-
-<button onclick="commencer()">COMMENCER</button>
+<button id="btnCommencer" type="button">COMMENCER</button>
 </div>
 
 <div id="jeu" class="hidden">
 <h2 id="numero"></h2>
 <p id="timer">5</p>
-<div class="question" id="question"></div>
+<div id="question"></div>
 <div id="options"></div>
 </div>
 
@@ -96,27 +52,129 @@ numéro Orange Money ni aucune information financière.
 <h2>RÉSULTAT</h2>
 <p id="score"></p>
 <p id="gain"></p>
-<button onclick="retourAccueil()">RETOURNER À L'ACCUEIL</button>
+<button id="btnRetour" type="button">RETOURNER À L'ACCUEIL</button>
 </div>
 
-<p class="notice">
-Jeu de démonstration gratuit. Aucune mise réelle,
-aucun paiement et aucun gain financier ne sont possibles.
-</p>
-
+<p class="notice">Jeu de démonstration gratuit. Aucun dépôt, paiement ou gain financier réel.</p>
 </div>
 
 <script>
+"use strict";
 
-let joueur = "";
-let mise = 0;
-let score = 0;
-let numeroQuestion = 0;
-let questions = [];
-let temps = 5;
-let chronometre;
+let joueur="";
+let mise=0;
+let score=0;
+let numeroQuestion=0;
+let questions=[];
+let temps=5;
+let chronometre=null;
 
-const banque = [
-{
-q:"Combien font 5 + 3 ?",
-o:["6","8
+const banque=[
+{q:"Combien font 5 + 3 ?",o:["6","8","9","10"],r:1},
+{q:"Quelle est la capitale de la RDC ?",o:["Matadi","Goma","Kinshasa","Mbuji-Mayi"],r:2},
+{q:"Combien de jours compte une semaine ?",o:["5","6","7","8"],r:2},
+{q:"Quel organe pompe le sang ?",o:["Poumon","Cœur","Foie","Rein"],r:1},
+{q:"Combien font 10 × 5 ?",o:["15","40","50","60"],r:2},
+{q:"Quelle planète est appelée planète rouge ?",o:["Mars","Jupiter","Terre","Vénus"],r:0},
+{q:"Combien de mois compte une année ?",o:["10","11","12","13"],r:2},
+{q:"Quel est le contraire de grand ?",o:["Long","Petit","Large","Fort"],r:1},
+{q:"Combien font 100 ÷ 10 ?",o:["5","10","20","50"],r:1},
+{q:"Quel animal est appelé roi de la jungle ?",o:["Éléphant","Lion","Zèbre","Girafe"],r:1}
+];
+
+function afficher(id){
+document.getElementById(id).classList.remove("hidden");
+}
+function cacher(id){
+document.getElementById(id).classList.add("hidden");
+}
+
+function inscrire(){
+const nom=document.getElementById("nom").value.trim();
+const telephone=document.getElementById("telephone").value.trim();
+
+if(!nom || !telephone){
+alert("Veuillez remplir les deux champs.");
+return;
+}
+
+joueur=nom;
+document.getElementById("bienvenue").textContent=joueur;
+cacher("inscription");
+afficher("accueil");
+}
+
+function commencer(){
+mise=Number(document.getElementById("mise").value);
+score=0;
+numeroQuestion=0;
+questions=[...banque].sort(()=>Math.random()-0.5).slice(0,5);
+cacher("accueil");
+afficher("jeu");
+afficherQuestion();
+}
+
+function afficherQuestion(){
+if(numeroQuestion>=5){
+terminer();
+return;
+}
+
+const q=questions[numeroQuestion];
+document.getElementById("numero").textContent="Question "+(numeroQuestion+1)+" / 5";
+document.getElementById("question").textContent=q.q;
+
+const zone=document.getElementById("options");
+zone.innerHTML="";
+
+q.o.forEach((option,index)=>{
+const bouton=document.createElement("button");
+bouton.type="button";
+bouton.textContent=option;
+bouton.className="option";
+bouton.addEventListener("click",()=>repondre(index));
+zone.appendChild(bouton);
+});
+
+temps=5;
+document.getElementById("timer").textContent=temps;
+clearInterval(chronometre);
+
+chronometre=setInterval(()=>{
+temps--;
+document.getElementById("timer").textContent=temps;
+if(temps<=0){
+clearInterval(chronometre);
+numeroQuestion++;
+afficherQuestion();
+}
+},1000);
+}
+
+function repondre(reponse){
+clearInterval(chronometre);
+if(reponse===questions[numeroQuestion].r)score++;
+numeroQuestion++;
+afficherQuestion();
+}
+
+function terminer(){
+clearInterval(chronometre);
+cacher("jeu");
+afficher("resultat");
+document.getElementById("score").textContent="Votre score : "+score+" / 5";
+document.getElementById("gain").textContent=
+"Gain virtuel : "+(score===5?mise*2:0)+" FC";
+}
+
+function retourAccueil(){
+cacher("resultat");
+afficher("accueil");
+}
+
+document.getElementById("btnInscription").addEventListener("click",inscrire);
+document.getElementById("btnCommencer").addEventListener("click",commencer);
+document.getElementById("btnRetour").addEventListener("click",retourAccueil);
+</script>
+</body>
+</html>
