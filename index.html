@@ -3,99 +3,88 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Gagne avec ton intelligence</title>
+<title>GAGNE AVEC TON INTELLIGENCE</title>
 
 <style>
-*{
-box-sizing:border-box;
+* {
+  box-sizing: border-box;
 }
 
-body{
-font-family:Arial,sans-serif;
-background:#101d35;
-color:white;
-text-align:center;
-padding:15px;
-margin:0;
+body {
+  font-family: Arial, sans-serif;
+  background: #101d35;
+  color: white;
+  text-align: center;
+  padding: 15px;
+  margin: 0;
 }
 
-.container{
-max-width:480px;
-margin:20px auto;
-background:#1d3152;
-padding:20px;
-border-radius:15px;
-box-shadow:0 5px 20px #0005;
+.container {
+  max-width: 480px;
+  margin: 20px auto;
+  background: #1d3152;
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 5px 20px #0005;
 }
 
-h1{
-color:#ffd700;
-font-size:25px;
+h1, h2 {
+  color: #ffd700;
 }
 
-h2{
-color:#ffd700;
+input, button {
+  width: 100%;
+  padding: 14px;
+  margin: 8px 0;
+  border: 0;
+  border-radius: 8px;
+  font-size: 16px;
 }
 
-input,select,button{
-width:100%;
-padding:14px;
-margin:8px 0;
-border:0;
-border-radius:8px;
-font-size:16px;
+button {
+  background: #ffd700;
+  color: #101d35;
+  font-weight: bold;
+  cursor: pointer;
 }
 
-input{
-background:white;
-color:#111;
+.hidden {
+  display: none !important;
 }
 
-button{
-background:#ffd700;
-color:#101d35;
-font-weight:bold;
-cursor:pointer;
+.notice {
+  font-size: 13px;
+  color: #ddd;
+  line-height: 1.5;
 }
 
-button:active{
-transform:scale(.98);
+#timer {
+  font-size: 40px;
+  color: #ffd700;
+  font-weight: bold;
 }
 
-.option{
-background:white;
-color:#101d35;
-text-align:left;
+.option {
+  background: white;
+  color: #101d35;
+  text-align: left;
 }
 
-.hidden{
-display:none !important;
+#question {
+  font-size: 19px;
+  margin: 25px 0;
 }
 
-#timer{
-font-size:40px;
-color:#ffd700;
-font-weight:bold;
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
 }
 
-.notice{
-font-size:13px;
-color:#ddd;
-line-height:1.5;
+td, th {
+  border: 1px solid white;
+  padding: 7px;
 }
-
-#question{
-font-size:19px;
-font-weight:bold;
-margin:25px 0;
-line-height:1.5;
-}
-
-#numero{
-font-size:18px;
-}
-
 </style>
 </head>
 
@@ -104,32 +93,448 @@ font-size:18px;
 <div class="container">
 
 <h1>GAGNE AVEC TON INTELLIGENCE</h1>
-
 <p>Teste tes connaissances et ton intelligence !</p>
-
-<!-- INSCRIPTION -->
 
 <div id="inscription">
 
 <h2>INSCRIPTION</h2>
 
-<input
-type="text"
-id="nom"
-placeholder="Votre nom complet"
-autocomplete="name"
->
+<input id="nom" type="text"
+placeholder="Votre nom complet">
 
-<input
-type="tel"
-id="telephone"
-placeholder="Votre numéro de téléphone"
-autocomplete="tel"
->
+<input id="telephone" type="tel"
+placeholder="Votre numéro de téléphone">
 
 <button type="button" id="btnInscription">
 S'INSCRIRE
 </button>
 
+<button type="button" id="btnAdmin">
+ADMINISTRATION
+</button>
+
 <p class="notice">
-Version de démon
+Bienvenue dans notre jeu de connaissances.
+</p>
+
+</div>
+
+<div id="accueil" class="hidden">
+<h2>Bienvenue <span id="nomJoueur"></span></h2>
+<button id="btnJouer">COMMENCER UNE PARTIE</button>
+<button id="btnDeconnexion">DÉCONNEXION</button>
+<button id="btnAdmin2">ADMINISTRATION</button>
+</div>
+
+<div id="jeu" class="hidden">
+<h2>QUESTION <span id="numero"></span>/5</h2>
+<div id="timer">5</div>
+<p id="question"></p>
+<div id="options"></div>
+</div>
+
+<div id="resultat" class="hidden">
+<h2>RÉSULTAT</h2>
+<p id="score"></p>
+<button id="btnRetour">RETOUR À L'ACCUEIL</button>
+</div>
+
+<div id="administration" class="hidden">
+<h2>ESPACE ADMINISTRATEUR</h2>
+<input type="password" id="motDePasse"
+placeholder="Mot de passe administrateur">
+<button id="btnConnexionAdmin">SE CONNECTER</button>
+<div id="tableauAdmin" class="hidden"></div>
+<button id="btnFermerAdmin">FERMER</button>
+</div>
+
+  </div><script>
+
+// BANQUE DE QUESTIONS
+
+const questions = [
+
+{c:"math",q:"Combien font 25 × 16 ?",o:["300","400","450","350"],r:1},
+{c:"math",q:"Résoudre : 3x + 7 = 28.",o:["5","6","7","8"],r:2},
+{c:"math",q:"Quelle est la racine carrée de 2025 ?",o:["35","40","45","50"],r:2},
+{c:"math",q:"Combien font 15% de 800 ?",o:["100","110","120","130"],r:2},
+{c:"math",q:"Si 5 ouvriers terminent un travail en 12 jours, combien de jours pour 10 ouvriers au même rythme ?",o:["4","5","6","8"],r:2},
+{c:"math",q:"Quelle est la valeur de 2 puissance 8 ?",o:["128","256","512","64"],r:1},
+{c:"math",q:"Combien vaut 7² + 6² ?",o:["75","80","85","90"],r:2},
+{c:"math",q:"Résoudre : 5x - 9 = 31.",o:["6","7","8","9"],r:2},
+{c:"math",q:"Quel est le PPCM de 12 et 18 ?",o:["24","30","36","48"],r:2},
+{c:"math",q:"Combien font 3/4 de 200 ?",o:["100","125","150","175"],r:2},
+{c:"math",q:"Un article coûte 20000 FC. Il subit une réduction de 15%. Quel est son nouveau prix ?",o:["16000","17000","18000","18500"],r:1},
+{c:"math",q:"Quelle est la somme des angles d'un triangle ?",o:["90°","180°","270°","360°"],r:1},
+{c:"math",q:"Combien vaut 144 ÷ 12 ?",o:["10","11","12","14"],r:2},
+{c:"math",q:"Si x = 4, combien vaut 2x² + 3 ?",o:["19","25","35","40"],r:2},
+{c:"math",q:"Quel est le cube de 5 ?",o:["25","75","100","125"],r:3},
+
+{c:"culture",q:"Quelle est la capitale de la RDC ?",o:["Lubumbashi","Kinshasa","Mbuji-Mayi","Goma"],r:1},
+{c:"culture",q:"Combien de continents compte-t-on généralement ?",o:["5","6","7","8"],r:2},
+{c:"culture",q:"Qui a écrit Les Misérables ?",o:["Victor Hugo","Molière","Voltaire","Balzac"],r:0},
+{c:"culture",q:"Quelle est la monnaie officielle de la RDC ?",o:["Dollar","Franc CFA","Franc congolais","Euro"],r:2},
+{c:"culture",q:"Quel océan borde l'Afrique à l'ouest ?",o:["Indien","Atlantique","Pacifique","Arctique"],r:1},
+{c:"culture",q:"Quelle est la capitale du Japon ?",o:["Pékin","Séoul","Tokyo","Bangkok"],r:2},
+
+{c:"logique",q:"Complétez : 2, 4, 8, 16, ...",o:["20","24","32","36"],r:2},
+{c:"logique",q:"Quel nombre manque : 3, 6, 12, 24, ...",o:["36","42","48","50"],r:2},
+{c:"logique",q:"Tous les chats sont des animaux. Mimi est un chat. Mimi est donc...",o:["Un oiseau","Un animal","Un poisson","Une plante"],r:1},
+{c:"logique",q:"Quel mot est différent ?",o:["Carré","Triangle","Cercle","Rouge"],r:3},
+{c:"logique",q:"Si hier était lundi, quel jour sera demain ?",o:["Mardi","Mercredi","Jeudi","Dimanche"],r:1},
+
+{c:"science",q:"Quelle planète est surnommée la planète rouge ?",o:["Vénus","Mars","Jupiter","Mercure"],r:1},
+{c:"science",q:"Quel organe pompe le sang ?",o:["Foie","Rein","Cœur","Poumon"],r:2},
+{c:"science",q:"Quel gaz les plantes absorbent-elles principalement pour la photosynthèse ?",o:["Oxygène","Azote","Dioxyde de carbone","Hydrogène"],r:2},
+{c:"science",q:"Combien de chromosomes possède normalement une cellule humaine somatique ?",o:["23","44","46","48"],r:2},
+{c:"science",q:"Quelle est la formule chimique de l'eau ?",o:["CO2","H2O","O2","NaCl"],r:1}
+
+];
+
+// ÉLÉMENTS DU JEU
+
+let joueur = null;
+let serie = [];
+let position = 0;
+let points = 0;
+let temps = 5;
+let horloge = null;
+
+function afficher(id) {
+  ["inscription","accueil","jeu","resultat","administration"]
+  .forEach(x => document.getElementById(x).classList.add("hidden"));
+
+  document.getElementById(id).classList.remove("hidden");
+}
+
+// INSCRIPTION
+
+document.getElementById("btnInscription").addEventListener("click", function() {
+
+  const nom = document.getElementById("nom").value.trim();
+  const telephone = document.getElementById("telephone").value.trim();
+
+  if (nom.length < 2 || telephone.length < 8) {
+    alert("Veuillez entrer un nom et un numéro de téléphone valides.");
+    return;
+  }
+
+  joueur = {nom, telephone};
+
+  const participants = JSON.parse(localStorage.getItem("participants") || "[]");
+
+  participants.push({
+    nom,
+    telephone,
+    date: new Date().toLocaleString(),
+    parties: 0,
+    score: 0
+  });
+
+  localStorage.setItem("participants", JSON.stringify(participants));
+
+  document.getElementById("nomJoueur").textContent = nom;
+
+  afficher("accueil");
+});
+
+// DÉCONNEXION
+
+document.getElementById("btnDeconnexion").addEventListener("click", function() {
+  joueur = null;
+  afficher("inscription");
+});
+
+// COMMENCER LE JEU
+
+document.getElementById("btnJouer").addEventListener("click", commencer);
+
+function choisirAleatoire(liste, nombre) {
+  const copie = [...liste];
+
+  for (let i = copie.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copie[i], copie[j]] = [copie[j], copie[i]];
+  }
+
+  return copie.slice(0, nombre);
+}
+
+function commencer() {
+
+  const maths = choisirAleatoire(questions.filter(q => q.c === "math"), 2);
+  const culture = choisirAleatoire(questions.filter(q => q.c === "culture"), 1);
+  const logique = choisirAleatoire(questions.filter(q => q.c === "logique"), 1);
+  const sciences = choisirAleatoire(questions.filter(q => q.c === "science"), 1);
+
+  serie = choisirAleatoire([...maths,...culture,...logique,...sciences], 5);
+
+  position = 0;
+  points = 0;
+
+  afficher("jeu");
+  afficherQuestion();
+}
+
+// AFFICHER UNE QUESTION
+
+function afficherQuestion() {
+
+  if (position >= serie.length) {
+    terminer();
+    return;
+  }
+
+  const q = serie[position];
+
+  document.getElementById("numero").textContent = position + 1;
+  document.getElementById("question").textContent = q.q;
+
+  const zone = document.getElementById("options");
+  zone.innerHTML = "";
+
+  q.o.forEach((option, index) => {
+
+    const bouton = document.createElement("button");
+    bouton.textContent = option;
+    bouton.className = "option";
+
+    bouton.addEventListener("click", () => repondre(index));
+
+    zone.appendChild(bouton);
+
+  });
+
+  lancerChrono();
+}
+
+// CHRONOMÈTRE
+
+function lancerChrono() {
+
+  clearInterval(horloge);
+
+  temps = 5;
+  document.getElementById("timer").textContent = temps;
+
+  horloge = setInterval(() => {
+
+    temps--;
+
+    document.getElementById("timer").textContent = temps;
+
+    if (temps <= 0) {
+      clearInterval(horloge);
+      position++;
+      afficherQuestion();
+    }
+
+  }, 1000);
+
+}
+
+// RÉPONSE
+
+function repondre(index) {
+
+  clearInterval(horloge);
+
+  if (index === serie[position].r) {
+    points++;
+  }
+
+  position++;
+
+  afficherQuestion();
+
+}
+
+// FIN DU JEU
+
+function terminer() {
+
+  clearInterval(horloge);
+
+  document.getElementById("score").textContent =
+  joueur.nom + ", votre score est de " + points + " / 5.";
+
+  const participants = JSON.parse(localStorage.getItem("participants") || "[]");
+
+  for (let i = participants.length - 1; i >= 0; i--) {
+    if (participants[i].telephone === joueur.telephone) {
+      participants[i].parties++;
+      participants[i].score = points;
+      break;
+    }
+  }
+
+  localStorage.setItem("participants", JSON.stringify(participants));
+
+  afficher("resultat");
+
+}
+
+document.getElementById("btnRetour").addEventListener("click", function() {
+  afficher("accueil");
+});
+
+  </script><script>
+
+// OUVRIR L'ADMINISTRATION
+
+document.getElementById("btnAdmin").addEventListener("click", function() {
+  afficher("administration");
+});
+
+document.getElementById("btnAdmin2").addEventListener("click", function() {
+  afficher("administration");
+});
+
+// CONNEXION ADMINISTRATEUR
+
+document.getElementById("btnConnexionAdmin").addEventListener("click", function() {
+
+  const motDePasse = document.getElementById("motDePasse").value;
+
+  if (motDePasse !== "ADMIN2026") {
+    alert("Mot de passe incorrect !");
+    return;
+  }
+
+  afficherTableau();
+
+});
+
+// TABLEAU ADMINISTRATEUR
+
+function afficherTableau() {
+
+  const participants = JSON.parse(
+    localStorage.getItem("participants") || "[]"
+  );
+
+  const tableau = document.getElementById("tableauAdmin");
+
+  tableau.innerHTML = `
+    <h3>LISTE DES PARTICIPANTS</h3>
+    <p>Nombre total : ${participants.length}</p>
+
+    <div style="overflow-x:auto">
+      <table>
+        <tr>
+          <th>Nom</th>
+          <th>Téléphone</th>
+          <th>Date</th>
+          <th>Parties</th>
+          <th>Score</th>
+        </tr>
+
+        ${participants.map(p => `
+          <tr>
+            <td>${echapper(p.nom)}</td>
+            <td>${echapper(p.telephone)}</td>
+            <td>${echapper(p.date)}</td>
+            <td>${p.parties}</td>
+            <td>${p.score}/5</td>
+          </tr>
+        `).join("")}
+
+      </table>
+    </div>
+
+    <button onclick="exporterParticipants()">
+      TÉLÉCHARGER LES PARTICIPANTS
+    </button>
+
+    <button onclick="effacerParticipants()">
+      EFFACER LES DONNÉES
+    </button>
+  `;
+
+  tableau.classList.remove("hidden");
+
+}
+
+// PROTECTION DE L'AFFICHAGE
+
+function echapper(texte) {
+  return String(texte).replace(/[&<>"']/g, function(caractere) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[caractere];
+  });
+}
+
+// EXPORTER LES PARTICIPANTS
+
+function exporterParticipants() {
+
+  const participants = JSON.parse(
+    localStorage.getItem("participants") || "[]"
+  );
+
+  const contenu = [
+    ["Nom","Téléphone","Date","Parties","Score"],
+    ...participants.map(p => [
+      p.nom,
+      p.telephone,
+      p.date,
+      p.parties,
+      p.score
+    ])
+  ].map(ligne => ligne.join(";")).join("\n");
+
+  const fichier = new Blob(
+    ["\uFEFF" + contenu],
+    {type:"text/csv;charset=utf-8;"}
+  );
+
+  const lien = document.createElement("a");
+
+  lien.href = URL.createObjectURL(fichier);
+  lien.download = "participants.csv";
+  lien.click();
+
+  URL.revokeObjectURL(lien.href);
+
+}
+
+// EFFACER LES DONNÉES
+
+function effacerParticipants() {
+
+  if (!confirm("Voulez-vous vraiment supprimer tous les participants ?")) {
+    return;
+  }
+
+  localStorage.removeItem("participants");
+
+  afficherTableau();
+
+  alert("Les données ont été supprimées.");
+
+}
+
+// FERMER L'ADMINISTRATION
+
+document.getElementById("btnFermerAdmin").addEventListener("click", function() {
+
+  document.getElementById("motDePasse").value = "";
+  document.getElementById("tableauAdmin").classList.add("hidden");
+
+  if (joueur) {
+    afficher("accueil");
+  } else {
+    afficher("inscription");
+  }
+
+});
+
+</script>
+
+</body>
+  </html>
