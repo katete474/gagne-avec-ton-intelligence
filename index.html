@@ -4,19 +4,59 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gagne avec ton intelligence</title>
+
 <style>
-body{font-family:Arial;background:#101d35;color:white;text-align:center;padding:15px}
-.container{max-width:480px;margin:auto;background:#1d3152;padding:20px;border-radius:15px}
+body{
+font-family:Arial;
+background:#101d35;
+color:white;
+text-align:center;
+padding:15px;
+}
+.container{
+max-width:480px;
+margin:auto;
+background:#1d3152;
+padding:20px;
+border-radius:15px;
+}
 h1{color:#ffd700}
-input,select,button{width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px;box-sizing:border-box;font-size:16px}
-button{background:#ffd700;color:#101d35;font-weight:bold}
-.option{background:white;color:#101d35}
+input,select,button{
+width:100%;
+padding:13px;
+margin:8px 0;
+border:0;
+border-radius:8px;
+box-sizing:border-box;
+font-size:16px;
+}
+button{
+background:#ffd700;
+color:#101d35;
+font-weight:bold;
+}
+.option{
+background:white;
+color:#101d35;
+}
 .hidden{display:none}
-#timer{font-size:32px;color:#ffd700;font-weight:bold}
-.notice{font-size:13px;color:#ddd}
-#question{font-size:19px;font-weight:bold;margin:20px 0}
+#timer{
+font-size:32px;
+color:#ffd700;
+font-weight:bold;
+}
+.notice{
+font-size:13px;
+color:#ddd;
+}
+#question{
+font-size:19px;
+font-weight:bold;
+margin:20px 0;
+}
 </style>
 </head>
+
 <body>
 <div class="container">
 
@@ -25,14 +65,16 @@ button{background:#ffd700;color:#101d35;font-weight:bold}
 <div id="inscription">
 <h2>INSCRIPTION</h2>
 <input id="nom" placeholder="Nom complet">
-<input id="telephone" type="tel" placeholder="Téléphone fictif pour le test">
-<p class="notice">Démonstration gratuite. N'entrez aucune information financière réelle.</p>
+<input id="telephone" type="tel" placeholder="Téléphone">
+<p class="notice">Démonstration gratuite.</p>
 <button id="btnInscription">S'INSCRIRE</button>
 </div>
 
 <div id="accueil" class="hidden">
 <h2>Bienvenue <span id="bienvenue"></span> !</h2>
+
 <p>Choisis ta mise virtuelle :</p>
+
 <select id="mise">
 <option value="500">500 FC</option>
 <option value="1000">1 000 FC</option>
@@ -40,7 +82,13 @@ button{background:#ffd700;color:#101d35;font-weight:bold}
 <option value="3000">3 000 FC</option>
 <option value="5000">5 000 FC</option>
 </select>
-<p class="notice">Chaque partie comporte 3 questions difficiles et 2 intermédiaires.</p>
+
+<p class="notice">
+Chaque partie comporte 5 questions :
+2 mathématiques, 1 culture générale,
+1 logique et 1 sciences.
+</p>
+
 <button id="btnCommencer">COMMENCER</button>
 </div>
 
@@ -59,7 +107,11 @@ button{background:#ffd700;color:#101d35;font-weight:bold}
 <button id="btnRetour">RETOURNER À L'ACCUEIL</button>
 </div>
 
-<p class="notice">Jeu de démonstration gratuit. Aucun dépôt, paiement ou gain financier réel.</p>
+<p class="notice">
+Jeu de démonstration gratuit.
+Aucun dépôt ni gain financier réel.
+</p>
+
 </div>
 
 <script>
@@ -77,218 +129,40 @@ let repondu=false;
 const banque=[];
 
 function melanger(tab){
- return [...tab].sort(()=>Math.random()-0.5);
+return [...tab].sort(()=>Math.random()-0.5);
 }
 
-function ajouterQuestion(q,reponse,niveau,ecarts){
- let choix=[reponse,...ecarts.map(e=>reponse+e)];
- choix=[...new Set(choix)].slice(0,4);
- while(choix.length<4) choix.push(reponse+choix.length+17);
- choix=melanger(choix);
- banque.push({
-  q:q,
-  o:choix.map(String),
-  r:choix.indexOf(reponse),
-  niveau:niveau
- });
+function ajouterQuestion(q,options,reponse,categorie){
+
+let choix=melanger(options);
+
+banque.push({
+q:q,
+o:choix.map(String),
+r:choix.indexOf(String(reponse)),
+categorie:categorie
+});
+
 }
 
-/* 250 QUESTIONS INTERMÉDIAIRES */
+/* MATHÉMATIQUES */
 
-for(let i=1;i<=125;i++){
+ajouterQuestion(
+"Calcule : 25 × 12 − 80.",
+["210","220","230","240"],
+"220","Mathématiques");
 
- let a=10+i;
- let b=5+(i%15);
- let c=2+(i%9);
+ajouterQuestion(
+"Résous : 3x + 7 = 34.",
+["7","8","9","10"],
+"9","Mathématiques");
 
- ajouterQuestion(
-  `Calcule : ${a} × ${b} − ${c}.`,
-  a*b-c,
-  "Intermédiaire",
-  [-3,4,9]
- );
+ajouterQuestion(
+"Calcule : (144 ÷ 12) × 15.",
+["160","170","180","190"],
+"180","Mathématiques");
 
- let n=12+i*2;
- let div=2+(i%6);
- let total=n*div;
-
- ajouterQuestion(
-  `Calcule : ${total} ÷ ${div} + ${n}.`,
-  n+n,
-  "Intermédiaire",
-  [-2,3,7]
- );
-}
-
-/* 250 QUESTIONS DIFFICILES */
-
-for(let i=1;i<=125;i++){
-
- let x=5+i;
- let a=2+(i%9);
- let b=3+(i%11);
- let resultat=a*x+b;
-
- ajouterQuestion(
-  `Si ${a}x + ${b} = ${resultat}, quelle est la valeur de x ?`,
-  x,
-  "Difficile",
-  [-2,2,5]
- );
-
- let depart=3+i;
- let raison=3+(i%12);
- let suivant=depart+4*raison;
-
- ajouterQuestion(
-  `Suite numérique : ${depart}, ${depart+raison}, ${depart+2*raison}, ${depart+3*raison}. Quel est le terme suivant ?`,
-  suivant,
-  "Difficile",
-  [-raison,raison,2*raison]
- );
-}
-
-function afficher(id){
- document.getElementById(id).classList.remove("hidden");
-}
-
-function cacher(id){
- document.getElementById(id).classList.add("hidden");
-}
-
-function inscrire(){
- let nom=document.getElementById("nom").value.trim();
- let telephone=document.getElementById("telephone").value.trim();
-
- if(!nom || !telephone){
-  alert("Veuillez remplir les deux champs.");
-  return;
- }
-
- joueur=nom;
- document.getElementById("bienvenue").textContent=joueur;
-
- cacher("inscription");
- afficher("accueil");
-}
-
-function commencer(){
- mise=Number(document.getElementById("mise").value);
- score=0;
- numeroQuestion=0;
-
- let inter=melanger(
-  banque.filter(q=>q.niveau==="Intermédiaire")
- ).slice(0,2);
-
- let difficiles=melanger(
-  banque.filter(q=>q.niveau==="Difficile")
- ).slice(0,3);
-
- questions=melanger([...inter,...difficiles]);
-
- cacher("accueil");
- afficher("jeu");
-
- afficherQuestion();
-}
-
-function afficherQuestion(){
-
- if(numeroQuestion>=5){
-  terminer();
-  return;
- }
-
- let q=questions[numeroQuestion];
- repondu=false;
-
- document.getElementById("numero").textContent=
- "Question "+(numeroQuestion+1)+" / 5";
-
- document.getElementById("niveau").textContent=
- "Niveau : "+q.niveau;
-
- document.getElementById("question").textContent=q.q;
-
- let zone=document.getElementById("options");
- zone.innerHTML="";
-
- q.o.forEach((option,index)=>{
-  let bouton=document.createElement("button");
-  bouton.textContent=option;
-  bouton.className="option";
-
-  bouton.addEventListener("click",()=>{
-   repondre(index);
-  });
-
-  zone.appendChild(bouton);
- });
-
- temps=5;
- document.getElementById("timer").textContent=temps;
-
- clearInterval(chronometre);
-
- chronometre=setInterval(()=>{
-  temps--;
-  document.getElementById("timer").textContent=temps;
-
-  if(temps<=0){
-   clearInterval(chronometre);
-
-   if(!repondu){
-    repondu=true;
-    numeroQuestion++;
-    afficherQuestion();
-   }
-  }
- },1000);
-}
-
-function repondre(reponse){
-
- if(repondu)return;
-
- repondu=true;
- clearInterval(chronometre);
-
- if(reponse===questions[numeroQuestion].r){
-  score++;
- }
-
- numeroQuestion++;
- afficherQuestion();
-}
-
-function terminer(){
-
- clearInterval(chronometre);
- cacher("jeu");
- afficher("resultat");
-
- document.getElementById("score").textContent=
- "Votre score : "+score+" / 5";
-
- document.getElementById("gain").textContent=
- "Gain virtuel : "+(score===5?mise*2:0)+" FC";
-}
-
-function retourAccueil(){
- cacher("resultat");
- afficher("accueil");
-}
-
-document.getElementById("btnInscription")
-.addEventListener("click",inscrire);
-
-document.getElementById("btnCommencer")
-.addEventListener("click",commencer);
-
-document.getElementById("btnRetour")
-.addEventListener("click",retourAccueil);
-
-</script>
-</body>
-</html>
+ajouterQuestion(
+"Quelle est la racine carrée de 625 ?",
+["15","20","25","30"],
+"25","Mathématiques
