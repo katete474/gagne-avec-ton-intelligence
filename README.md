@@ -1,2 +1,2 @@
-# gagne-avec-ton-intelligence
+gagne-avec-ton-intelligence
 Jeux question réponse intelligent 
