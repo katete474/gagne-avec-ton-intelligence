@@ -2,167 +2,134 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Gagne avec ton intelligence</title>
 
 <style>
+*{
+box-sizing:border-box;
+}
+
 body{
-font-family:Arial;
+font-family:Arial,sans-serif;
 background:#101d35;
 color:white;
 text-align:center;
 padding:15px;
+margin:0;
 }
+
 .container{
 max-width:480px;
-margin:auto;
+margin:20px auto;
 background:#1d3152;
 padding:20px;
 border-radius:15px;
+box-shadow:0 5px 20px #0005;
 }
-h1{color:#ffd700}
+
+h1{
+color:#ffd700;
+font-size:25px;
+}
+
+h2{
+color:#ffd700;
+}
+
 input,select,button{
 width:100%;
-padding:13px;
+padding:14px;
 margin:8px 0;
 border:0;
 border-radius:8px;
-box-sizing:border-box;
 font-size:16px;
 }
+
+input{
+background:white;
+color:#111;
+}
+
 button{
 background:#ffd700;
 color:#101d35;
 font-weight:bold;
+cursor:pointer;
 }
+
+button:active{
+transform:scale(.98);
+}
+
 .option{
 background:white;
 color:#101d35;
+text-align:left;
 }
-.hidden{display:none}
+
+.hidden{
+display:none !important;
+}
+
 #timer{
-font-size:32px;
+font-size:40px;
 color:#ffd700;
 font-weight:bold;
 }
+
 .notice{
 font-size:13px;
 color:#ddd;
+line-height:1.5;
 }
+
 #question{
 font-size:19px;
 font-weight:bold;
-margin:20px 0;
+margin:25px 0;
+line-height:1.5;
 }
+
+#numero{
+font-size:18px;
+}
+
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
 <h1>GAGNE AVEC TON INTELLIGENCE</h1>
 
+<p>Teste tes connaissances et ton intelligence !</p>
+
+<!-- INSCRIPTION -->
+
 <div id="inscription">
+
 <h2>INSCRIPTION</h2>
-<input id="nom" placeholder="Nom complet">
-<input id="telephone" type="tel" placeholder="Téléphone">
-<p class="notice">Démonstration gratuite.</p>
-<button id="btnInscription">S'INSCRIRE</button>
-</div>
 
-<div id="accueil" class="hidden">
-<h2>Bienvenue <span id="bienvenue"></span> !</h2>
+<input
+type="text"
+id="nom"
+placeholder="Votre nom complet"
+autocomplete="name"
+>
 
-<p>Choisis ta mise virtuelle :</p>
+<input
+type="tel"
+id="telephone"
+placeholder="Votre numéro de téléphone"
+autocomplete="tel"
+>
 
-<select id="mise">
-<option value="500">500 FC</option>
-<option value="1000">1 000 FC</option>
-<option value="2000">2 000 FC</option>
-<option value="3000">3 000 FC</option>
-<option value="5000">5 000 FC</option>
-</select>
-
-<p class="notice">
-Chaque partie comporte 5 questions :
-2 mathématiques, 1 culture générale,
-1 logique et 1 sciences.
-</p>
-
-<button id="btnCommencer">COMMENCER</button>
-</div>
-
-<div id="jeu" class="hidden">
-<h2 id="numero"></h2>
-<p id="niveau"></p>
-<p id="timer">5</p>
-<div id="question"></div>
-<div id="options"></div>
-</div>
-
-<div id="resultat" class="hidden">
-<h2>RÉSULTAT</h2>
-<p id="score"></p>
-<p id="gain"></p>
-<button id="btnRetour">RETOURNER À L'ACCUEIL</button>
-</div>
+<button type="button" id="btnInscription">
+S'INSCRIRE
+</button>
 
 <p class="notice">
-Jeu de démonstration gratuit.
-Aucun dépôt ni gain financier réel.
-</p>
-
-</div>
-
-<script>
-"use strict";
-
-let joueur="";
-let mise=0;
-let score=0;
-let numeroQuestion=0;
-let questions=[];
-let temps=5;
-let chronometre=null;
-let repondu=false;
-
-const banque=[];
-
-function melanger(tab){
-return [...tab].sort(()=>Math.random()-0.5);
-}
-
-function ajouterQuestion(q,options,reponse,categorie){
-
-let choix=melanger(options);
-
-banque.push({
-q:q,
-o:choix.map(String),
-r:choix.indexOf(String(reponse)),
-categorie:categorie
-});
-
-}
-
-/* MATHÉMATIQUES */
-
-ajouterQuestion(
-"Calcule : 25 × 12 − 80.",
-["210","220","230","240"],
-"220","Mathématiques");
-
-ajouterQuestion(
-"Résous : 3x + 7 = 34.",
-["7","8","9","10"],
-"9","Mathématiques");
-
-ajouterQuestion(
-"Calcule : (144 ÷ 12) × 15.",
-["160","170","180","190"],
-"180","Mathématiques");
-
-ajouterQuestion(
-"Quelle est la racine carrée de 625 ?",
-["15","20","25","30"],
-"25","Mathématiques
+Version de démon
