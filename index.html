@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gagne avec ton intelligence</title>
+
 <style>
 body {
   font-family: Arial, sans-serif;
@@ -20,40 +21,58 @@ body {
   border-radius: 15px;
 }
 h1 {color: #ffd700;}
-button, select {
+input, select, button {
+  width: 100%;
   padding: 13px;
-  margin: 8px;
-  width: 90%;
-  border: none;
+  margin: 8px 0;
   border-radius: 8px;
-  font-size: 17px;
+  border: none;
+  box-sizing: border-box;
+  font-size: 16px;
 }
 button {
-  background: #00bd75;
-  color: white;
+  background: #ffd700;
+  color: #101d35;
   font-weight: bold;
+  cursor: pointer;
 }
-.option {
-  background: #ffffff;
-  color: #14213d;
-}
-#timer {
-  font-size: 35px;
-  color: #ffd700;
-}
-#question {
+.question {
   font-size: 20px;
   margin: 20px 0;
 }
+.option {
+  background: white;
+  color: #101d35;
+}
+.hidden {display:none;}
+#timer {color: #ffd700;font-size: 25px;}
+.notice {font-size: 13px;color: #ddd;}
 </style>
 </head>
+
 <body>
 
 <div class="container">
-<h1>🧠 GAGNE AVEC TON INTELLIGENCE</h1>
-<p>5 questions pour tester ton intelligence !</p>
 
-<h3>Choisis ta mise virtuelle</h3>
+<h1>GAGNE AVEC TON INTELLIGENCE</h1>
+
+<div id="inscription">
+<h2>INSCRIPTION</h2>
+
+<input id="nom" type="text" placeholder="Nom complet">
+<input id="telephone" type="tel" placeholder="Numéro de téléphone">
+
+<p class="notice">
+Version de démonstration : ne saisissez pas votre véritable
+numéro Orange Money ni aucune information financière.
+</p>
+
+<button onclick="inscrire()">S'INSCRIRE</button>
+</div>
+
+<div id="accueil" class="hidden">
+<h2>Bienvenue <span id="bienvenue"></span> !</h2>
+<p>Choisis ta mise virtuelle :</p>
 
 <select id="mise">
 <option value="500">500 FC</option>
@@ -64,98 +83,40 @@ button {
 </select>
 
 <button onclick="commencer()">COMMENCER</button>
+</div>
 
-<h2 id="timer"></h2>
-<h3 id="progression"></h3>
-<div id="question"></div>
-<div id="reponses"></div>
-<h2 id="resultat"></h2>
+<div id="jeu" class="hidden">
+<h2 id="numero"></h2>
+<p id="timer">5</p>
+<div class="question" id="question"></div>
+<div id="options"></div>
+</div>
+
+<div id="resultat" class="hidden">
+<h2>RÉSULTAT</h2>
+<p id="score"></p>
+<p id="gain"></p>
+<button onclick="retourAccueil()">RETOURNER À L'ACCUEIL</button>
+</div>
+
+<p class="notice">
+Jeu de démonstration gratuit. Aucune mise réelle,
+aucun paiement et aucun gain financier ne sont possibles.
+</p>
+
 </div>
 
 <script>
+
+let joueur = "";
+let mise = 0;
+let score = 0;
+let numeroQuestion = 0;
+let questions = [];
+let temps = 5;
+let chronometre;
+
 const banque = [
-{q:"Combien font 8 × 7 ?",r:["54","56","64","48"],c:1},
-{q:"Quelle est la capitale de la RDC ?",r:["Kinshasa","Mbuji-Mayi","Lubumbashi","Goma"],c:0},
-{q:"Combien de côtés possède un hexagone ?",r:["5","6","7","8"],c:1},
-{q:"Quel organe pompe le sang ?",r:["Poumon","Foie","Cœur","Rein"],c:2},
-{q:"Combien font 100 ÷ 4 ?",r:["20","25","30","40"],c:1},
-{q:"Quelle planète est appelée planète rouge ?",r:["Vénus","Mars","Jupiter","Saturne"],c:1},
-{q:"Combien font 12 × 12 ?",r:["124","144","132","154"],c:1},
-{q:"Quel est le plus grand océan ?",r:["Atlantique","Indien","Pacifique","Arctique"],c:2},
-{q:"Combien de minutes dans 2 heures ?",r:["60","100","120","180"],c:2},
-{q:"Quel gaz respirons-nous principalement pour vivre ?",r:["Oxygène","Azote","Hydrogène","CO2"],c:0}
-];
-
-let questions=[];
-let numero=0;
-let score=0;
-let temps;
-let secondes=5;
-
-function commencer(){
-  questions=[...banque].sort(()=>Math.random()-0.5).slice(0,5);
-  numero=0;
-  score=0;
-  document.getElementById("resultat").innerHTML="";
-  afficher();
-}
-
-function afficher(){
-  clearInterval(temps);
-  secondes=5;
-
-  document.getElementById("timer").innerHTML=secondes;
-  document.getElementById("progression").innerHTML=
-  "Question "+(numero+1)+" / 5";
-
-  document.getElementById("question").innerHTML=
-  questions[numero].q;
-
-  let html="";
-  questions[numero].r.forEach((rep,i)=>{
-    html+=`<button class="option" onclick="repondre(${i})">${rep}</button>`;
-  });
-
-  document.getElementById("reponses").innerHTML=html;
-
-  temps=setInterval(()=>{
-    secondes--;
-    document.getElementById("timer").innerHTML=secondes;
-    if(secondes<=0){
-      clearInterval(temps);
-      suivant();
-    }
-  },1000);
-}
-
-function repondre(i){
-  clearInterval(temps);
-  if(i===questions[numero].c) score++;
-  suivant();
-}
-
-function suivant(){
-  numero++;
-  if(numero<5){
-    afficher();
-  }else{
-    terminer();
-  }
-}
-
-function terminer(){
-  document.getElementById("timer").innerHTML="";
-  document.getElementById("question").innerHTML="Partie terminée !";
-  document.getElementById("reponses").innerHTML="";
-
-  let mise=Number(document.getElementById("mise").value);
-  let gain=score===5 ? mise*2 : 0;
-
-  document.getElementById("resultat").innerHTML=
-  "Bonnes réponses : "+score+"/5<br>"+
-  (score===5 ? "🏆 Gain virtuel : "+gain+" FC" :
-  "Dommage ! Gain virtuel : 0 FC");
-}
-</script>
-</body>
-  </html>
+{
+q:"Combien font 5 + 3 ?",
+o:["6","8
