@@ -2,639 +2,145 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GAGNE AVEC TON INTELLIGENCE - ALBERT-KA</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAGNE AVEC TON INTELLIGENCE — ALBERT-KA</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#101827;color:white}
-header{background:#07111f;padding:20px;text-align:center;border-bottom:3px solid #ffc928}
-header h1{color:#ffc928;font-size:23px}
-.container{max-width:700px;margin:20px auto;padding:12px}
-.card{background:#1c2b40;padding:20px;margin-bottom:16px;border-radius:14px}
-h2,h3{text-align:center;color:#ffc928}
-input,select{width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px;font-size:16px}
-button{width:100%;padding:13px;margin:6px 0;border:0;border-radius:9px;background:#ffc928;color:#111;font-weight:bold;font-size:16px}
-button:disabled{opacity:.5}
-.secondary{background:#2878d0;color:white}
-.danger{background:#d83a3a;color:white}
-.hidden{display:none!important}
-.info{background:#0e1a2a;padding:12px;border-radius:8px;margin:10px 0;line-height:1.6}
-.gameChoice{background:#263d5c;border:2px solid #ffc928;color:white;padding:18px;border-radius:12px;margin:10px 0;text-align:center;font-size:18px;cursor:pointer}
-.answer{background:#2878d0;color:white}
-.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
-.chest{background:#9b5a18;color:white;font-size:30px;border:3px solid #ffc928;padding:20px 5px}
-.chest small{display:block;font-size:12px}
-.wheelBox{width:280px;height:280px;max-width:85vw;max-height:85vw;margin:25px auto;position:relative}
-#wheel{width:100%;height:100%;border-radius:50%;border:7px solid #ffc928;background:conic-gradient(#d83a3a 0deg 36deg,#18a66a 36deg 72deg,#d83a3a 72deg 108deg,#d83a3a 108deg 144deg,#18a66a 144deg 180deg,#d83a3a 180deg 216deg,#d83a3a 216deg 252deg,#18a66a 252deg 288deg,#d83a3a 288deg 324deg,#d83a3a 324deg 360deg);transition:transform 4s cubic-bezier(.12,.75,.15,1)}
-.pointer{position:absolute;top:-12px;left:50%;transform:translateX(-50%);border-left:16px solid transparent;border-right:16px solid transparent;border-top:32px solid #ffc928;z-index:2}
-.centerWheel{position:absolute;width:65px;height:65px;border-radius:50%;background:#ffc928;color:#111;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-weight:bold}
-table{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0}
-td,th{border:1px solid #607087;padding:7px;text-align:center}
-th{background:#304965}
-.small{font-size:12px;color:#ddd}
-footer{text-align:center;padding:20px;color:#bbb}
+*{box-sizing:border-box}body{margin:0;padding:14px;background:#101d35;color:#fff;font-family:Arial,sans-serif}
+main{max-width:650px;margin:auto}.card{background:#1d3152;border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 5px 18px #0003}
+h1,h2{color:#ffd75e;text-align:center}p{text-align:center;line-height:1.5}
+button,select,input{width:100%;padding:13px;margin:7px 0;border:0;border-radius:9px;font-size:16px}
+button{background:#00a86b;color:white;font-weight:bold;cursor:pointer}button.secondary{background:#38557d}button.danger{background:#a83245}
+input,select{background:#fff;color:#17243a}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gamebtn{min-height:82px;background:#29466f}.option{background:#fff;color:#15243c}
+.ball,.chest{font-size:26px;min-height:75px;background:#29466f}
+#timer{font-size:34px;color:#ffd75e;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:7px;border:1px solid #526887;text-align:left;overflow-wrap:anywhere}
+.tablewrap{overflow-x:auto}.good{color:#7df0ad}.bad{color:#ff9b9b}.muted{font-size:12px;color:#c5d2e5}
+.wheel{width:190px;height:190px;border-radius:50%;margin:15px auto;background:conic-gradient(#f4c542 0 36deg,#d84b58 36deg 72deg,#4b91d8 72deg 108deg,#d84b58 108deg 144deg,#f4c542 144deg 180deg,#d84b58 180deg 216deg,#4b91d8 216deg 252deg,#d84b58 252deg 288deg,#f4c542 288deg 324deg,#d84b58 324deg 360deg);border:6px solid white;transition:transform 3s ease-out}
+.stat{background:#29466f;padding:10px;border-radius:9px}
 </style>
 </head>
+<body><main>
+<header class="card"><h1>🧠 GAGNE AVEC TON INTELLIGENCE</h1><p>Plateforme de jeux de démonstration — ALBERT-KA</p></header>
 
-<body>
-
-<header>
-<h1>GAGNE AVEC TON INTELLIGENCE</h1>
-<p>Plateforme ALBERT-KA</p>
-</header>
-
-<div class="container">
-
-<!-- INSCRIPTION -->
 <section id="inscription" class="card">
-<h2>Bienvenue sur ALBERT-KA</h2>
-<p>Inscrivez-vous pour commencer.</p>
-
-<input id="nom" type="text" placeholder="Votre nom complet">
-
-<input id="telephone" type="tel"
-inputmode="numeric"
-maxlength="10"
-placeholder="Numéro de téléphone : 10 chiffres"
-oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)">
-
-<button onclick="inscrire()">S'INSCRIRE</button>
-
-<p class="small">Les mises et les gains sont fictifs. Aucun argent réel n'est utilisé.</p>
-
-<button class="secondary" onclick="ouvrirAdmin()">ADMINISTRATION</button>
+<h2>Inscription du participant</h2>
+<input id="nom" placeholder="Nom complet" autocomplete="name">
+<input id="telephone" placeholder="Téléphone (10 chiffres)" inputmode="numeric" maxlength="10">
+<button onclick="inscrire()">S'inscrire / Continuer</button>
+<p class="muted">Les crédits et récompenses sont virtuels. Aucun paiement ni retrait réel n'est activé.</p>
 </section>
 
-<!-- MENU -->
 <section id="menu" class="card hidden">
-<h2>Choisissez votre jeu</h2>
-<div id="bienvenue" class="info"></div>
-
-<div class="gameChoice" onclick="choisirJeu('quiz')">
-🧠 QUESTIONS-RÉPONSES
+<h2>Bienvenue <span id="bienvenue"></span> !</h2>
+<p>Choisissez votre jeu et votre mise virtuelle.</p>
+<label for="mise">Mise virtuelle</label>
+<select id="mise"><option value="500">500 FC</option><option value="1000">1 000 FC</option><option value="2000">2 000 FC</option><option value="3000">3 000 FC</option><option value="5000">5 000 FC</option><option value="7500">7 500 FC</option><option value="10000">10 000 FC</option></select>
+<div class="grid">
+<button class="gamebtn" onclick="choisirJeu('quiz')">🧠 Questions-réponses</button>
+<button class="gamebtn" onclick="choisirJeu('coffres')">🎁 Coffres mystérieux</button>
+<button class="gamebtn" onclick="choisirJeu('roue')">🎡 Roue gagnante</button>
+<button class="gamebtn" onclick="choisirJeu('boules')">🔮 Boules mystérieuses</button>
 </div>
-
-<div class="gameChoice" onclick="choisirJeu('coffres')">
-🎁 COFFRES MYSTÉRIEUX
-</div>
-
-<div class="gameChoice" onclick="choisirJeu('roue')">
-🎡 ROUE TOURNANTE
-</div>
-
-<button class="secondary" onclick="ouvrirAdmin()">ADMINISTRATION</button>
+<button class="secondary" onclick="ouvrirAdmin()">Administration</button>
 </section>
 
-<!-- MISE -->
-<section id="miseSection" class="card hidden">
-<h2>Choisissez votre mise fictive</h2>
-
-<select id="mise">
-<option value="500">500 FC fictifs</option>
-<option value="1000">1 000 FC fictifs</option>
-<option value="2000">2 000 FC fictifs</option>
-<option value="3000">3 000 FC fictifs</option>
-<option value="5000">5 000 FC fictifs</option>
-<option value="7500">7 500 FC fictifs</option>
-<option value="10000">10 000 FC fictifs</option>
-</select>
-
-<button onclick="demarrerJeu()">CONFIRMER</button>
-<button class="secondary" onclick="retourMenu()">RETOUR</button>
+<section id="jeu" class="card hidden">
+<h2 id="titreJeu"></h2><div id="zoneJeu"></div>
+<button class="secondary" onclick="retourMenu()">Retour au menu</button>
 </section>
 
-<!-- QUIZ -->
-<section id="quizSection" class="card hidden">
-<h2>Questions-réponses</h2>
-<div class="info">
-Question <span id="numeroQuestion">1</span>/5 |
-Temps : <span id="temps">5</span> secondes
-</div>
-<div id="question"></div>
-<div id="reponses"></div>
-<div id="scoreActuel" class="info">Score : 0/5</div>
+<section id="resultat" class="card hidden">
+<h2 id="titreResultat"></h2><div id="detailsResultat"></div>
+<button onclick="retourMenu()">Continuer</button>
+<button class="secondary" onclick="partager()">Partager le résultat</button>
 </section>
 
-<!-- COFFRES -->
-<section id="coffresSection" class="card hidden">
-<h2>🎁 Coffres mystérieux</h2>
-<div class="info">
-Chaque coffre a individuellement 30 % de chances de contenir un gain fictif.
-</div>
-<div id="listeCoffres" class="chests"></div>
-</section>
-
-<!-- ROUE -->
-<section id="roueSection" class="card hidden">
-<h2>🎡 Roue tournante</h2>
-<div class="info">
-3 secteurs gagnants sur 10, soit 30 % de chances de gain.
-</div>
-<div class="wheelBox">
-<div class="pointer"></div>
-<div id="wheel"></div>
-<div class="centerWheel">ALBERT</div>
-</div>
-<button id="boutonRoue" onclick="tournerRoue()">TOURNER LA ROUE</button>
-</section>
-
-<!-- RESULTAT -->
-<section id="resultatSection" class="card hidden">
-<h2 id="titreResultat">Résultat</h2>
-<div id="detailsResultat" class="info"></div>
-<button onclick="partagerResultat()">PARTAGER</button>
-<button onclick="retourMenu()">REJOUER</button>
-</section>
-
-<!-- ADMINISTRATION -->
-<section id="adminSection" class="card hidden">
-<h2>🔐 ADMINISTRATION ALBERT-KA</h2>
-
-<div id="connexionAdmin">
-<input id="motDePasse" type="password" placeholder="Mot de passe administrateur">
-<button onclick="verifierAdmin()">SE CONNECTER</button>
-<button class="secondary" onclick="fermerAdmin()">RETOUR</button>
-</div>
-
+<section id="admin" class="card hidden">
+<h2>Tableau de bord administratif</h2>
+<div id="loginAdmin"><input id="mdpAdmin" type="password" placeholder="Mot de passe administrateur"><button onclick="connexionAdmin()">Se connecter</button></div>
 <div id="contenuAdmin" class="hidden">
-
-<h3>📊 STATISTIQUES GÉNÉRALES</h3>
-<div id="statistiques" class="info"></div>
-
-<h3>🏆 GAGNANTS DES QUESTIONS-RÉPONSES</h3>
-<div id="gagnantsQuiz"></div>
-
-<h3>🎁 GAGNANTS DES COFFRES MYSTÉRIEUX</h3>
-<div id="gagnantsCoffres"></div>
-
-<h3>🎡 GAGNANTS DE LA ROUE TOURNANTE</h3>
-<div id="gagnantsRoue"></div>
-
-<h3>📋 HISTORIQUE COMPLET</h3>
-<button onclick="exporterCSV()">TÉLÉCHARGER LE FICHIER CSV</button>
-<button class="danger" onclick="effacerHistorique()">EFFACER L'HISTORIQUE</button>
-
-<div style="overflow-x:auto">
-<table>
-<thead>
-<tr>
-<th>Nom</th>
-<th>Téléphone</th>
-<th>Jeu</th>
-<th>Mise</th>
-<th>Résultat</th>
-<th>Gain</th>
-<th>Date</th>
-</tr>
-</thead>
-<tbody id="tableHistorique"></tbody>
-</table>
-</div>
-
-<button class="secondary" onclick="fermerAdmin()">FERMER ADMINISTRATION</button>
-</div>
+<div class="grid" id="stats"></div>
+<h3>🏆 Gagnants par jeu</h3><div id="gagnants"></div>
+<h3>❌ Perdants par jeu</h3><div id="perdants"></div>
+<h3>Historique général</h3><button onclick="exporterCSV()">Exporter l'historique CSV</button><button class="danger" onclick="effacerHistorique()">Effacer l'historique de cet appareil</button>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th>Nom</th><th>Téléphone</th><th>Jeu</th><th>Mise</th><th>Résultat</th><th>Gain</th></tr></thead><tbody id="historique"></tbody></table></div>
+<p class="muted">Limite technique : cet historique est enregistré uniquement dans le navigateur et l'appareil où la partie est jouée. Il n'est pas partagé entre les téléphones.</p>
+</div><button class="secondary" onclick="fermerAdmin()">Fermer</button>
 </section>
-
-</div>
-
-<footer>
-ALBERT-KA © 2026<br>
-Version de démonstration - Crédits fictifs uniquement.
-</footer>
-
+</main>
 <script>
-
-/* NAVIGATION */
-
-let participant=null;
-let jeuActuel="";
-let miseActuelle=0;
-let questions=[];
-let position=0;
-let score=0;
-let chronometre=null;
-let tempsRestant=5;
-let partieTerminee=false;
-
-const multiplicateurs=[2,3,5,10];
-
-function afficher(id){
-const sections=["inscription","menu","miseSection","quizSection","coffresSection","roueSection","resultatSection","adminSection"];
-sections.forEach(s=>document.getElementById(s).classList.add("hidden"));
-document.getElementById(id).classList.remove("hidden");
-}
-
-function echapper(t){
-return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
-}
-
-/* INSCRIPTION : EXACTEMENT 10 CHIFFRES */
-
-function inscrire(){
-const nom=document.getElementById("nom").value.trim();
-const telephone=document.getElementById("telephone").value.trim();
-
-if(nom.length<2){
-alert("Veuillez saisir votre nom complet.");
-return;
-}
-
-if(!/^[0-9]{10}$/.test(telephone)){
-alert("Le numéro de téléphone doit contenir exactement 10 chiffres.");
-return;
-}
-
-participant={nom,telephone};
-
-document.getElementById("bienvenue").innerHTML=
-"Bienvenue <b>"+echapper(nom)+"</b> ! Choisissez votre jeu.";
-
-afficher("menu");
-}
-
-function choisirJeu(jeu){
-jeuActuel=jeu;
-afficher("miseSection");
-}
-
-function retourMenu(){
-clearInterval(chronometre);
-afficher("menu");
-}
-
-function demarrerJeu(){
-miseActuelle=Number(document.getElementById("mise").value);
-partieTerminee=false;
-
-if(jeuActuel==="quiz") commencerQuiz();
-if(jeuActuel==="coffres") commencerCoffres();
-if(jeuActuel==="roue") commencerRoue();
-}
-
-/* BANQUE DE QUESTIONS */
-
-const banqueQuestions=[
-{q:"Combien font 2 + 3 ?",r:["4","5","6"],b:1},
-{q:"Quelle est la capitale de la RDC ?",r:["Kinshasa","Lubumbashi","Mbuji-Mayi"],b:0},
-{q:"Combien de jours compte une semaine ?",r:["5","6","7"],b:2},
-{q:"Quel animal donne du lait ?",r:["Lionne","Vache","Aigle"],b:1},
-{q:"Combien font 10 - 4 ?",r:["5","6","7"],b:1},
-{q:"Quelle planète habitons-nous ?",r:["Mars","Terre","Jupiter"],b:1},
-{q:"Combien de mois compte une année ?",r:["10","11","12"],b:2},
-{q:"Quelle est la couleur du ciel par beau temps ?",r:["Bleue","Verte","Noire"],b:0},
-{q:"Combien font 3 × 3 ?",r:["6","9","12"],b:1},
-{q:"Quel organe permet de voir ?",r:["Oreille","Œil","Nez"],b:1},
-{q:"Combien font 12 × 5 ?",r:["50","60","70"],b:1},
-{q:"Quelle est la monnaie de la RDC ?",r:["Dollar","Franc congolais","Euro"],b:1},
-{q:"Quel est le plus grand océan ?",r:["Atlantique","Indien","Pacifique"],b:2},
-{q:"Combien de côtés a un hexagone ?",r:["5","6","8"],b:1},
-{q:"Quel gaz les plantes absorbent-elles ?",r:["Oxygène","Azote","Dioxyde de carbone"],b:2},
-{q:"Combien font 144 ÷ 12 ?",r:["10","12","14"],b:1},
-{q:"En quelle année la RDC est-elle devenue indépendante ?",r:["1960","1965","1970"],b:0},
-{q:"Quelle est la formule chimique de l'eau ?",r:["CO2","H2O","O2"],b:1},
-{q:"Combien de minutes compte une heure ?",r:["30","60","100"],b:1},
-{q:"Quel continent abrite la RDC ?",r:["Asie","Afrique","Europe"],b:1},
-{q:"Quelle est la racine carrée de 169 ?",r:["11","12","13"],b:2},
-{q:"Quel est le plus petit nombre premier ?",r:["1","2","3"],b:1},
-{q:"Qui a formulé la théorie de la relativité ?",r:["Newton","Einstein","Galilée"],b:1},
-{q:"Combien de degrés mesure un angle droit ?",r:["45","90","180"],b:1},
-{q:"Quel est le résultat de 15² ?",r:["125","225","250"],b:1},
-{q:"Quel organe produit l'insuline ?",r:["Foie","Pancréas","Rein"],b:1},
-{q:"Quelle est la formule du sel de cuisine ?",r:["NaCl","HCl","KCl"],b:0},
-{q:"Combien de chromosomes possède normalement l'être humain ?",r:["23","46","48"],b:1},
-{q:"Quel est le plus grand désert chaud ?",r:["Gobi","Sahara","Kalahari"],b:1},
-{q:"Quelle est l'unité de résistance électrique ?",r:["Volt","Ohm","Watt"],b:1}
+const $=id=>document.getElementById(id);
+const jeux={quiz:"Questions-réponses",coffres:"Coffres mystérieux",roue:"Roue gagnante",boules:"Boules mystérieuses"};
+let participant=null,mise=500,jeuActuel="",score=0,qIndex=0,questions=[],timer=null,secondes=5,lastResult=null;
+const banque=[
+{q:"Combien font 8 × 7 ?",r:["54","56","64","48"],c:1},
+{q:"Quelle est la capitale de la RDC ?",r:["Kinshasa","Mbuji-Mayi","Lubumbashi","Goma"],c:0},
+{q:"Combien de côtés possède un hexagone ?",r:["5","6","7","8"],c:1},
+{q:"Quel organe pompe le sang ?",r:["Poumon","Foie","Cœur","Rein"],c:2},
+{q:"Combien font 100 ÷ 4 ?",r:["20","25","30","40"],c:1},
+{q:"Quelle planète est appelée planète rouge ?",r:["Vénus","Mars","Jupiter","Saturne"],c:1},
+{q:"Combien font 12 × 12 ?",r:["124","144","132","154"],c:1},
+{q:"Quel est le plus grand océan ?",r:["Atlantique","Indien","Pacifique","Arctique"],c:2},
+{q:"Combien de minutes dans 2 heures ?",r:["60","100","120","180"],c:2},
+{q:"Combien font 9 × 6 ?",r:["45","54","63","56"],c:1},
+{q:"Quel est le contraire de « rapide » ?",r:["Lent","Fort","Grand","Court"],c:0},
+{q:"Combien de jours compte une année bissextile ?",r:["364","365","366","367"],c:2}
 ];
-
-function melanger(tab){
-return tab.sort(()=>Math.random()-.5);
+function afficher(id){["inscription","menu","jeu","resultat","admin"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+$("telephone").addEventListener("input",e=>e.target.value=e.target.value.replace(/\D/g,"").slice(0,10));
+function inscrire(){
+ let nom=$("nom").value.trim(),tel=$("telephone").value.replace(/\D/g,"");
+ if(nom.length<2){alert("Veuillez saisir votre nom complet.");return}
+ if(!/^\d{10}$/.test(tel)){alert("Le numéro doit contenir exactement 10 chiffres.");return}
+ participant={nom,tel};$("bienvenue").textContent=nom;afficher("menu");
 }
-
-/* QUIZ */
-
-function commencerQuiz(){
-questions=melanger([...banqueQuestions]).slice(0,5);
-position=0;
-score=0;
-afficher("quizSection");
-afficherQuestion();
+function choisirJeu(j){jeuActuel=j;mise=Number($("mise").value);$("titreJeu").textContent=jeux[j];afficher("jeu");
+ if(j==="quiz")demarrerQuiz();if(j==="coffres")demarrerCoffres();if(j==="roue")demarrerRoue();if(j==="boules")demarrerBoules();}
+function zone(html){$("zoneJeu").innerHTML=html}
+function demarrerQuiz(){
+ questions=[...banque].sort(()=>Math.random()-.5).slice(0,5);qIndex=0;score=0;afficherQuestion();
 }
-
 function afficherQuestion(){
-clearInterval(chronometre);
-
-if(position>=5){
-terminerQuiz();
-return;
+ clearInterval(timer);secondes=5;let q=questions[qIndex];
+ zone(`<h3>Question ${qIndex+1}/5</h3><div id="timer">${secondes}</div><h3>${q.q}</h3><div id="options"></div>`);
+ q.r.forEach((rep,i)=>{let b=document.createElement("button");b.className="option";b.textContent=rep;b.onclick=()=>repondre(i);$("options").appendChild(b)});
+ timer=setInterval(()=>{secondes--;$("timer").textContent=secondes;if(secondes<=0){clearInterval(timer);suivante()}},1000);
 }
-
-const q=questions[position];
-
-document.getElementById("numeroQuestion").textContent=position+1;
-document.getElementById("question").textContent=q.q;
-document.getElementById("scoreActuel").textContent="Score : "+score+"/5";
-
-const zone=document.getElementById("reponses");
-zone.innerHTML="";
-
-q.r.forEach((rep,i)=>{
-const b=document.createElement("button");
-b.className="answer";
-b.textContent=rep;
-b.onclick=()=>repondre(i);
-zone.appendChild(b);
-});
-
-tempsRestant=5;
-document.getElementById("temps").textContent=5;
-
-chronometre=setInterval(()=>{
-tempsRestant--;
-document.getElementById("temps").textContent=tempsRestant;
-
-if(tempsRestant<=0){
-clearInterval(chronometre);
-position++;
-afficherQuestion();
+function repondre(i){clearInterval(timer);if(i===questions[qIndex].c)score++;suivante()}
+function suivante(){qIndex++;if(qIndex<5)afficherQuestion();else{
+ let gagne=score===5 && Math.random()<.30;terminer(gagne,gagne?2:0,`Bonnes réponses : ${score}/5.`+(score===5?" Votre résultat a été tiré.":" Il fallait obtenir 5/5."));
+}}
+function demarrerCoffres(){zone("<p>Choisissez un coffre mystérieux.</p><div class='grid' id='coffreGrid'></div>");for(let i=0;i<6;i++){let b=document.createElement("button");b.className="chest";b.textContent="🎁 Coffre "+(i+1);b.onclick=()=>ouvrirCoffre(b);$("coffreGrid").appendChild(b)}}
+function ouvrirCoffre(b){if(b.disabled)return;document.querySelectorAll(".chest").forEach(x=>x.disabled=true);let gagne=Math.random()<.30;let mult=gagne?[2,3,5,10][Math.floor(Math.random()*4)]:0;b.textContent=gagne?"🏆 GAGNÉ":"📦 VIDE";terminer(gagne,mult,"Vous avez ouvert le coffre sélectionné.");}
+function demarrerRoue(){zone("<p>Appuyez pour faire tourner la roue.</p><div class='wheel' id='wheel'></div><button onclick='tournerRoue()'>FAIRE TOURNER</button>");}
+function tournerRoue(){let b=document.querySelector("#zoneJeu button");if(b.disabled)return;b.disabled=true;let secteur=Math.floor(Math.random()*10),gagnants={1:2,4:3,7:5};let gagne=Object.prototype.hasOwnProperty.call(gagnants,secteur),mult=gagne?gagnants[secteur]:0;$("wheel").style.transform=`rotate(${2160+secteur*36+18}deg)`;setTimeout(()=>terminer(gagne,mult,"La roue a terminé sa rotation."),3100)}
+function demarrerBoules(){
+ let cible=String(1+Math.floor(Math.random()*9));
+ let labels=[cible,cible,cible];while(labels.length<10){let n=String(1+Math.floor(Math.random()*9));if(n!==cible)labels.push(n)}
+ for(let i=labels.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[labels[i],labels[j]]=[labels[j],labels[i]]}
+ zone(`<p>Numéro cible : <strong style="font-size:34px;color:#ffd75e">${cible}</strong></p><p>Choisissez une boule pour découvrir son numéro.</p><div class="grid" id="ballGrid"></div>`);
+ labels.forEach((n,i)=>{let b=document.createElement("button");b.className="ball";b.textContent="🔵 Boule "+(i+1);b.onclick=()=>{document.querySelectorAll(".ball").forEach(x=>x.disabled=true);b.textContent="🔮 "+n;let gagne=n===cible;setTimeout(()=>terminer(gagne,gagne?3:0,`Numéro cible : ${cible}. Numéro révélé : ${n}.`),700)};$("ballGrid").appendChild(b)});
 }
-},1000);
+function terminer(gagne,mult,message){
+ clearInterval(timer);let gain=gagne?mise*mult:0;lastResult={gagne,jeu:jeux[jeuActuel],mise,mult,gain,message};
+ enregistrer(lastResult);$("titreResultat").textContent=gagne?"🏆 FÉLICITATIONS, VOUS AVEZ GAGNÉ !":"Dommage, cette fois vous avez perdu.";
+ $("detailsResultat").innerHTML=`<p>${message}</p><p>Jeu : ${jeux[jeuActuel]}<br>Mise virtuelle : ${mise.toLocaleString("fr-FR")} FC<br>Résultat : <strong class="${gagne?"good":"bad"}">${gagne?"GAGNANT":"PERDANT"}</strong><br>Gain virtuel : <strong>${gain.toLocaleString("fr-FR")} FC</strong></p><p>${gagne?"Bravo ! Votre résultat gagnant est enregistré.":"ALBERT-KA vous remercie pour votre participation. Partagez la plateforme avec vos amis !"}</p>`;afficher("resultat");
 }
-
-function repondre(index){
-if(partieTerminee)return;
-
-clearInterval(chronometre);
-
-if(index===questions[position].b)score++;
-
-position++;
-afficherQuestion();
-}
-
-function terminerQuiz(){
-partieTerminee=true;
-
-const eligible=score===5;
-const gagne=eligible && Math.random()<0.30;
-
-afficherResultat(
-"Questions-réponses",
-gagne,
-gagne?2:0,
-"Score obtenu : "+score+"/5. Il fallait obtenir 5/5 puis réussir le tirage à 30 %."
-);
-}
-
-/* COFFRES */
-
-function commencerCoffres(){
-afficher("coffresSection");
-
-const zone=document.getElementById("listeCoffres");
-zone.innerHTML="";
-
-for(let i=0;i<6;i++){
-const b=document.createElement("button");
-b.className="chest";
-b.innerHTML="🎁<small>Coffre "+(i+1)+"</small>";
-b.onclick=()=>ouvrirCoffre(b);
-zone.appendChild(b);
-}
-}
-
-function ouvrirCoffre(bouton){
-if(partieTerminee)return;
-partieTerminee=true;
-
-const gagne=Math.random()<0.30;
-const mult=gagne?multiplicateurs[Math.floor(Math.random()*4)]:0;
-
-bouton.innerHTML=gagne?"💰<small>×"+mult+"</small>":"📭<small>VIDE</small>";
-
-document.querySelectorAll(".chest").forEach(b=>b.disabled=true);
-
-afficherResultat(
-"Coffres mystérieux",
-gagne,
-mult,
-gagne?"Félicitations ! Vous avez trouvé un coffre gagnant.":"Ce coffre était vide. Merci pour votre participation."
-);
-}
-
-/* ROUE */
-
-function commencerRoue(){
-afficher("roueSection");
-document.getElementById("wheel").style.transform="rotate(0deg)";
-document.getElementById("boutonRoue").disabled=false;
-}
-
-function tournerRoue(){
-if(partieTerminee)return;
-
-partieTerminee=true;
-document.getElementById("boutonRoue").disabled=true;
-
-const secteur=Math.floor(Math.random()*10);
-const gagnants={1:2,4:3,7:5};
-const gagne=Object.prototype.hasOwnProperty.call(gagnants,secteur);
-const mult=gagne?gagnants[secteur]:0;
-
-const rotation=360*6+(360-secteur*36);
-document.getElementById("wheel").style.transform="rotate("+rotation+"deg)";
-
-setTimeout(()=>{
-afficherResultat(
-"Roue gagnante",
-gagne,
-mult,
-gagne?"Félicitations ! La roue s'est arrêtée sur un secteur gagnant.":"La roue s'est arrêtée sur un secteur perdant."
-);
-},4200);
-}
-
-/* RÉSULTATS ET HISTORIQUE */
-
-function afficherResultat(jeu,gagne,mult,message){
-const gain=gagne?miseActuelle*mult:0;
-
-document.getElementById("titreResultat").textContent=
-gagne?"🎉 FÉLICITATIONS !":"PARTIE TERMINÉE";
-
-document.getElementById("detailsResultat").innerHTML=
-"<b>Jeu :</b> "+echapper(jeu)+"<br>"+
-"<b>Mise fictive :</b> "+miseActuelle+" FC<br>"+
-"<b>Résultat :</b> "+(gagne?"GAGNÉ":"PERDU")+"<br>"+
-"<b>Multiplicateur :</b> ×"+mult+"<br>"+
-"<b>Gain fictif :</b> "+gain+" FC<br><br>"+
-echapper(message)+
-"<br><br><b>ALBERT-KA vous remercie pour votre participation ! Partagez la plateforme avec vos amis.</b>";
-
-enregistrer(jeu,gagne,mult,gain);
-afficher("resultatSection");
-}
-
-function enregistrer(jeu,gagne,mult,gain){
-const historique=JSON.parse(localStorage.getItem("albertka_historique")||"[]");
-
-historique.push({
-nom:participant.nom,
-telephone:participant.telephone,
-jeu:jeu,
-mise:miseActuelle,
-resultat:gagne?"GAGNÉ":"PERDU",
-multiplicateur:mult,
-gain:gain,
-date:new Date().toLocaleString("fr-FR")
-});
-
-localStorage.setItem("albertka_historique",JSON.stringify(historique));
-}
-
-function partagerResultat(){
-const texte="Découvrez GAGNE AVEC TON INTELLIGENCE - ALBERT-KA : "+location.href;
-
-if(navigator.share){
-navigator.share({title:"ALBERT-KA",text:texte,url:location.href});
-}else{
-window.open("https://wa.me/?text="+encodeURIComponent(texte),"_blank");
-}
-}
-
-/* ADMINISTRATION */
-
-function ouvrirAdmin(){
-afficher("adminSection");
-document.getElementById("connexionAdmin").classList.remove("hidden");
-document.getElementById("contenuAdmin").classList.add("hidden");
-document.getElementById("motDePasse").value="";
-}
-
-function verifierAdmin(){
-if(document.getElementById("motDePasse").value==="ALBERT2026"){
-document.getElementById("connexionAdmin").classList.add("hidden");
-document.getElementById("contenuAdmin").classList.remove("hidden");
-chargerAdmin();
-}else{
-alert("Mot de passe incorrect !");
-}
-}
-
-function tableauGagnants(id,jeu){
-const historique=JSON.parse(localStorage.getItem("albertka_historique")||"[]");
-const gagnants=historique.filter(x=>x.resultat==="GAGNÉ" && x.jeu===jeu);
-
-let html="";
-
-if(gagnants.length===0){
-html="<div class='info'>Aucun gagnant enregistré pour ce jeu.</div>";
-}else{
-html="<div style='overflow-x:auto'><table><tr><th>Nom</th><th>Téléphone</th><th>Mise</th><th>Gain fictif</th><th>Date</th></tr>";
-
-gagnants.slice().reverse().forEach(x=>{
-html+="<tr>"+
-"<td>"+echapper(x.nom)+"</td>"+
-"<td>"+echapper(x.telephone)+"</td>"+
-"<td>"+x.mise+" FC</td>"+
-"<td>"+x.gain+" FC</td>"+
-"<td>"+echapper(x.date)+"</td>"+
-"</tr>";
-});
-
-html+="</table></div>";
-}
-
-document.getElementById(id).innerHTML=html;
-}
-
+function enregistrer(r){let h=JSON.parse(localStorage.getItem("albertka_historique")||"[]");h.unshift({date:new Date().toLocaleString("fr-FR"),nom:participant.nom,tel:participant.tel,jeu:r.jeu,mise:r.mise,resultat:r.gagne?"Gagné":"Perdu",gain:r.gain});localStorage.setItem("albertka_historique",JSON.stringify(h))}
+function retourMenu(){clearInterval(timer);afficher("menu")}
+function partager(){let t=`Je viens de jouer à ${lastResult.jeu} sur GAGNE AVEC TON INTELLIGENCE - ALBERT-KA !`;if(navigator.share)navigator.share({text:t,url:location.href});else if(navigator.clipboard)navigator.clipboard.writeText(t+" "+location.href).then(()=>alert("Message copié."));else alert(t)}
+function ouvrirAdmin(){afficher("admin")}
+function connexionAdmin(){if($("mdpAdmin").value!=="ALBERT2026"){alert("Mot de passe incorrect.");return}$("loginAdmin").classList.add("hidden");$("contenuAdmin").classList.remove("hidden");chargerAdmin()}
 function chargerAdmin(){
-const historique=JSON.parse(localStorage.getItem("albertka_historique")||"[]");
-
-const total=historique.length;
-const gagnants=historique.filter(x=>x.resultat==="GAGNÉ").length;
-const perdants=total-gagnants;
-const mises=historique.reduce((s,x)=>s+x.mise,0);
-const gains=historique.reduce((s,x)=>s+x.gain,0);
-const participants=new Set(historique.map(x=>x.telephone)).size;
-
-const quiz=historique.filter(x=>x.resultat==="GAGNÉ" && x.jeu==="Questions-réponses").length;
-const coffres=historique.filter(x=>x.resultat==="GAGNÉ" && x.jeu==="Coffres mystérieux").length;
-const roue=historique.filter(x=>x.resultat==="GAGNÉ" && x.jeu==="Roue gagnante").length;
-
-document.getElementById("statistiques").innerHTML=
-"<b>Participants :</b> "+participants+"<br>"+
-"<b>Parties jouées :</b> "+total+"<br>"+
-"<b>Total gagnants :</b> "+gagnants+"<br>"+
-"<b>Total perdants :</b> "+perdants+"<br>"+
-"<b>Gagnants questions-réponses :</b> "+quiz+"<br>"+
-"<b>Gagnants coffres mystérieux :</b> "+coffres+"<br>"+
-"<b>Gagnants roue tournante :</b> "+roue+"<br>"+
-"<b>Total mises fictives :</b> "+mises.toLocaleString("fr-FR")+" FC<br>"+
-"<b>Total gains fictifs :</b> "+gains.toLocaleString("fr-FR")+" FC";
-
-tableauGagnants("gagnantsQuiz","Questions-réponses");
-tableauGagnants("gagnantsCoffres","Coffres mystérieux");
-tableauGagnants("gagnantsRoue","Roue gagnante");
-
-const tbody=document.getElementById("tableHistorique");
-tbody.innerHTML="";
-
-historique.slice().reverse().forEach(x=>{
-const tr=document.createElement("tr");
-
-[x.nom,x.telephone,x.jeu,x.mise+" FC",x.resultat,x.gain+" FC",x.date].forEach(val=>{
-const td=document.createElement("td");
-td.textContent=val;
-tr.appendChild(td);
-});
-
-tbody.appendChild(tr);
-});
+ let h=JSON.parse(localStorage.getItem("albertka_historique")||"[]"),wins=h.filter(x=>x.resultat==="Gagné"),loss=h.filter(x=>x.resultat==="Perdu");
+ $("stats").innerHTML=[["Participations",h.length],["Gagnants",wins.length],["Perdants",loss.length],["Mises virtuelles",h.reduce((s,x)=>s+x.mise,0).toLocaleString("fr-FR")+" FC"],["Gains virtuels",wins.reduce((s,x)=>s+x.gain,0).toLocaleString("fr-FR")+" FC"]].map(x=>`<div class="stat"><b>${x[0]}</b><br>${x[1]}</div>`).join("");
+ $("gagnants").innerHTML=renderGroup(wins);$("perdants").innerHTML=renderGroup(loss);
+ $("historique").innerHTML=h.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.nom)}</td><td>${esc(x.tel)}</td><td>${esc(x.jeu)}</td><td>${x.mise}</td><td>${x.resultat}</td><td>${x.gain}</td></tr>`).join("");
 }
-
-/* EXPORT CSV */
-
-function exporterCSV(){
-const historique=JSON.parse(localStorage.getItem("albertka_historique")||"[]");
-
-if(!historique.length){
-alert("Aucune donnée à exporter.");
-return;
-}
-
-const colonnes=["Nom","Téléphone","Jeu","Mise","Résultat","Multiplicateur","Gain","Date"];
-
-const lignes=historique.map(x=>[
-x.nom,x.telephone,x.jeu,x.mise,x.resultat,x.multiplicateur,x.gain,x.date
-]);
-
-const csv=[colonnes,...lignes]
-.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";"))
-.join("\n");
-
-const fichier=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
-const url=URL.createObjectURL(fichier);
-const lien=document.createElement("a");
-
-lien.href=url;
-lien.download="historique_ALBERT_KA.csv";
-lien.click();
-
-URL.revokeObjectURL(url);
-}
-
-function effacerHistorique(){
-if(confirm("Voulez-vous vraiment effacer tout l'historique de cet appareil ?")){
-localStorage.removeItem("albertka_historique");
-chargerAdmin();
-}
-}
-
-function fermerAdmin(){
-afficher("inscription");
-}
-
-</script>
-</body>
-</html>
+function renderGroup(rows){return Object.values(jeux).map(j=>{let a=rows.filter(x=>x.jeu===j);return `<div class="stat"><b>${esc(j)} : ${a.length}</b><br>${a.map(x=>`${esc(x.nom)} (${esc(x.tel)}) — ${x.gain.toLocaleString("fr-FR")} FC`).join("<br>")||"Aucun participant"}</div>`}).join("<br>")}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function exporterCSV(){let h=JSON.parse(localStorage.getItem("albertka_historique")||"[]");let rows=[["Date","Nom","Téléphone","Jeu","Mise","Résultat","Gain"],...h.map(x=>[x.date,x.nom,x.tel,x.jeu,x.mise,x.resultat,x.gain])];let csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="historique-albert-ka.csv";a.click();URL.revokeObjectURL(a.href)}
+function effacerHistorique(){if(confirm("Effacer tout l'historique enregistré sur cet appareil ?")){localStorage.removeItem("albertka_historique");chargerAdmin()}}
+function fermerAdmin(){$("mdpAdmin").value="";$("loginAdmin").classList.remove("hidden");$("contenuAdmin").classList.add("hidden");afficher(participant?"menu":"inscription")}
+</script></body></html>
