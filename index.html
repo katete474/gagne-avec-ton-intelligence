@@ -197,4 +197,393 @@ lien.click();
 }
 </script>
 </body>
-  </html>
+  </html><script>
+
+const banqueQuestions = [
+{q:"Combien font 25 × 16 ?",r:["300","400","450","350"],c:1},
+{q:"Résoudre : 144 ÷ 12 + 8",r:["18","20","22","24"],c:1},
+{q:"Combien font 15² ?",r:["125","200","225","250"],c:2},
+{q:"Quel est le nombre premier ?",r:["21","27","29","33"],c:2},
+{q:"Combien font les 3/4 de 200 ?",r:["100","125","150","175"],c:2},
+{q:"Combien font 18 × 7 ?",r:["116","126","136","146"],c:1},
+{q:"Combien font 2 puissance 5 ?",r:["16","24","32","64"],c:2},
+{q:"Combien font 125 + 375 ?",r:["400","450","500","550"],c:2},
+{q:"Combien font 999 + 1 ?",r:["100","1000","9999","990"],c:1},
+{q:"Combien font 240 ÷ 15 ?",r:["14","15","16","18"],c:2},
+{q:"Combien font 35 × 12 ?",r:["400","410","420","430"],c:2},
+{q:"Quel est le carré de 13 ?",r:["149","159","169","179"],c:2},
+{q:"Combien font 1/2 + 1/4 ?",r:["1/4","1/2","3/4","1"],c:2},
+{q:"Combien font 500 - 175 ?",r:["315","325","335","345"],c:1},
+{q:"Combien font 11 × 11 ?",r:["111","121","131","141"],c:1},
+{q:"Combien font 20% de 300 ?",r:["30","40","50","60"],c:3},
+{q:"Combien font 72 ÷ 8 ?",r:["8","9","10","11"],c:1},
+{q:"Quel est le cube de 3 ?",r:["9","18","27","36"],c:2},
+{q:"Combien font 45 + 67 ?",r:["102","112","122","132"],c:1},
+{q:"Combien font 9 × 8 - 12 ?",r:["50","60","62","72"],c:1},
+{q:"Combien font 17 × 6 ?",r:["92","102","112","122"],c:1},
+{q:"Combien font 1000 - 468 ?",r:["522","532","542","552"],c:1},
+{q:"Quel est le double de 125 ?",r:["200","225","250","275"],c:2},
+{q:"Combien font 14 × 14 ?",r:["186","196","206","216"],c:1},
+{q:"Combien font 5³ ?",r:["25","75","100","125"],c:3},
+{q:"Combien font 81 ÷ 9 + 15 ?",r:["22","24","26","28"],c:1},
+{q:"Combien font 64 × 5 ?",r:["300","310","320","330"],c:2},
+{q:"Quel est le tiers de 90 ?",r:["20","30","40","50"],c:1},
+{q:"Combien font 250 × 4 ?",r:["500","750","1000","1250"],c:2},
+{q:"Combien font 100 - 7 × 8 ?",r:["34","44","54","64"],c:0},
+{q:"Combien font 125 × 8 ?",r:["800","900","1000","1100"],c:2},
+{q:"Résoudre : 15 × 15",r:["215","225","235","245"],c:1},
+{q:"Combien font 144 ÷ 16 ?",r:["7","8","9","10"],c:2},
+{q:"Quel est le carré de 18 ?",r:["314","324","334","344"],c:1},
+{q:"Combien font 2/5 de 100 ?",r:["20","30","40","50"],c:2},
+{q:"Combien font 36 × 12 ?",r:["422","432","442","452"],c:1},
+{q:"Résoudre : 200 - 15 × 8",r:["70","80","90","100"],c:1},
+{q:"Combien font 17² ?",r:["279","289","299","309"],c:1},
+{q:"Combien font 225 ÷ 15 ?",r:["12","13","14","15"],c:3},
+{q:"Combien font 125 + 275 × 2 ?",r:["675","700","725","750"],c:2}
+];
+
+let joueur={};
+let questions=[];
+let position=0;
+let points=0;
+let temps=null;
+let miseChoisie=0;
+let participants=JSON.parse(localStorage.getItem("participants")||"[]");
+
+function cacherTout(){
+["accueil","choixMise","jeu","resultat","admin"].forEach(id=>{
+document.getElementById(id).classList.add("hidden");
+});
+}
+
+function continuerInscription(){
+
+let nom=document.getElementById("nom").value.trim();
+let telephone=document.getElementById("telephone").value.trim();
+
+if(nom.length<2 || telephone.length<5){
+alert("Veuillez entrer un nom et un numéro de téléphone valides.");
+return;
+}
+
+joueur={
+nom:nom,
+telephone:telephone
+};
+
+cacherTout();
+document.getElementById("choixMise").classList.remove("hidden");
+}
+
+function commencerPartie(){
+
+miseChoisie=Number(document.getElementById("mise").value);
+
+questions=[...banqueQuestions]
+.sort(()=>Math.random()-0.5)
+.slice(0,5);
+
+position=0;
+points=0;
+
+cacherTout();
+document.getElementById("jeu").classList.remove("hidden");
+
+afficherQuestion();
+}
+
+function afficherQuestion(){
+
+clearInterval(temps);
+
+if(position>=5){
+terminerPartie();
+return;
+}
+
+let q=questions[position];
+
+document.getElementById("numero").textContent=position+1;
+document.getElementById("question").textContent=q.q;
+
+let zone=document.getElementById("reponses");
+zone.innerHTML="";
+
+q.r.forEach((reponse,index)=>{
+
+let bouton=document.createElement("button");
+bouton.className="option";
+bouton.textContent=reponse;
+
+bouton.onclick=function(){
+repondre(index);
+};
+
+zone.appendChild(bouton);
+
+});
+
+let restant=5;
+
+document.getElementById("timer").textContent=restant;
+
+temps=setInterval(function(){
+
+restant--;
+
+document.getElementById("timer").textContent=restant;
+
+if(restant<=0){
+clearInterval(temps);
+position++;
+afficherQuestion();
+}
+
+},1000);
+
+}
+
+function repondre(index){
+
+clearInterval(temps);
+
+if(index===questions[position].c){
+points++;
+}
+
+position++;
+afficherQuestion();
+
+}
+
+function terminerPartie(){
+
+clearInterval(temps);
+
+let gagne=(points===5);
+let gainVirtuel=gagne?miseChoisie*2:0;
+
+joueur.mise=miseChoisie;
+joueur.points=points;
+joueur.gain=gainVirtuel;
+joueur.resultat=gagne?"GAGNANT":"PERDANT";
+joueur.date=new Date().toLocaleString();
+
+participants.push({...joueur});
+
+localStorage.setItem("participants",JSON.stringify(participants));
+
+cacherTout();
+
+document.getElementById("resultat").classList.remove("hidden");
+
+document.getElementById("score").textContent=points+"/5";
+
+document.getElementById("titreResultat").textContent=
+gagne?"🏆 FÉLICITATIONS !":"CONTINUEZ À VOUS ENTRAÎNER";
+
+document.getElementById("titreResultat").className=
+gagne?"gagnant":"perdant";
+
+document.getElementById("message").textContent=
+gagne
+?"Bravo "+joueur.nom+" ! Vous avez répondu correctement aux cinq questions. Vous êtes un gagnant !"
+:"ALBERT-KA vous remercie pour votre participation. Ne vous découragez pas ! Entraînez-vous et partagez le lien avec vos amis.";
+
+document.getElementById("gain").textContent=
+gagne
+?"Gain virtuel : "+gainVirtuel.toLocaleString("fr-FR")+" FC"
+:"Mise virtuelle perdue : "+miseChoisie.toLocaleString("fr-FR")+" FC";
+
+}
+
+function recommencer(){
+
+cacherTout();
+document.getElementById("accueil").classList.remove("hidden");
+
+}
+
+function partager(){
+
+if(navigator.share){
+navigator.share({
+title:"Gagne avec ton intelligence",
+url:location.href
+});
+}else{
+alert("Partagez ce lien : "+location.href);
+}
+
+}
+
+</script><script>
+
+// ==================================
+// ADMINISTRATION
+// ==================================
+
+function administration(){
+
+let mot=prompt("Entrez le mot de passe administrateur :");
+
+if(mot!=="ALBERT2026"){
+alert("Mot de passe incorrect !");
+return;
+}
+
+cacherTout();
+
+document.getElementById("admin").classList.remove("hidden");
+
+afficherStatistiques();
+
+}
+
+// ==================================
+// STATISTIQUES
+// ==================================
+
+function afficherStatistiques(){
+
+let total=participants.length;
+
+let gagnants=participants.filter(p=>p.resultat==="GAGNANT");
+
+let perdants=participants.filter(p=>p.resultat==="PERDANT");
+
+let totalMises=participants.reduce((s,p)=>s+Number(p.mise||0),0);
+
+let totalGains=gagnants.reduce((s,p)=>s+Number(p.gain||0),0);
+
+document.getElementById("statistiques").innerHTML=`
+<div class="card">
+<h3>📊 STATISTIQUES GÉNÉRALES</h3>
+<p>Participants : ${total}</p>
+<p>Gagnants : ${gagnants.length}</p>
+<p>Perdants : ${perdants.length}</p>
+<p>Total des mises virtuelles : ${totalMises.toLocaleString("fr-FR")} FC</p>
+<p>Total des gains virtuels : ${totalGains.toLocaleString("fr-FR")} FC</p>
+</div>
+`;
+
+let classement=[...participants].sort((a,b)=>b.points-a.points);
+
+let html=`
+<h3>🏆 CLASSEMENT DES PARTICIPANTS</h3>
+<table>
+<tr>
+<th>Nom</th>
+<th>Téléphone</th>
+<th>Mise</th>
+<th>Score</th>
+<th>Résultat</th>
+<th>Gain</th>
+</tr>
+`;
+
+classement.forEach(p=>{
+
+html+=`
+<tr>
+<td>${echapper(p.nom)}</td>
+<td>${echapper(p.telephone)}</td>
+<td>${p.mise} FC</td>
+<td>${p.points}/5</td>
+<td>${p.resultat}</td>
+<td>${p.gain} FC</td>
+</tr>
+`;
+
+});
+
+html+="</table>";
+
+document.getElementById("liste").innerHTML=html;
+
+}
+
+// ==================================
+// PROTECTION AFFICHAGE
+// ==================================
+
+function echapper(texte){
+
+return String(texte).replace(/[&<>"']/g,function(c){
+return {
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c];
+});
+
+}
+
+// ==================================
+// EXPORTATION CSV
+// ==================================
+
+function exporter(){
+
+if(participants.length===0){
+alert("Aucun participant à exporter.");
+return;
+}
+
+let lignes=[
+["Nom","Téléphone","Mise virtuelle","Score","Résultat","Gain virtuel","Date"]
+];
+
+participants.forEach(p=>{
+
+lignes.push([
+p.nom,
+p.telephone,
+p.mise,
+p.points+"/5",
+p.resultat,
+p.gain,
+p.date
+]);
+
+});
+
+let contenu="\uFEFF"+lignes.map(ligne=>
+ligne.map(valeur=>'"'+String(valeur||"").replace(/"/g,'""')+'"').join(";")
+).join("\n");
+
+let fichier=new Blob([contenu],{
+type:"text/csv;charset=utf-8;"
+});
+
+let lien=document.createElement("a");
+
+lien.href=URL.createObjectURL(fichier);
+lien.download="ALBERT-KA-Participants.csv";
+
+lien.click();
+
+URL.revokeObjectURL(lien.href);
+
+alert("Exportation terminée !");
+
+}
+
+// ==================================
+// FERMER ADMINISTRATION
+// ==================================
+
+function fermerAdmin(){
+
+cacherTout();
+
+document.getElementById("accueil").classList.remove("hidden");
+
+}
+
+</script>
+
+</body>
+</html>
