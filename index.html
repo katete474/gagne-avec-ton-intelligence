@@ -3,32 +3,42 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GAGNE AVEC TON INTELLIGENCE — ALBERT-KA</title>
+<title>GAGNE AVEC TON INTELLIGENCE — ALBERT-KA 2.0</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:14px;background:#101d35;color:#fff;font-family:Arial,sans-serif}
-main{max-width:650px;margin:auto}.card{background:#1d3152;border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 5px 18px #0003}
+main{max-width:720px;margin:auto}.card{background:#1d3152;border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 5px 18px #0003}
 h1,h2{color:#ffd75e;text-align:center}p{text-align:center;line-height:1.5}
 button,select,input{width:100%;padding:13px;margin:7px 0;border:0;border-radius:9px;font-size:16px}
-button{background:#00a86b;color:white;font-weight:bold;cursor:pointer}button.secondary{background:#38557d}button.danger{background:#a83245}
+button{background:#00a86b;color:white;font-weight:bold;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary{background:#38557d}button.danger{background:#a83245}
 input,select{background:#fff;color:#17243a}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .gamebtn{min-height:82px;background:#29466f}.option{background:#fff;color:#15243c}
-.ball,.chest{font-size:26px;min-height:75px;background:#29466f}
+.ball,.chest{font-size:23px;min-height:75px;background:#29466f}
 #timer{font-size:34px;color:#ffd75e;text-align:center}
 table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:7px;border:1px solid #526887;text-align:left;overflow-wrap:anywhere}
 .tablewrap{overflow-x:auto}.good{color:#7df0ad}.bad{color:#ff9b9b}.muted{font-size:12px;color:#c5d2e5}
+.stat{background:#29466f;padding:10px;border-radius:9px;margin:6px 0}
 .wheel{width:190px;height:190px;border-radius:50%;margin:15px auto;background:conic-gradient(#f4c542 0 36deg,#d84b58 36deg 72deg,#4b91d8 72deg 108deg,#d84b58 108deg 144deg,#f4c542 144deg 180deg,#d84b58 180deg 216deg,#4b91d8 216deg 252deg,#d84b58 252deg 288deg,#f4c542 288deg 324deg,#d84b58 324deg 360deg);border:6px solid white;transition:transform 3s ease-out}
-.stat{background:#29466f;padding:10px;border-radius:9px}
+.horse-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.horse-pick{background:#38557d;border:2px solid transparent;padding:12px 5px}
+.horse-pick.selected{border-color:#ffd75e;background:#087d59}
+.track{background:#14243c;border:2px solid #9fb2cc;border-radius:12px;padding:10px;margin:10px 0;overflow:hidden}
+.lane{height:43px;border-bottom:1px dashed #607896;position:relative;white-space:nowrap}
+.lane:last-child{border:0}.runner{display:inline-block;font-size:26px;position:absolute;left:0;top:4px;transition:left 3.2s linear}
+.finish{position:absolute;right:4px;top:0;height:100%;border-left:4px solid #ffd75e}
+.badge{display:inline-block;background:#38557d;padding:5px 9px;border-radius:20px;margin:3px}
+@media(max-width:430px){.horse-picks{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body><main>
-<header class="card"><h1>🧠 GAGNE AVEC TON INTELLIGENCE</h1><p>Plateforme de jeux de démonstration — ALBERT-KA</p></header>
+<header class="card"><h1>🧠 GAGNE AVEC TON INTELLIGENCE</h1><p>Plateforme de jeux de démonstration — ALBERT-KA 2.0</p></header>
 
 <section id="inscription" class="card">
 <h2>Inscription du participant</h2>
 <input id="nom" placeholder="Nom complet" autocomplete="name">
-<input id="telephone" placeholder="Téléphone (10 chiffres)" inputmode="numeric" maxlength="10">
-<button onclick="inscrire()">S'inscrire / Continuer</button>
-<p class="muted">Les crédits et récompenses sont virtuels. Aucun paiement ni retrait réel n'est activé.</p>
+<input id="telephone" placeholder="Téléphone (format international conseillé)" inputmode="tel">
+<button onclick="inscrire()">Continuer en mode démonstration</button>
+<p class="muted">Version de démonstration : aucun SMS, paiement ou retrait réel n'est activé. La vérification Firebase sera raccordée séparément après configuration sécurisée.</p>
 </section>
 
 <section id="menu" class="card hidden">
@@ -41,8 +51,9 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:7px;borde
 <button class="gamebtn" onclick="choisirJeu('coffres')">🎁 Coffres mystérieux</button>
 <button class="gamebtn" onclick="choisirJeu('roue')">🎡 Roue gagnante</button>
 <button class="gamebtn" onclick="choisirJeu('boules')">🔮 Boules mystérieuses</button>
+<button class="gamebtn" style="grid-column:1/-1" onclick="choisirJeu('chevaux')">🐎 Course des chevaux</button>
 </div>
-<button class="secondary" onclick="ouvrirAdmin()">Administration</button>
+<button class="secondary" onclick="ouvrirAdmin()">Tableau de bord</button>
 </section>
 
 <section id="jeu" class="card hidden">
@@ -58,20 +69,24 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:7px;borde
 
 <section id="admin" class="card hidden">
 <h2>Tableau de bord administratif</h2>
-<div id="loginAdmin"><input id="mdpAdmin" type="password" placeholder="Mot de passe administrateur"><button onclick="connexionAdmin()">Se connecter</button></div>
+<div id="loginAdmin"><input id="mdpAdmin" type="password" placeholder="Mot de passe administrateur"><button onclick="connexionAdmin()">Se connecter</button><p class="muted">Démo uniquement : ce mot de passe côté navigateur ne sécurise pas une vraie administration.</p></div>
 <div id="contenuAdmin" class="hidden">
 <div class="grid" id="stats"></div>
-<h3>🏆 Gagnants par jeu</h3><div id="gagnants"></div>
-<h3>❌ Perdants par jeu</h3><div id="perdants"></div>
-<h3>Historique général</h3><button onclick="exporterCSV()">Exporter l'historique CSV</button><button class="danger" onclick="effacerHistorique()">Effacer l'historique de cet appareil</button>
-<div class="tablewrap"><table><thead><tr><th>Date</th><th>Nom</th><th>Téléphone</th><th>Jeu</th><th>Mise</th><th>Résultat</th><th>Gain</th></tr></thead><tbody id="historique"></tbody></table></div>
-<p class="muted">Limite technique : cet historique est enregistré uniquement dans le navigateur et l'appareil où la partie est jouée. Il n'est pas partagé entre les téléphones.</p>
+<div class="grid">
+<button onclick="afficherGroupe('gagnants')">🏆 Voir les gagnants</button>
+<button class="secondary" onclick="afficherGroupe('perdants')">❌ Voir les perdants</button>
+</div>
+<div id="vueGroupe"></div>
+<h3>Historique général</h3><button onclick="exporterCSV()">Exporter l'historique CSV</button>
+<button class="danger" onclick="effacerHistorique()">Effacer l'historique de cet appareil</button>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th>Nom</th><th>Téléphone</th><th>Jeu</th><th>Mise</th><th>Résultat</th><th>Gain/remb.</th></tr></thead><tbody id="historique"></tbody></table></div>
+<p class="muted">Historique local à cet appareil seulement. Les résultats de cette version sont simulés dans le navigateur et ne sont pas vérifiés par un serveur. Ne pas utiliser pour des mises ou paiements réels.</p>
 </div><button class="secondary" onclick="fermerAdmin()">Fermer</button>
 </section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const jeux={quiz:"Questions-réponses",coffres:"Coffres mystérieux",roue:"Roue gagnante",boules:"Boules mystérieuses"};
+const jeux={quiz:"Questions-réponses",coffres:"Coffres mystérieux",roue:"Roue gagnante",boules:"Boules mystérieuses",chevaux:"Course des chevaux"};
 let participant=null,mise=500,jeuActuel="",score=0,qIndex=0,questions=[],timer=null,secondes=5,lastResult=null;
 const banque=[
 {q:"Combien font 8 × 7 ?",r:["54","56","64","48"],c:1},
@@ -88,19 +103,16 @@ const banque=[
 {q:"Combien de jours compte une année bissextile ?",r:["364","365","366","367"],c:2}
 ];
 function afficher(id){["inscription","menu","jeu","resultat","admin"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
-$("telephone").addEventListener("input",e=>e.target.value=e.target.value.replace(/\D/g,"").slice(0,10));
 function inscrire(){
- let nom=$("nom").value.trim(),tel=$("telephone").value.replace(/\D/g,"");
+ let nom=$("nom").value.trim(),tel=$("telephone").value.trim();
  if(nom.length<2){alert("Veuillez saisir votre nom complet.");return}
- if(!/^\d{10}$/.test(tel)){alert("Le numéro doit contenir exactement 10 chiffres.");return}
+ if(tel.replace(/\D/g,"").length<8){alert("Veuillez saisir un numéro de téléphone valide avec indicatif.");return}
  participant={nom,tel};$("bienvenue").textContent=nom;afficher("menu");
 }
 function choisirJeu(j){jeuActuel=j;mise=Number($("mise").value);$("titreJeu").textContent=jeux[j];afficher("jeu");
- if(j==="quiz")demarrerQuiz();if(j==="coffres")demarrerCoffres();if(j==="roue")demarrerRoue();if(j==="boules")demarrerBoules();}
+ if(j==="quiz")demarrerQuiz();if(j==="coffres")demarrerCoffres();if(j==="roue")demarrerRoue();if(j==="boules")demarrerBoules();if(j==="chevaux")demarrerChevaux();}
 function zone(html){$("zoneJeu").innerHTML=html}
-function demarrerQuiz(){
- questions=[...banque].sort(()=>Math.random()-.5).slice(0,5);qIndex=0;score=0;afficherQuestion();
-}
+function demarrerQuiz(){questions=[...banque].sort(()=>Math.random()-.5).slice(0,5);qIndex=0;score=0;afficherQuestion()}
 function afficherQuestion(){
  clearInterval(timer);secondes=5;let q=questions[qIndex];
  zone(`<h3>Question ${qIndex+1}/5</h3><div id="timer">${secondes}</div><h3>${q.q}</h3><div id="options"></div>`);
@@ -108,39 +120,99 @@ function afficherQuestion(){
  timer=setInterval(()=>{secondes--;$("timer").textContent=secondes;if(secondes<=0){clearInterval(timer);suivante()}},1000);
 }
 function repondre(i){clearInterval(timer);if(i===questions[qIndex].c)score++;suivante()}
-function suivante(){qIndex++;if(qIndex<5)afficherQuestion();else{
- let gagne=score===5 && Math.random()<.30;terminer(gagne,gagne?2:0,`Bonnes réponses : ${score}/5.`+(score===5?" Votre résultat a été tiré.":" Il fallait obtenir 5/5."));
-}}
+function suivante(){qIndex++;if(qIndex<5)afficherQuestion();else{let gagne=score===5 && Math.random()<.30;terminer(gagne,gagne?2:0,`Bonnes réponses : ${score}/5.`+(score===5?" Votre résultat a été tiré.":" Il fallait obtenir 5/5."));}}
 function demarrerCoffres(){zone("<p>Choisissez un coffre mystérieux.</p><div class='grid' id='coffreGrid'></div>");for(let i=0;i<6;i++){let b=document.createElement("button");b.className="chest";b.textContent="🎁 Coffre "+(i+1);b.onclick=()=>ouvrirCoffre(b);$("coffreGrid").appendChild(b)}}
 function ouvrirCoffre(b){if(b.disabled)return;document.querySelectorAll(".chest").forEach(x=>x.disabled=true);let gagne=Math.random()<.30;let mult=gagne?[2,3,5,10][Math.floor(Math.random()*4)]:0;b.textContent=gagne?"🏆 GAGNÉ":"📦 VIDE";terminer(gagne,mult,"Vous avez ouvert le coffre sélectionné.");}
-function demarrerRoue(){zone("<p>Appuyez pour faire tourner la roue.</p><div class='wheel' id='wheel'></div><button onclick='tournerRoue()'>FAIRE TOURNER</button>");}
+function demarrerRoue(){zone("<p>Appuyez pour faire tourner la roue.</p><div class='wheel' id='wheel'></div><button onclick='tournerRoue()'>FAIRE TOURNER</button>")}
 function tournerRoue(){let b=document.querySelector("#zoneJeu button");if(b.disabled)return;b.disabled=true;let secteur=Math.floor(Math.random()*10),gagnants={1:2,4:3,7:5};let gagne=Object.prototype.hasOwnProperty.call(gagnants,secteur),mult=gagne?gagnants[secteur]:0;$("wheel").style.transform=`rotate(${2160+secteur*36+18}deg)`;setTimeout(()=>terminer(gagne,mult,"La roue a terminé sa rotation."),3100)}
 function demarrerBoules(){
- let cible=String(1+Math.floor(Math.random()*9));
- let labels=[cible,cible,cible];while(labels.length<10){let n=String(1+Math.floor(Math.random()*9));if(n!==cible)labels.push(n)}
+ let cible=String(1+Math.floor(Math.random()*9));let labels=[cible,cible,cible];while(labels.length<10){let n=String(1+Math.floor(Math.random()*9));if(n!==cible)labels.push(n)}
  for(let i=labels.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[labels[i],labels[j]]=[labels[j],labels[i]]}
  zone(`<p>Numéro cible : <strong style="font-size:34px;color:#ffd75e">${cible}</strong></p><p>Choisissez une boule pour découvrir son numéro.</p><div class="grid" id="ballGrid"></div>`);
  labels.forEach((n,i)=>{let b=document.createElement("button");b.className="ball";b.textContent="🔵 Boule "+(i+1);b.onclick=()=>{document.querySelectorAll(".ball").forEach(x=>x.disabled=true);b.textContent="🔮 "+n;let gagne=n===cible;setTimeout(()=>terminer(gagne,gagne?3:0,`Numéro cible : ${cible}. Numéro révélé : ${n}.`),700)};$("ballGrid").appendChild(b)});
 }
+
+/* COURSE DES CHEVAUX — mode démonstration */
+let choixChevaux=[];
+function demarrerChevaux(){
+ choixChevaux=[];
+ zone(`<p><b>Sélectionnez exactement 3 numéros différents parmi les 8 chevaux.</b></p>
+ <p id="compteurChoix">0 / 3 numéro sélectionné</p>
+ <div class="horse-picks" id="horsePicks"></div>
+ <p class="muted">3/3 bons numéros : paiement virtuel total ×3 (mise comprise).<br>2/3 bons numéros : restitution de la mise virtuelle.<br>0 ou 1 bon numéro : aucun gain.</p>
+ <button id="startRace" disabled onclick="lancerCourse()">🏁 DÉMARRER LA COURSE</button>
+ <div id="raceArea"></div>`);
+ for(let n=1;n<=8;n++){let b=document.createElement("button");b.className="horse-pick";b.textContent="🐎 "+n;b.onclick=()=>selectionnerCheval(n,b);$("horsePicks").appendChild(b)}
+}
+function selectionnerCheval(n,b){
+ if(choixChevaux.includes(n)){choixChevaux=choixChevaux.filter(x=>x!==n);b.classList.remove("selected")}
+ else if(choixChevaux.length<3){choixChevaux.push(n);b.classList.add("selected")}
+ else {alert("Vous avez déjà sélectionné 3 chevaux. Retirez un numéro pour le remplacer.");return}
+ $("compteurChoix").textContent=`${choixChevaux.length} / 3 numéros sélectionnés`;
+ $("startRace").disabled=choixChevaux.length!==3;
+}
+function lancerCourse(){
+ if(choixChevaux.length!==3)return;
+ document.querySelectorAll(".horse-pick").forEach(b=>b.disabled=true);$("startRace").disabled=true;
+ let ordre=[1,2,3,4,5,6,7,8];
+ for(let i=ordre.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ordre[i],ordre[j]]=[ordre[j],ordre[i]];}
+ let area=$("raceArea");area.innerHTML="<h3>🏁 La course est lancée !</h3><div class='track' id='track'></div><p id='raceStatus'>Les chevaux prennent le départ...</p>";
+ ordre.forEach(n=>{let lane=document.createElement("div");lane.className="lane";lane.innerHTML=`<span> ${n} </span><span class="runner" id="runner${n}">🐎</span><span class="finish"></span>`;$("track").appendChild(lane)});
+ setTimeout(()=>{
+  ordre.forEach((n,i)=>{let runner=$("runner"+n);runner.style.left=(7+i*10)+"%";});
+  setTimeout(()=>{
+   let top3=ordre.slice(0,3),corrects=choixChevaux.filter(n=>top3.includes(n)).length;
+   $("raceStatus").innerHTML=`🥇 1er : ${top3[0]} &nbsp; 🥈 2e : ${top3[1]} &nbsp; 🥉 3e : ${top3[2]}`;
+   let niveau=corrects===3?"grand":corrects===2?"rembourse":"perdu";
+   let gain=corrects===3?mise*3:(corrects===2?mise:0);
+   let msg=corrects===3?"🏆 EXCEPTIONNEL ! Vous avez trouvé les trois premiers chevaux ! Votre mise virtuelle est multipliée par trois, mise comprise. Bravo, champion !":
+    corrects===2?"👏 BRAVO ! Vous avez trouvé deux des trois premiers chevaux. Votre mise virtuelle vous est intégralement restituée. Vous étiez tout près du grand succès !":
+    "❤️ Ne vous découragez pas ! Cette course ne vous a pas favorisé. Merci d'avoir participé à ALBERT-KA. Chaque course est une nouvelle expérience.";
+   terminerCourse(corrects,top3,gain,msg,niveau);
+  },3400);
+ },100);
+}
+function terminerCourse(corrects,top3,gain,msg,niveau){
+ let gagnant=corrects>=2;
+ lastResult={gagne:gagnant,jeu:jeux.chevaux,mise,mult:corrects===3?3:(corrects===2?1:0),gain,message:msg,corrects,top3,choix:[...choixChevaux]};
+ enregistrer(lastResult);
+ $("titreResultat").textContent=corrects===3?"🏆 GRAND GAGNANT !":corrects===2?"🥈 GAGNANT — MISE RESTITUÉE":"Cette course est terminée";
+ $("detailsResultat").innerHTML=`<p>${msg}</p><p>Vos numéros : <b>${choixChevaux.join(" – ")}</b><br>Les trois premiers : <b>${top3.join(" – ")}</b><br>Numéros corrects : <b>${corrects}/3</b><br>Mise virtuelle : ${mise.toLocaleString("fr-FR")} FC<br>${corrects===3?"Paiement virtuel total :":corrects===2?"Mise restituée :":"Gain virtuel :"} <strong>${gain.toLocaleString("fr-FR")} FC</strong></p>`;
+ afficher("resultat");
+}
 function terminer(gagne,mult,message){
  clearInterval(timer);let gain=gagne?mise*mult:0;lastResult={gagne,jeu:jeux[jeuActuel],mise,mult,gain,message};
  enregistrer(lastResult);$("titreResultat").textContent=gagne?"🏆 FÉLICITATIONS, VOUS AVEZ GAGNÉ !":"Dommage, cette fois vous avez perdu.";
- $("detailsResultat").innerHTML=`<p>${message}</p><p>Jeu : ${jeux[jeuActuel]}<br>Mise virtuelle : ${mise.toLocaleString("fr-FR")} FC<br>Résultat : <strong class="${gagne?"good":"bad"}">${gagne?"GAGNANT":"PERDANT"}</strong><br>Gain virtuel : <strong>${gain.toLocaleString("fr-FR")} FC</strong></p><p>${gagne?"Bravo ! Votre résultat gagnant est enregistré.":"ALBERT-KA vous remercie pour votre participation. Partagez la plateforme avec vos amis !"}</p>`;afficher("resultat");
+ $("detailsResultat").innerHTML=`<p>${message}</p><p>Jeu : ${jeux[jeuActuel]}<br>Mise virtuelle : ${mise.toLocaleString("fr-FR")} FC<br>Résultat : <strong class="${gagne?"good":"bad"}">${gagne?"GAGNANT":"PERDANT"}</strong><br>Gain virtuel : <strong>${gain.toLocaleString("fr-FR")} FC</strong></p><p>${gagne?"Bravo ! Votre résultat gagnant est enregistré.":"ALBERT-KA vous remercie pour votre participation. Merci de jouer de manière responsable."}</p>`;afficher("resultat");
 }
-function enregistrer(r){let h=JSON.parse(localStorage.getItem("albertka_historique")||"[]");h.unshift({date:new Date().toLocaleString("fr-FR"),nom:participant.nom,tel:participant.tel,jeu:r.jeu,mise:r.mise,resultat:r.gagne?"Gagné":"Perdu",gain:r.gain});localStorage.setItem("albertka_historique",JSON.stringify(h))}
+function enregistrer(r){
+ let h=JSON.parse(localStorage.getItem("albertka_historique")||"[]");
+ h.unshift({date:new Date().toLocaleString("fr-FR"),nom:participant.nom,tel:participant.tel,jeu:r.jeu,mise:r.mise,resultat:r.gagne?"Gagné":"Perdu",gain:r.gain,details:r.message,corrects:r.corrects??"",choix:r.choix?.join("-")||"",top3:r.top3?.join("-")||""});
+ localStorage.setItem("albertka_historique",JSON.stringify(h));
+}
 function retourMenu(){clearInterval(timer);afficher("menu")}
 function partager(){let t=`Je viens de jouer à ${lastResult.jeu} sur GAGNE AVEC TON INTELLIGENCE - ALBERT-KA !`;if(navigator.share)navigator.share({text:t,url:location.href});else if(navigator.clipboard)navigator.clipboard.writeText(t+" "+location.href).then(()=>alert("Message copié."));else alert(t)}
 function ouvrirAdmin(){afficher("admin")}
 function connexionAdmin(){if($("mdpAdmin").value!=="ALBERT2026"){alert("Mot de passe incorrect.");return}$("loginAdmin").classList.add("hidden");$("contenuAdmin").classList.remove("hidden");chargerAdmin()}
 function chargerAdmin(){
  let h=JSON.parse(localStorage.getItem("albertka_historique")||"[]"),wins=h.filter(x=>x.resultat==="Gagné"),loss=h.filter(x=>x.resultat==="Perdu");
- $("stats").innerHTML=[["Participations",h.length],["Gagnants",wins.length],["Perdants",loss.length],["Mises virtuelles",h.reduce((s,x)=>s+x.mise,0).toLocaleString("fr-FR")+" FC"],["Gains virtuels",wins.reduce((s,x)=>s+x.gain,0).toLocaleString("fr-FR")+" FC"]].map(x=>`<div class="stat"><b>${x[0]}</b><br>${x[1]}</div>`).join("");
- $("gagnants").innerHTML=renderGroup(wins);$("perdants").innerHTML=renderGroup(loss);
- $("historique").innerHTML=h.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.nom)}</td><td>${esc(x.tel)}</td><td>${esc(x.jeu)}</td><td>${x.mise}</td><td>${x.resultat}</td><td>${x.gain}</td></tr>`).join("");
+ $("stats").innerHTML=[["Participations",h.length],["Gagnants",wins.length],["Perdants",loss.length],["Mises virtuelles",h.reduce((s,x)=>s+x.mise,0).toLocaleString("fr-FR")+" FC"],["Gains/remboursements",h.reduce((s,x)=>s+x.gain,0).toLocaleString("fr-FR")+" FC"]].map(x=>`<div class="stat"><b>${x[0]}</b><br>${x[1]}</div>`).join("");
+ $("historique").innerHTML=h.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.nom)}</td><td>${esc(x.tel)}</td><td>${esc(x.jeu)}</td><td>${x.mise}</td><td>${esc(x.resultat)}</td><td>${x.gain}</td></tr>`).join("");
+ afficherGroupe("gagnants");
 }
-function renderGroup(rows){return Object.values(jeux).map(j=>{let a=rows.filter(x=>x.jeu===j);return `<div class="stat"><b>${esc(j)} : ${a.length}</b><br>${a.map(x=>`${esc(x.nom)} (${esc(x.tel)}) — ${x.gain.toLocaleString("fr-FR")} FC`).join("<br>")||"Aucun participant"}</div>`}).join("<br>")}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function exporterCSV(){let h=JSON.parse(localStorage.getItem("albertka_historique")||"[]");let rows=[["Date","Nom","Téléphone","Jeu","Mise","Résultat","Gain"],...h.map(x=>[x.date,x.nom,x.tel,x.jeu,x.mise,x.resultat,x.gain])];let csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="historique-albert-ka.csv";a.click();URL.revokeObjectURL(a.href)}
+function afficherGroupe(type){
+ let h=JSON.parse(localStorage.getItem("albertka_historique")||"[]");
+ let rows=h.filter(x=>type==="gagnants"?x.resultat==="Gagné":x.resultat==="Perdu");
+ $("vueGroupe").innerHTML=`<h3>${type==="gagnants"?"🏆 Liste des gagnants":"❌ Liste des perdants"} (${rows.length})</h3>`+
+ (rows.length?rows.map(x=>`<div class="stat"><b>${esc(x.nom)}</b> — ${esc(x.tel)}<br>Jeu : ${esc(x.jeu)}<br>Mise : ${Number(x.mise).toLocaleString("fr-FR")} FC — ${type==="gagnants"?"Gain/remboursement":"Gain"} : ${Number(x.gain).toLocaleString("fr-FR")} FC<br>Résultat : ${esc(x.resultat)} — ${esc(x.date)}${x.corrects!==""?`<br>Numéros corrects : ${x.corrects}/3 | Choix : ${esc(x.choix)} | Arrivée : ${esc(x.top3)}`:""}</div>`).join(""):"<p>Aucun résultat dans cette catégorie pour le moment.</p>");
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function exporterCSV(){
+ let h=JSON.parse(localStorage.getItem("albertka_historique")||"[]");
+ let rows=[["Date","Nom","Téléphone","Jeu","Mise","Résultat","Gain ou remboursement","Détails","Numéros corrects","Choix","Top 3"],...h.map(x=>[x.date,x.nom,x.tel,x.jeu,x.mise,x.resultat,x.gain,x.details,x.corrects,x.choix,x.top3])];
+ let csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\n");
+ let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="historique-albert-ka.csv";a.click();URL.revokeObjectURL(a.href)
+}
 function effacerHistorique(){if(confirm("Effacer tout l'historique enregistré sur cet appareil ?")){localStorage.removeItem("albertka_historique");chargerAdmin()}}
 function fermerAdmin(){$("mdpAdmin").value="";$("loginAdmin").classList.remove("hidden");$("contenuAdmin").classList.add("hidden");afficher(participant?"menu":"inscription")}
 </script></body></html>
