@@ -1299,5 +1299,228 @@ window.addEventListener("load",function(){
 </script>
 
 </body>
+</html>}
+function register() {
+ hideAuthMessage();
+ const name = $("regName").value.trim();
+ const phone = phoneDigits($("regPhone").value);
+ const password = $("regPass").value;
+ if (!name || !phone || !password) {
+ showAuthMessage("Veuillez remplir les trois champs d'inscription.");
+ return;
+ }
+ if (phone.length < 9) {
+ showAuthMessage("Le numéro semble trop court. Vérifiez-le.");
+ return;
+ }
+ if (password.length < 6) {
+ showAuthMessage("Choisissez un mot de passe d'au moins 6 caractères.");
+ return;
+ }
+ if (users.some(user => user.phone === phone)) {
+ showAuthMessage("Ce numéro est déjà inscrit. Utilisez la connexion.");
+ return;
+ }
+ const newUser = {
+ name,
+ phone,
+ // Démonstration seulement : mot de passe non chiffré.
+ password,
+ points: 0,
+ createdAt: new Date().toISOString()
+ };
+ users.push(newUser);
+ saveUsers();
+ currentUser = newUser;
+ localStorage.setItem(STORAGE_SESSION, phone);
+ $("regName").value = "";
+ $("regPhone").value = "";
+ $("regPass").value = "";
+ showApp();
+}
+function login() {
+ hideAuthMessage();
+ const phone = phoneDigits($("loginPhone").value);
+ const password = $("loginPass").value;
+ if (!phone || !password) {
+ showAuthMessage("Entrez votre numéro et votre mot de passe.");
+ return;
+ }
+ const found = users.find(user =>
+ user.phone === phone && user.password === password
+ );
+ if (!found) {
+ showAuthMessage("Numéro ou mot de passe incorrect.");
+ return;
+ }
+ currentUser = found;
+ localStorage.setItem(STORAGE_SESSION, phone);
+ $("loginPhone").value = "";
+ $("loginPass").value = "";
+ showApp();
+}
+function logout() {
+ currentUser = null;
+ localStorage.removeItem(STORAGE_SESSION);
+ closePanels();
+ $("app").classList.add("hidden");
+ $("auth").classList.remove("hidden");
+ hideAuthMessage();
+}
+function addPoints(amount) {
+ if (!currentUser) return;
+ currentUser.points = Number(currentUser.points || 0) + amount;
+ updateCurrentUser();
+ history.push({
+ phone: currentUser.phone,
+ label: "Points de démonstration",
+ amount,
+ date: new Date().toLocaleString("fr-FR")
+ });
+ saveHistory();
+}
+const questions = [ {q:"Combien font 5 + 3 ?", a:["6","8","10"], correct:1},
+ {q:"Quelle est la capitale de la RDC ?", a:["Kinshasa","Mbuji-Mayi","Goma"], correct:0},
+ {q:"Combien de jours compte une semaine ?", a:["5","6","7"], correct:2},
+ {q:"Combien font 10 × 5 ?", a:["15","50","100"], correct:1},
+ {q:"Quelle planète est surnommée la planète rouge ?", a:["Mars","Vénus","Jupiter"], correct:0}
+];
+let quizIndex = 0;
+let quizScore = 0;
+function openGame(game) {
+ closePanels();
+ $("gamePanel").classList.remove("hidden");
+ const content = $("gameContent");
+ if (game === "quiz") {
+ $("gameTitle").textContent = "■ Questions-réponses";
+ quizIndex = 0;
+ quizScore = 0;
+ renderQuestion();
+ } else if (game === "chests") {
+ $("gameTitle").textContent = "■ Coffres mystères";
+ content.innerHTML = "<p>Choisissez un coffre. Jeu de hasard sans mise d'argent.</p>" +
+ [1,2,3,4,5,6].map(n => `<button type="button" data-chest="${n}">■ Coffre ${n}</button>`).join("");
+ content.querySelectorAll("[data-chest]").forEach(btn =>
+ btn.addEventListener("click", () => {
+ const prizes = ["Une étoile ■", "Un trèfle ■", "Une médaille ■", "Un diamant ■", "Une surprise
+ ■", "Un encouragement ■"];
+ content.innerHTML = `<p class="message">Coffre ${btn.dataset.chest} :
+ ${prizes[Math.floor(Math.random()*prizes.length)]}</p><button
+ id="againChest">Rejouer</button>`;
+ $("againChest").addEventListener("click", () => openGame("chests"));
+ })
+ );
+ } else if (game === "wheel") {
+ $("gameTitle").textContent = "■ Roue gagnante";
+ content.innerHTML = `<div style="font-size:80px;text-align:center">■</div><button id="spinBtn">FAIRE
+ TOURNER</button><div id="wheelResult" class="message">Appuyez pour tourner.</div>`;
+ $("spinBtn").addEventListener("click", () => {
+ const prizes = ["Étoile ■", "Diamant ■", "Trèfle ■", "Médaille ■", "Surprise ■"];
+ $("wheelResult").textContent = "Résultat : " + prizes[Math.floor(Math.random()*prizes.length)];
+ });
+ } else if (game === "balls") {
+ $("gameTitle").textContent = "■ Boules mystères";
+ content.innerHTML = "<p>Sélectionnez une boule.</p><div class='grid'>" +
+ [1,2,3,4,5,6,7,8,9].map(n => `<button type="button" data-ball="${n}">■ ${n}</button>`).join("") +
+ "</div>";
+ content.querySelectorAll("[data-ball]").forEach(btn =>
+ btn.addEventListener("click", () => {
+ const outcomes = ["Vous avez trouvé une étoile ■", "La chance vous sourit ■", "Une surprise vous
+ attend ■", "Continuez à réfléchir ■"];
+ content.innerHTML = `<p class="message">Boule ${btn.dataset.ball} :
+ ${outcomes[Math.floor(Math.random()*outcomes.length)]}</p><button
+ id="againBall">Rejouer</button>`;
+ $("againBall").addEventListener("click", () => openGame("balls"));
+ })
+ );
+ } else if (game === "horses") {
+ $("gameTitle").textContent = "■ Course des chevaux";
+ content.innerHTML = "<p>Choisissez un cheval parmi les huit participants.</p><div class='grid'>" +
+ [1,2,3,4,5,6,7,8].map(n => `<button type="button" data-horse="${n}">■ Cheval
+ ${n}</button>`).join("") + "</div>";
+ content.querySelectorAll("[data-horse]").forEach(btn =>
+ btn.addEventListener("click", () => runRace(Number(btn.dataset.horse)));
+ );
+ }
+}
+function renderQuestion() {
+ const content = $("gameContent");
+ if (quizIndex >= questions.length) {
+ content.innerHTML = `<h3>Partie terminée</h3><p>Votre score :
+ ${quizScore}/${questions.length}</p><button id="quizAgain">REJOUER</button>`;
+ $("quizAgain").addEventListener("click", () => openGame("quiz"));
+ return;
+ }
+ const q = questions[quizIndex];
+ content.innerHTML = `<p>Question ${quizIndex+1}/${questions.length}</p><h3>${q.q}</h3>` +
+ q.a.map((answer,i) => `<button type="button" data-answer="${i}">${answer}</button>`).join("");
+ content.querySelectorAll("[data-answer]").forEach(btn =>
+ btn.addEventListener("click", () => {
+ if (Number(btn.dataset.answer) === q.correct) {
+ quizScore++;
+ alert("Bonne réponse !");
+ } else {
+ alert("Ce n'est pas la bonne réponse.");
+ }
+ quizIndex++;
+ renderQuestion();
+ })
+ );
+}
+function runRace(selected) { const winner = Math.floor(Math.random()*8)+1;
+ $("gameContent").innerHTML = `<h3>■ Résultat de la course</h3><p>Votre choix : cheval
+ ${selected}</p><p>Cheval gagnant : ${winner}</p><p>${selected === winner ? "Bravo, vous avez trouvé
+ le gagnant !" : "Ce sera pour une prochaine fois."}</p><button id="raceAgain">Nouvelle
+ course</button>`;
+ $("raceAgain").addEventListener("click", () => openGame("horses"));
+}
+function openWallet() {
+ closePanels();
+ $("walletPanel").classList.remove("hidden");
+ const mine = history.filter(item => item.phone === currentUser.phone);
+ $("walletContent").innerHTML =
+ `<p>Nom : ${escapeText(currentUser.name)}</p>` +
+ `<p>Numéro : ${escapeText(currentUser.phone)}</p>` +
+ `<p class="balance">${Number(currentUser.points || 0)} points</p>` +
+ `<p class="note">Les points sont fictifs. Aucun dépôt ni retrait d'argent réel n'est disponible dans
+ cette version.</p>` +
+ `<h3>Historique</h3>` +
+ (mine.length ? mine.slice().reverse().map(item =>
+ `<div class="message">${escapeText(item.label)} : ${item.amount}
+ points<br>${escapeText(item.date)}</div>`
+ ).join("") : "<p>Aucune activité.</p>");
+}
+function escapeText(value) {
+ return String(value).replace(/[&<>"']/g, char => ({
+ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+ })[char]);
+}
+$("registerBtn").addEventListener("click", register);
+$("loginBtn").addEventListener("click", login);
+$("logoutBtn").addEventListener("click", logout);
+$("walletBtn").addEventListener("click", openWallet);
+$("backBtn").addEventListener("click", closePanels);
+$("walletBackBtn").addEventListener("click", closePanels);
+document.querySelectorAll("[data-game]").forEach(button => {
+ button.addEventListener("click", () => openGame(button.dataset.game));
+});
+// Charger les comptes sans faire planter la page si le stockage est vide.
+users = readStorage(STORAGE_USERS, []);
+history = readStorage(STORAGE_HISTORY, []);
+if (!Array.isArray(users)) users = [];
+if (!Array.isArray(history)) history = [];
+// Restauration de session facultative sur ce même navigateur.
+const savedPhone = localStorage.getItem(STORAGE_SESSION);
+if (savedPhone) {
+ const savedUser = users.find(user => user.phone === savedPhone);
+ if (savedUser) {
+ currentUser = savedUser;
+ showApp();
+ } else {
+ localStorage.removeItem(STORAGE_SESSION);
+ }
+}
+</script>
+</body>
 </html>
    
