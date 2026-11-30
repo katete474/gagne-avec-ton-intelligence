@@ -212,34 +212,33 @@ boules:"Boules mystérieuses",
 chevaux:"Course des chevaux"
 };
 let participant=null;
- /* =================================
+/* =================================
    DECONNEXION DU PARTICIPANT
 ================================= */
 
 function deconnecter(){
- if(!confirm("Voulez-vous vraiment vous déconnecter ?")){
-  return;
+
+    if(!confirm("Voulez-vous vraiment vous déconnecter ?")){
+        return;
     }
- // Arrêter le chronomètre
-    if(typeof timer !== "undefined" && timer){
+
+    if(timer){
         clearInterval(timer);
         timer = null;
     }
- // Fermer la session actuelle
+
     participant = null;
-  // Réinitialiser les variables de jeu
     jeuActuel = "";
     score = 0;
     qIndex = 0;
     questions = [];
     lastResult = null;
     choixChevaux = [];
- // Retour à l'écran d'accueil
-    if(typeof afficher === "function"){
-        afficher("accueil");
-    }
- alert("Déconnexion réussie ! Un autre participant peut maintenant utiliser ce téléphone.");
-}
+
+    afficher("accueil");
+
+    alert("Déconnexion réussie ! Un autre participant peut utiliser ce téléphone.");
+ }
 let mise=500;
 let jeuActuel="";
 let score=0;
