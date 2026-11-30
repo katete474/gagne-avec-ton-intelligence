@@ -241,9 +241,7 @@ footer {
                 💰 PORTEFEUILLE
             </button>
         </div>
-    </div>
-
-    <div id="zoneJeu" class="card hidden">
+        <div id="zoneJeu" class="card hidden">
         <h2 id="titreJeu">Jeu</h2>
         <div id="contenuJeu"></div>
 
@@ -312,7 +310,6 @@ function afficherMessage(texte){
 function normaliserTelephone(numero){
     return numero.replace(/\D/g, "");
 }
-
 // ==========================================
 // INSCRIPTION
 // ==========================================
@@ -368,7 +365,6 @@ function inscrire(){
 
     ouvrirApplication();
 }
-
 // ==========================================
 // CONNEXION
 // ==========================================
@@ -401,7 +397,6 @@ function connecter(){
 
     ouvrirApplication();
 }
-
 // ==========================================
 // OUVRIR L'APPLICATION
 // ==========================================
@@ -425,7 +420,6 @@ function ouvrirApplication(){
     document.getElementById("zonePortefeuille")
         .classList.add("hidden");
 }
-
 // ==========================================
 // ACTUALISER LE SOLDE
 // ==========================================
@@ -438,7 +432,6 @@ function actualiserSolde(){
         Number(participant.solde || 0)
         .toLocaleString("fr-FR");
 }
-
 // ==========================================
 // OUVRIR LE PORTEFEUILLE
 // ==========================================
@@ -508,7 +501,6 @@ function ouvrirPortefeuille(){
     document.getElementById("detailsPortefeuille")
         .innerHTML = contenu;
 }
-
 // ==========================================
 // DEMANDE DE DÉPÔT
 // ==========================================
@@ -538,7 +530,6 @@ function demanderDepot(){
 
     ouvrirPortefeuille();
 }
-
 // ==========================================
 // DEMANDE DE RETRAIT
 // ==========================================
@@ -573,7 +564,6 @@ function demanderRetrait(){
 
     ouvrirPortefeuille();
 }
-
 // ==========================================
 // RETOUR AU MENU
 // ==========================================
@@ -586,7 +576,6 @@ function retourMenu(){
     document.getElementById("zonePortefeuille")
         .classList.add("hidden");
 }
-
 // ==========================================
 // DÉCONNEXION
 // ==========================================
@@ -612,7 +601,6 @@ function deconnecter(){
     document.getElementById("telephoneConnexion").value = "";
     document.getElementById("motdepasseConnexion").value = "";
 }
-
 // ==========================================
 // SAUVEGARDER UN COMPTE MODIFIÉ
 // ==========================================
@@ -634,7 +622,6 @@ function enregistrerCompteModifie(){
 }
 
    <script>
-
 // ==========================================
 // BLOC 3/5 — LES CINQ JEUX
 // ==========================================
@@ -670,7 +657,6 @@ function ouvrirJeu(nomJeu){
         jeuChevaux();
     }
 }
-
 // ==========================================
 // 1. QUESTIONS-RÉPONSES
 // ==========================================
