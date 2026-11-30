@@ -361,8 +361,7 @@ Tableau de bord
 🚪 Déconnexion
 </button>
 
-</section>
-<!-- ESPACE DE JEU -->
+</section><!-- ESPACE DE JEU -->
 
 <section id="jeu" class="card hidden">
 <h2 id="titreJeu"></h2>
@@ -594,331 +593,7 @@ const banque=[
 {q:"Combien font 9 × 6 ?",r:["45","54","63","56"],c:1},
 {q:"Quel est le contraire de rapide ?",r:["Lent","Fort","Grand","Court"],c:0},
 {q:"Combien de jours compte une année bissextile ?",r:["364","365","366","367"],c:2}
-];
-  /* =================================
-   GESTION DES COMPTES PARTICIPANTS
-================================= */
-
-function lireComptes(){
-try{
-return JSON.parse(localStorage.getItem("albertka_comptes")||"[]");
-}catch(e){
-return [];
-}
-
-}
-
-function sauverComptes(comptes){
-localStorage.setItem("albertka_comptes",JSON.stringify(comptes));
-}
-
-function normaliserTelephone(tel){
-return tel.replace(/\D/g,"");
-}
-
-function afficherFormulaire(type){
-
-$("inscriptionForm").classList.toggle("hidden",type!=="inscriptionForm");
-
-$("connexionForm").classList.toggle("hidden",type!=="connexionForm");
-
-$("btnInscription").classList.toggle("active",type==="inscriptionForm");
-
-$("btnConnexion").classList.toggle("active",type==="connexionForm");
-
-}
-
-function inscrire(){
-
-let nom=$("nom").value.trim();
-
-let tel=$("telephone").value.trim();
-
-let mdp=$("motDePasse").value;
-
-let confirmation=$("confirmationMotDePasse").value;
-
-if(nom.length<2){
-alert("Veuillez saisir votre nom complet.");
-return;
-}
-
-let numero=normaliserTelephone(tel);
-
-if(numero.length<8){
-alert("Veuillez saisir un numéro de téléphone valide.");
-return;
-}
-
-if(mdp.length<6){
-alert("Le mot de passe doit contenir au moins 6 caractères.");
-return;
-}
-
-if(mdp!==confirmation){
-alert("Les deux mots de passe ne correspondent pas.");
-return;
-}
-
-let comptes=lireComptes();
-
-let existe=comptes.some(c=>
-normaliserTelephone(c.tel)===numero
-);
-
-if(existe){
-alert("Ce numéro possède déjà un compte. Veuillez vous connecter.");
-afficherFormulaire("connexionForm");
-$("telephoneConnexion").value=tel;
-return;
-}
-
-let nouveau={
-id:Date.now().toString()+Math.random().toString(36).slice(2,8),
-nom:nom,
-tel:tel,
-numero:numero,
-motDePasse:mdp
-};
-
-comptes.push(nouveau);
-
-sauverComptes(comptes);
-
-alert("Votre compte a été créé avec succès. Vous pouvez maintenant vous connecter.");
-
-$("nom").value="";
-$("telephone").value="";
-$("motDePasse").value="";
-$("confirmationMotDePasse").value="";
-
-afficherFormulaire("connexionForm");
-
-$("telephoneConnexion").value=tel;
-
-}
-
-function connecter(){
-
-let tel=$("telephoneConnexion").value.trim();
-
-let mdp=$("motDePasseConnexion").value;
-
-let numero=normaliserTelephone(tel);
-
-if(!numero||!mdp){
-alert("Veuillez remplir votre numéro et votre mot de passe.");
-return;
-}
-
-let comptes=lireComptes();
-
-let compte=comptes.find(c=>
-normaliserTelephone(c.tel)===numero &&
-c.motDePasse===mdp
-);
-
-if(!compte){
-alert("Numéro ou mot de passe incorrect.");
-return;
-}
-
-participant={
-id:compte.id,
-nom:compte.nom,
-tel:compte.tel,
-numero:compte.numero
-};
-
-$("bienvenue").textContent=participant.nom;
-
-$("telephoneConnexion").value="";
-$("motDePasseConnexion").value="";
-
-afficher("menu");
-
-}
-
-function deconnecter(){
-
-if(!confirm("Voulez-vous vraiment vous déconnecter ?")){
-return;
-}
-
-if(timer){
-clearInterval(timer);
-timer=null;
-}
-
-participant=null;
-
-jeuActuel="";
-score=0;
-qIndex=0;
-questions=[];
-choixChevaux=[];
-lastResult=null;
-
-afficherFormulaire("inscriptionForm");
-
-afficher("inscription");
-
-alert("Vous êtes maintenant déconnecté.");
-
-}
-
-/* =================================
-   AFFICHAGE DES SECTIONS
-================================= */
-
-function afficher(id){
-
-[
-"inscription",
-"menu",
-"jeu",
-"resultat",
-"portefeuille",
-"admin"
-].forEach(x=>{
-$(x).classList.toggle("hidden",x!==id);
-});
-
-}
-
-/* =================================
-   LANCEMENT DES JEUX
-================================= */
-
-function choisirJeu(j){
-
-if(!participant){
-alert("Veuillez vous connecter.");
-afficher("inscription");
-return;
-}
-
-jeuActuel=j;
-
-mise=Number($("mise").value);
-
-$("titreJeu").textContent=jeux[j];
-
-afficher("jeu");
-
-if(j==="quiz")demarrerQuiz();
-
-if(j==="coffres")demarrerCoffres();
-
-if(j==="roue")demarrerRoue();
-
-if(j==="boules")demarrerBoules();
-
-if(j==="chevaux")demarrerChevaux();
-
-}
-
-function zone(html){
-$("zoneJeu").innerHTML=html;
-}
-
-/* =================================
-   QUESTIONS-REPONSES
-================================= */
-
-function demarrerQuiz(){
-
-questions=[...banque].sort(()=>Math.random()-.5).slice(0,5);
-
-qIndex=0;
-
-score=0;
-
-afficherQuestion();
-
-}
-
-function afficherQuestion(){
-
-clearInterval(timer);
-
-secondes=5;
-
-let q=questions[qIndex];
-
-zone(`<h3>Question ${qIndex+1}/5</h3>
-
-<div id="timer">${secondes}</div>
-
-<h3>${q.q}</h3>
-
-<div id="options"></div>`);
-
-q.r.forEach((rep,i)=>{
-
-let b=document.createElement("button");
-
-b.className="option";
-
-b.textContent=rep;
-
-b.onclick=()=>repondre(i);
-
-$("options").appendChild(b);
-
-});
-
-timer=setInterval(()=>{
-
-secondes--;
-
-$("timer").textContent=secondes;
-
-if(secondes<=0){
-
-clearInterval(timer);
-
-suivante();
-
-}
-
-},1000);
-
-}
-
-function repondre(i){
-
-clearInterval(timer);
-
-if(i===questions[qIndex].c)score++;
-
-suivante();
-
-}
-
-function suivante(){
-
-qIndex++;
-
-if(qIndex<5){
-
-afficherQuestion();
-
-}else{
-
-let gagne=score===5 && Math.random()<.30;
-
-terminer(
-gagne,
-gagne?2:0,
-`Bonnes réponses : ${score}/5. `+
-(score===5?"Votre résultat a été tiré.":"Il fallait obtenir 5/5.")
-);
-
-}
-
-}
-  /* =================================
+];/* =================================
    COFFRES MYSTÉRIEUX
 ================================= */
 
@@ -1077,8 +752,7 @@ $("ballGrid").appendChild(b);
 
 /* =================================
    FIN DU BLOC 4
-================================= */
- /* =================================
+================================= *//* =================================
    COURSE DES CHEVAUX
 ================================= */
 
@@ -1214,8 +888,7 @@ navigator.clipboard.writeText(texte)
 }else{
 alert(texte);
 }
-}
-/* =================================
+}/* =================================
    PORTEFEUILLE VIRTUEL
 ================================= */
 
@@ -1425,4 +1098,4 @@ afficher();
 
 </script>
 </body>
-</html>  
+</html>
