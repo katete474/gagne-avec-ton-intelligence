@@ -211,41 +211,34 @@ roue:"Roue gagnante",
 boules:"Boules mystérieuses",
 chevaux:"Course des chevaux"
 };
-
 let participant=null;
  /* =================================
    DECONNEXION DU PARTICIPANT
 ================================= */
 
 function deconnecter(){
-
-    if(!confirm("Voulez-vous vraiment vous déconnecter ?")){
-        return;
+ if(!confirm("Voulez-vous vraiment vous déconnecter ?")){
+  return;
     }
-
-    // Arrêter le chronomètre
+ // Arrêter le chronomètre
     if(typeof timer !== "undefined" && timer){
         clearInterval(timer);
         timer = null;
     }
-
-    // Fermer la session actuelle
+ // Fermer la session actuelle
     participant = null;
-
-    // Réinitialiser les variables de jeu
+  // Réinitialiser les variables de jeu
     jeuActuel = "";
     score = 0;
     qIndex = 0;
     questions = [];
     lastResult = null;
     choixChevaux = [];
-
-    // Retour à l'écran d'accueil
+ // Retour à l'écran d'accueil
     if(typeof afficher === "function"){
         afficher("accueil");
     }
-
-    alert("Déconnexion réussie ! Un autre participant peut maintenant utiliser ce téléphone.");
+ alert("Déconnexion réussie ! Un autre participant peut maintenant utiliser ce téléphone.");
 }
 let mise=500;
 let jeuActuel="";
@@ -257,7 +250,7 @@ let secondes=5;
 let lastResult=null;
 let choixChevaux=[];
 
-const banque=[
+ const banque=[
 {q:"Combien font 8 × 7 ?",r:["54","56","64","48"],c:1},
 {q:"Quelle est la capitale de la RDC ?",r:["Kinshasa","Mbuji-Mayi","Lubumbashi","Goma"],c:0},
 {q:"Combien de côtés possède un hexagone ?",r:["5","6","7","8"],c:1},
@@ -271,7 +264,6 @@ const banque=[
 {q:"Quel est le contraire de rapide ?",r:["Lent","Fort","Grand","Court"],c:0},
 {q:"Combien de jours compte une année bissextile ?",r:["364","365","366","367"],c:2}
 ];
-
 function afficher(id){
 ["inscription","menu","jeu","resultat","portefeuille","admin"]
 .forEach(x=>$(x).classList.toggle("hidden",x!==id));
@@ -280,35 +272,29 @@ function afficher(id){
 function inscrire(){
 let nom=$("nom").value.trim();
 let tel=$("telephone").value.trim();
-
 if(nom.length<2){
 alert("Veuillez saisir votre nom complet.");
 return;
 }
-
 if(tel.replace(/\D/g,"").length<8){
 alert("Veuillez saisir un numéro de téléphone valide.");
 return;
 }
-
 participant={nom,tel};
 $("bienvenue").textContent=nom;
 afficher("menu");
 }
-
 function choisirJeu(j){
 jeuActuel=j;
 mise=Number($("mise").value);
 $("titreJeu").textContent=jeux[j];
 afficher("jeu");
-
 if(j==="quiz")demarrerQuiz();
 if(j==="coffres")demarrerCoffres();
 if(j==="roue")demarrerRoue();
 if(j==="boules")demarrerBoules();
 if(j==="chevaux")demarrerChevaux();
 }
-
 function zone(html){
 $("zoneJeu").innerHTML=html;
 }
@@ -318,16 +304,13 @@ qIndex=0;
 score=0;
 afficherQuestion();
 }
-
 function afficherQuestion(){
 clearInterval(timer);
 secondes=5;
 let q=questions[qIndex];
-
 zone(`<h3>Question ${qIndex+1}/5</h3>
 <div id="timer">${secondes}</div>
 <h3>${q.q}</h3><div id="options"></div>`);
-
 q.r.forEach((rep,i)=>{
 let b=document.createElement("button");
 b.className="option";
@@ -335,7 +318,6 @@ b.textContent=rep;
 b.onclick=()=>repondre(i);
 $("options").appendChild(b);
 });
-
 timer=setInterval(()=>{
 secondes--;
 $("timer").textContent=secondes;
@@ -345,13 +327,11 @@ suivante();
 }
 },1000);
 }
-
 function repondre(i){
 clearInterval(timer);
 if(i===questions[qIndex].c)score++;
 suivante();
 }
-
 function suivante(){
 qIndex++;
 if(qIndex<5){
@@ -363,10 +343,8 @@ terminer(gagne,gagne?2:0,
 (score===5?"Votre résultat a été tiré.":"Il fallait obtenir 5/5."));
 }
 }
-
 function demarrerCoffres(){
 zone("<p>Choisissez un coffre mystérieux.</p><div class='grid' id='coffreGrid'></div>");
-
 for(let i=0;i<6;i++){
 let b=document.createElement("button");
 b.className="chest";
@@ -375,89 +353,67 @@ b.onclick=()=>ouvrirCoffre(b);
 $("coffreGrid").appendChild(b);
 }
 }
-
 function ouvrirCoffre(b){
 if(b.disabled)return;
-
 document.querySelectorAll(".chest").forEach(x=>x.disabled=true);
-
 let gagne=Math.random()<.30;
 let mult=gagne?[2,3,5,10][Math.floor(Math.random()*4)]:0;
-
 b.textContent=gagne?"🏆 GAGNÉ":"📦 VIDE";
-
 terminer(gagne,mult,"Vous avez ouvert le coffre sélectionné.");
 }
-
 function demarrerRoue(){
 zone("<p>Appuyez pour faire tourner la roue.</p>"+
 "<div class='wheel' id='wheel'></div>"+
 "<button onclick='tournerRoue()'>FAIRE TOURNER</button>");
 }
-
 function tournerRoue(){
 let b=document.querySelector("#zoneJeu button");
 if(b.disabled)return;
-
 b.disabled=true;
-
 let secteur=Math.floor(Math.random()*10);
 let gagnants={1:2,4:3,7:5};
-
 let gagne=Object.prototype.hasOwnProperty.call(gagnants,secteur);
 let mult=gagne?gagnants[secteur]:0;
-
 $("wheel").style.transform=
 `rotate(${2160+secteur*36+18}deg)`;
-
 setTimeout(()=>{
 terminer(gagne,mult,"La roue a terminé sa rotation.");
 },3100);
 }
-
 function demarrerBoules(){
 let cible=String(1+Math.floor(Math.random()*9));
 let labels=[cible,cible,cible];
-
 while(labels.length<10){
 let n=String(1+Math.floor(Math.random()*9));
 if(n!==cible)labels.push(n);
 }
-
 for(let i=labels.length-1;i>0;i--){
 let j=Math.floor(Math.random()*(i+1));
 [labels[i],labels[j]]=[labels[j],labels[i]];
 }
-
 zone(`<p>Numéro cible :
 <strong style="font-size:34px;color:#ffd75e">${cible}</strong></p>
 <p>Choisissez une boule.</p>
 <div class="grid" id="ballGrid"></div>`);
-
 labels.forEach((n,i)=>{
 let b=document.createElement("button");
 b.className="ball";
 b.textContent="🔵 Boule "+(i+1);
-
 b.onclick=()=>{
 document.querySelectorAll(".ball").forEach(x=>x.disabled=true);
 b.textContent="🔮 "+n;
-
 let gagne=n===cible;
-
 setTimeout(()=>{
 terminer(gagne,gagne?3:0,
 `Numéro cible : ${cible}. Numéro révélé : ${n}.`);
 },700);
 };
-
 $("ballGrid").appendChild(b);
 });
 }
  /* COURSE DES CHEVAUX */
 function demarrerChevaux(){
 choixChevaux=[];
-
 zone(`<p><b>Sélectionnez exactement 3 numéros différents parmi les 8 chevaux.</b></p>
 <p id="compteurChoix">0 / 3 numéros sélectionnés</p>
 <div class="horse-picks" id="horsePicks"></div>
@@ -468,7 +424,6 @@ zone(`<p><b>Sélectionnez exactement 3 numéros différents parmi les 8 chevaux.
 </p>
 <button id="startRace" disabled onclick="lancerCourse()">🏁 DÉMARRER LA COURSE</button>
 <div id="raceArea"></div>`);
-
 for(let n=1;n<=8;n++){
 let b=document.createElement("button");
 b.className="horse-pick";
@@ -477,7 +432,6 @@ b.onclick=()=>selectionnerCheval(n,b);
 $("horsePicks").appendChild(b);
 }
 }
-
 function selectionnerCheval(n,b){
 if(choixChevaux.includes(n)){
 choixChevaux=choixChevaux.filter(x=>x!==n);
@@ -489,31 +443,23 @@ b.classList.add("selected");
 alert("Vous avez déjà sélectionné 3 chevaux.");
 return;
 }
-
 $("compteurChoix").textContent=
 `${choixChevaux.length} / 3 numéros sélectionnés`;
-
 $("startRace").disabled=choixChevaux.length!==3;
 }
-
 function lancerCourse(){
 if(choixChevaux.length!==3)return;
-
 document.querySelectorAll(".horse-pick").forEach(b=>b.disabled=true);
 $("startRace").disabled=true;
-
 let ordre=[1,2,3,4,5,6,7,8];
-
 for(let i=ordre.length-1;i>0;i--){
 let j=Math.floor(Math.random()*(i+1));
 [ordre[i],ordre[j]]=[ordre[j],ordre[i]];
 }
-
 $("raceArea").innerHTML=
 "<h3>🏁 La course est lancée !</h3>"+
 "<div class='track' id='track'></div>"+
 "<p id='raceStatus'>Les chevaux prennent le départ...</p>";
-
 ordre.forEach(n=>{
 let lane=document.createElement("div");
 lane.className="lane";
@@ -522,39 +468,30 @@ lane.innerHTML=`<span>${n}</span>
 <span class="finish"></span>`;
 $("track").appendChild(lane);
 });
-
 setTimeout(()=>{
 ordre.forEach((n,i)=>{
 $("runner"+n).style.left=(7+i*10)+"%";
 });
-
 setTimeout(()=>{
 let top3=ordre.slice(0,3);
 let corrects=choixChevaux.filter(n=>top3.includes(n)).length;
-
 $("raceStatus").innerHTML=
 `🥇 1er : ${top3[0]} &nbsp;
 🥈 2e : ${top3[1]} &nbsp;
 🥉 3e : ${top3[2]}`;
-
 let gain=corrects===3?mise*3:
 (corrects===2?mise:0);
-
 let msg=corrects===3?
 "🏆 EXCEPTIONNEL ! Vous avez trouvé les trois premiers chevaux ! Bravo, champion !":
 corrects===2?
 "👏 BRAVO ! Vous avez trouvé deux des trois premiers chevaux. Votre mise virtuelle est restituée.":
 "❤️ Ne vous découragez pas ! Cette course ne vous a pas favorisé. Merci d'avoir participé à ALBERT-KA.";
-
 terminerCourse(corrects,top3,gain,msg);
-
 },3400);
 },100);
 }
-
 function terminerCourse(corrects,top3,gain,msg){
 let gagnant=corrects>=2;
-
 lastResult={
 gagne:gagnant,
 jeu:jeux.chevaux,
@@ -566,9 +503,7 @@ corrects,
 top3,
 choix:[...choixChevaux]
 };
-
 enregistrer(lastResult);
-
 $("titreResultat").textContent=
 corrects===3?"🏆 GRAND GAGNANT !":
 corrects===2?"🥈 GAGNANT — MISE RESTITUÉE":
@@ -584,7 +519,6 @@ Gain ou restitution : <strong>${gain.toLocaleString("fr-FR")} FC</strong></p>`;
 
 afficher("resultat");
 }
-
 function terminer(gagne,mult,message){
 clearInterval(timer);
 
