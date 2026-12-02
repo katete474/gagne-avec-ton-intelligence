@@ -13,15 +13,24 @@ header{text-align:center}
 h1,h2,h3{color:#ffd54a}
 h1{font-size:23px}
 button{width:100%;padding:14px;margin:7px 0;border:0;border-radius:9px;background:#ffd54a;color:#142541;font-size:15px;font-weight:bold;cursor:pointer}
+button.danger{background:#e05a5a;color:white}
+button.success{background:#52e6a5;color:#0a2a1e}
 .secondary{background:#42658f;color:white}
-input,select{width:100%;padding:13px;margin:7px 0;border-radius:8px;border:1px solid #8298b7;font-size:15px}
+input,select,textarea{width:100%;padding:13px;margin:7px 0;border-radius:8px;border:1px solid #8298b7;font-size:15px;background:white;color:#101d35}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .balance{background:#10243e;color:#52e6a5;text-align:center;padding:20px;border-radius:12px;font-size:24px;font-weight:bold}
 .message{background:#263f63;padding:13px;border-radius:9px;margin:10px 0;text-align:center}
+.item{background:#263f63;padding:12px;border-radius:9px;margin:8px 0;text-align:left;font-size:14px}
+.item b{color:#ffd54a}
 .hidden{display:none!important}
 .small{font-size:12px;color:#c4d2e5;text-align:center}
+.tag{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:bold;margin-left:5px}
+.tag-pending{background:#c9a227;color:#000}
+.tag-approved{background:#52e6a5;color:#000}
+.tag-rejected{background:#e05a5a;color:#fff}
 footer{text-align:center;color:#b9c9df;padding:20px;font-size:12px}
-@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}}
+.tabs{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{flex:1;min-width:90px;padding:10px;font-size:12px;margin:0}
 </style>
 </head>
 <body>
@@ -33,30 +42,23 @@ footer{text-align:center;color:#b9c9df;padding:20px;font-size:12px}
   <p>Joue, réfléchis et teste ton intelligence !</p>
 </header>
 
-<!-- CONNEXION -->
+<!-- ============ AUTHENTIFICATION ============ -->
 <section id="authSection" class="card">
   <h2>Bienvenue !</h2>
-  <p>Inscription ou connexion avec votre compte.</p>
-  <input id="nom" type="text" placeholder="Votre nom complet">
-  <input id="telephone" type="tel" placeholder="Téléphone avec indicatif (+243...)">
-  <div id="recaptcha-container"></div>
-  <button onclick="envoyerCode()">SE CONNECTER AVEC LE TÉLÉPHONE (SMS)</button>
-  <div id="codeZone" class="hidden">
-    <input id="codeSMS" type="text" inputmode="numeric" placeholder="Code reçu par SMS">
-    <button onclick="verifierCode()">VALIDER LE CODE</button>
-  </div>
-  <button class="secondary" onclick="connexionGoogle()">SE CONNECTER AVEC GOOGLE / GMAIL</button>
+  <p>Connectez-vous avec votre compte Google / Gmail.</p>
+  <button onclick="connexionGoogle()">SE CONNECTER AVEC GOOGLE / GMAIL</button>
   <div id="authMessage" class="message hidden"></div>
-  <p class="small">Ne communiquez jamais votre code SMS. Les points sont virtuels et sans valeur monétaire.</p>
+  <p class="small">Les points sont virtuels et sans valeur monétaire.</p>
 </section>
 
-<!-- APPLICATION -->
+<!-- ============ APPLICATION ============ -->
 <section id="appSection" class="hidden">
   <div class="card">
     <h2>Bienvenue, <span id="nomParticipant"></span> !</h2>
     <div class="balance"><span id="solde">0</span><br>POINTS VIRTUELS</div>
   </div>
 
+  <!-- MENU -->
   <div id="menuSection" class="card">
     <h2>🎮 MENU PRINCIPAL</h2>
     <div class="grid">
@@ -69,18 +71,21 @@ footer{text-align:center;color:#b9c9df;padding:20px;font-size:12px}
     </div>
   </div>
 
+  <!-- ZONE JEU -->
   <div id="zoneJeu" class="card hidden">
     <h2 id="titreJeu">JEU</h2>
     <div id="contenuJeu"></div>
     <button class="secondary" onclick="retourMenu()">RETOUR AU MENU</button>
   </div>
 
+  <!-- PORTEFEUILLE -->
   <div id="zonePortefeuille" class="card hidden">
     <h2>💰 MON PORTEFEUILLE</h2>
     <div id="detailsPortefeuille"></div>
     <button class="secondary" onclick="retourMenu()">RETOUR AU MENU</button>
   </div>
 
+  <!-- ADMIN -->
   <div id="adminSection" class="card hidden">
     <h2>🔐 ADMINISTRATION</h2>
     <div id="adminContent"></div>
@@ -89,23 +94,21 @@ footer{text-align:center;color:#b9c9df;padding:20px;font-size:12px}
   <button class="secondary" onclick="deconnecter()">SE DÉCONNECTER</button>
 </section>
 
-<footer>ALBERT-KA 2.0</footer>
+<footer>ALBERT-KA 2.0 — Phase virtuelle</footer>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, RecaptchaVerifier, signInWithPhoneNumber,
-  onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup
+  getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, addDoc, collection,
-  getDocs, query, orderBy, limit, serverTimestamp
+  getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection,
+  getDocs, query, where, orderBy, limit, serverTimestamp, runTransaction,
+  Timestamp, increment
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-// ======================================
-// CONFIG
-// ======================================
+// ================= CONFIG =================
 const firebaseConfig = {
   apiKey: "AIzaSyDFJKx2NdTjQ3AGT8Mv0-khtGjlo2s6R-M",
   authDomain: "gagne-avec-ton-intelligence.firebaseapp.com",
@@ -120,16 +123,11 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
-
 const ADMIN_EMAIL = "adralbakatetekabango@gmail.com";
 
-// État global
 window.appData = { auth, db, participant: null, adminEmail: ADMIN_EMAIL };
 
-let confirmationResult = null;
-let recaptchaVerifier = null;
-
-// État des jeux
+// État jeux
 let partieEnCours = false;
 let miseActuelle = 500;
 let minuterieQuiz = null;
@@ -139,132 +137,66 @@ let questionsQuiz = [];
 let choixChevaux = [];
 let numeroBouleChoisi = null;
 
-// ======================================
-// UTILITAIRES
-// ======================================
-function afficherMessage(message) {
-  const box = document.getElementById("authMessage");
-  box.textContent = message;
-  box.classList.remove("hidden");
-}
+// ================= UTILS =================
+function melanger(t){const c=[...t];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c}
+function formaterDate(d){if(!d)return"—";try{if(typeof d.toDate==="function")return d.toDate().toLocaleString("fr-FR");return new Date(d).toLocaleString("fr-FR")}catch{return"—"}}
+function afficherMessage(m){const b=document.getElementById("authMessage");b.textContent=m;b.classList.remove("hidden")}
+function estAdmin(email){return (email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase()}
 
-function melanger(tableau) {
-  const copie = [...tableau];
-  for (let i = copie.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copie[i], copie[j]] = [copie[j], copie[i]];
-  }
-  return copie;
-}
-
-function formaterDate(date) {
-  if (!date) return "Date non disponible";
-  try {
-    if (typeof date.toDate === "function") return date.toDate().toLocaleString("fr-FR");
-    return new Date(date).toLocaleString("fr-FR");
-  } catch { return "Date inconnue"; }
-}
-
-// ======================================
-// AUTHENTIFICATION
-// ======================================
-window.connexionGoogle = async function() {
-  try {
-    await signInWithPopup(auth, googleProvider);
-  } catch (error) {
-    afficherMessage("Erreur Google : " + error.message);
-  }
+// ================= AUTH =================
+window.connexionGoogle = async () => {
+  try { await signInWithPopup(auth, googleProvider); }
+  catch (e) { afficherMessage("Erreur Google : " + e.message); }
 };
 
-window.envoyerCode = async function() {
-  const telephone = document.getElementById("telephone").value.trim();
-  const nom = document.getElementById("nom").value.trim();
-
-  if (!nom) return afficherMessage("Veuillez entrer votre nom.");
-  if (!/^\+[1-9]\d{7,14}$/.test(telephone))
-    return afficherMessage("Utilisez le format international : +243...");
-
-  try {
-    if (!recaptchaVerifier) {
-      recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha-container", { size: "normal" });
-    }
-    confirmationResult = await signInWithPhoneNumber(auth, telephone, recaptchaVerifier);
-    document.getElementById("codeZone").classList.remove("hidden");
-    afficherMessage("Code SMS envoyé.");
-  } catch (error) {
-    afficherMessage("Erreur SMS : " + error.message);
-    if (recaptchaVerifier) { try { recaptchaVerifier.clear(); } catch {} recaptchaVerifier = null; }
-  }
+window.deconnecter = async () => {
+  try { await signOut(auth); } catch (e) { alert("Erreur : " + e.message); }
 };
 
-window.verifierCode = async function() {
-  try {
-    if (!confirmationResult) throw new Error("Demandez d'abord un code SMS.");
-    const code = document.getElementById("codeSMS").value.trim();
-    await confirmationResult.confirm(code);
-  } catch (error) {
-    afficherMessage("Code incorrect ou erreur : " + error.message);
-  }
-};
-
-window.deconnecter = async function() {
-  try {
-    await signOut(auth);
-    confirmationResult = null;
-    if (recaptchaVerifier) { recaptchaVerifier.clear(); recaptchaVerifier = null; }
-  } catch (error) {
-    alert("Erreur de déconnexion : " + error.message);
-  }
-};
-
-// ======================================
-// PROFIL & AFFICHAGE
-// ======================================
+// ================= PROFIL =================
 async function chargerProfil(user) {
-  const reference = doc(db, "participants", user.uid);
-  const resultat = await getDoc(reference);
+  const ref = doc(db, "participants", user.uid);
+  const snap = await getDoc(ref);
   let profil;
 
-  if (resultat.exists()) {
-    profil = resultat.data();
+  if (snap.exists()) {
+    profil = snap.data();
   } else {
+    // Nouveau participant : 0 point
     profil = {
       uid: user.uid,
-      nom: user.displayName || document.getElementById("nom").value.trim() || "Participant",
+      nom: user.displayName || "Participant",
       email: user.email || "",
-      telephone: user.phoneNumber || "",
-      points: 5000,
+      points: 0,
+      totalDeposits: 0,
+      totalGains: 0,
+      totalMises: 0,
       createdAt: serverTimestamp()
     };
-    await setDoc(reference, profil);
+    await setDoc(ref, profil);
   }
 
   profil.uid = user.uid;
   profil.email = user.email || profil.email || "";
-  profil.telephone = user.phoneNumber || profil.telephone || "";
   window.appData.participant = profil;
   afficherApplication();
 }
 
 function afficherApplication() {
-  const profil = window.appData.participant;
+  const p = window.appData.participant;
   document.getElementById("authSection").classList.add("hidden");
   document.getElementById("appSection").classList.remove("hidden");
-  document.getElementById("nomParticipant").textContent = profil.nom;
-  document.getElementById("solde").textContent =
-    Number(profil.points || 0).toLocaleString("fr-FR");
-
-  const estAdmin =
-    (profil.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
-  document.getElementById("adminSection").classList.toggle("hidden", !estAdmin);
-  if (estAdmin) afficherPanneauAdmin();
+  document.getElementById("nomParticipant").textContent = p.nom;
+  document.getElementById("solde").textContent = Number(p.points||0).toLocaleString("fr-FR");
+  const admin = estAdmin(p.email);
+  document.getElementById("adminSection").classList.toggle("hidden", !admin);
+  if (admin) afficherPanneauAdmin();
 }
 
-// Surveillance unique
-onAuthStateChanged(auth, async function(user) {
+onAuthStateChanged(auth, async (user) => {
   if (user) {
     try { await chargerProfil(user); }
-    catch (error) { afficherMessage("Erreur de profil : " + error.message); }
+    catch (e) { afficherMessage("Erreur profil : " + e.message); }
   } else {
     window.appData.participant = null;
     document.getElementById("authSection").classList.remove("hidden");
@@ -273,17 +205,15 @@ onAuthStateChanged(auth, async function(user) {
   }
 });
 
-// ======================================
-// NAVIGATION
-// ======================================
-window.ouvrirJeu = function(type) {
+// ================= NAVIGATION =================
+window.ouvrirJeu = (type) => {
   document.getElementById("menuSection").classList.add("hidden");
   document.getElementById("zonePortefeuille").classList.add("hidden");
   document.getElementById("zoneJeu").classList.remove("hidden");
   window.dispatchEvent(new CustomEvent("ouvrir-jeu", { detail: type }));
 };
 
-window.retourMenu = function() {
+window.retourMenu = () => {
   document.getElementById("zoneJeu").classList.add("hidden");
   document.getElementById("zonePortefeuille").classList.add("hidden");
   document.getElementById("menuSection").classList.remove("hidden");
@@ -291,233 +221,289 @@ window.retourMenu = function() {
   partieEnCours = false;
 };
 
-window.ouvrirPortefeuille = function() {
-  const profil = window.appData.participant;
+// ================= PORTEFEUILLE =================
+window.ouvrirPortefeuille = async () => {
+  const p = window.appData.participant;
   document.getElementById("menuSection").classList.add("hidden");
   document.getElementById("zoneJeu").classList.add("hidden");
   document.getElementById("zonePortefeuille").classList.remove("hidden");
-  document.getElementById("detailsPortefeuille").innerHTML = `
-    <p>Nom : ${profil.nom}</p>
-    <p>Gmail : ${profil.email || "Non renseigné"}</p>
-    <p>Téléphone : ${profil.telephone || "Non renseigné"}</p>
-    <div class="balance">${Number(profil.points || 0).toLocaleString("fr-FR")} points</div>
-    <p class="small">Points virtuels de démonstration.</p>`;
+  const dp = document.getElementById("detailsPortefeuille");
+  dp.innerHTML = "<p>Chargement...</p>";
+
+  // Charger transactions
+  let txHtml = "<p>Aucune transaction.</p>";
+  try {
+    const q = query(
+      collection(db, "transactions"),
+      where("uid", "==", p.uid),
+      orderBy("date", "desc"),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      txHtml = snap.docs.map(d => {
+        const t = d.data();
+        const signe = t.montant > 0 ? "➕" : "➖";
+        return `<div class="item">${signe} <b>${Math.abs(t.montant).toLocaleString("fr-FR")}</b> pts — ${t.type}<br><span class="small">${formaterDate(t.date)}</span></div>`;
+      }).join("");
+    }
+  } catch (e) {
+    txHtml = `<p class="small">Erreur transactions : ${e.message}</p>`;
+  }
+
+  // Demandes dépôt
+  let depHtml = "";
+  try {
+    const q2 = query(
+      collection(db, "depositRequests"),
+      where("uid", "==", p.uid),
+      orderBy("date", "desc"),
+      limit(20)
+    );
+    const s2 = await getDocs(q2);
+    if (!s2.empty) {
+      depHtml = s2.docs.map(d => {
+        const r = d.data();
+        const tag = r.status === "pending" ? "tag-pending"
+          : r.status === "approved" ? "tag-approved" : "tag-rejected";
+        return `<div class="item">💰 Dépôt <b>${Number(r.montant).toLocaleString("fr-FR")}</b> pts
+          <span class="tag ${tag}">${r.status}</span>
+          <br><span class="small">${formaterDate(r.date)}</span></div>`;
+      }).join("");
+    }
+  } catch {}
+
+  dp.innerHTML = `
+    <p>Nom : ${p.nom}</p>
+    <p>Gmail : ${p.email || "—"}</p>
+    <div class="balance">${Number(p.points||0).toLocaleString("fr-FR")} points</div>
+    <div class="grid" style="margin-top:10px">
+      <div class="item">Dépôts validés<br><b>${Number(p.totalDeposits||0).toLocaleString("fr-FR")}</b></div>
+      <div class="item">Total gains<br><b>${Number(p.totalGains||0).toLocaleString("fr-FR")}</b></div>
+      <div class="item">Total mises<br><b>${Number(p.totalMises||0).toLocaleString("fr-FR")}</b></div>
+      <div class="item">Parties jouées<br><b>${Number(p.partiesJouees||0)}</b></div>
+    </div>
+
+    <h3 style="margin-top:15px">💵 Demander un dépôt virtuel</h3>
+    <input id="depotMontant" type="number" min="500" step="500" placeholder="Montant en points (min 500)">
+    <button onclick="demanderDepot()">ENVOYER LA DEMANDE</button>
+
+    <h3 style="margin-top:15px">📋 Mes demandes de dépôt</h3>
+    ${depHtml || "<p class='small'>Aucune demande.</p>"}
+
+    <h3 style="margin-top:15px">📜 Historique des mouvements</h3>
+    ${txHtml}
+  `;
 };
 
-// ======================================
-// MISE & FIN DE PARTIE
-// ======================================
+window.demanderDepot = async () => {
+  const p = window.appData.participant;
+  const montant = Number(document.getElementById("depotMontant").value);
+  if (!montant || montant < 500 || montant % 500 !== 0) {
+    return alert("Montant invalide. Minimum 500, par pas de 500.");
+  }
+  try {
+    await addDoc(collection(db, "depositRequests"), {
+      uid: p.uid,
+      nom: p.nom,
+      email: p.email,
+      montant,
+      status: "pending",
+      date: serverTimestamp()
+    });
+    alert("Demande envoyée. En attente de validation admin.");
+    ouvrirPortefeuille();
+  } catch (e) { alert("Erreur : " + e.message); }
+};
+
+// ================= MISE =================
 function afficherMise() {
   return `
     <div class="message">
-      <p>Choisissez votre mise virtuelle :</p>
+      <p>Choisissez votre mise :</p>
       <select id="miseJeu">
-        <option value="500">500 FC</option>
-        <option value="1000">1 000 FC</option>
-        <option value="2000">2 000 FC</option>
-        <option value="3000">3 000 FC</option>
-        <option value="5000">5 000 FC</option>
-        <option value="7500">7 500 FC</option>
-        <option value="10000">10 000 FC</option>
+        <option value="500">500</option>
+        <option value="1000">1 000</option>
+        <option value="2000">2 000</option>
+        <option value="3000">3 000</option>
+        <option value="5000">5 000</option>
+        <option value="7500">7 500</option>
+        <option value="10000">10 000</option>
       </select>
-      <p class="small">Les points et mises sont virtuels, sans valeur monétaire.</p>
+      <p class="small">Points virtuels uniquement.</p>
     </div>`;
 }
 
 function lireMise() {
-  const valeur = Number(document.getElementById("miseJeu")?.value);
-  if (![500, 1000, 2000, 3000, 5000, 7500, 10000].includes(valeur)) {
-    alert("Mise non valide.");
-    return false;
-  }
-  const profil = window.appData.participant;
-  if (!profil) { alert("Connectez-vous d'abord."); return false; }
-  if (Number(profil.points || 0) < valeur) {
-    alert("Votre solde de points est insuffisant.");
-    return false;
-  }
-  miseActuelle = valeur;
+  const v = Number(document.getElementById("miseJeu")?.value);
+  if (![500,1000,2000,3000,5000,7500,10000].includes(v)) { alert("Mise invalide."); return false; }
+  const p = window.appData.participant;
+  if (!p) { alert("Connectez-vous."); return false; }
+  if (Number(p.points||0) < v) { alert("Solde insuffisant."); return false; }
+  miseActuelle = v;
   return true;
 }
 
 async function deduireMise() {
-  const profil = window.appData.participant;
-  const nouveauSolde = Number(profil.points || 0) - miseActuelle;
-  const reference = doc(db, "participants", profil.uid);
-  await setDoc(reference, { points: nouveauSolde }, { merge: true });
-  profil.points = nouveauSolde;
-  document.getElementById("solde").textContent = nouveauSolde.toLocaleString("fr-FR");
+  const p = window.appData.participant;
+  const nouveau = Number(p.points||0) - miseActuelle;
+  await updateDoc(doc(db, "participants", p.uid), {
+    points: nouveau,
+    totalMises: increment(miseActuelle),
+    partiesJouees: increment(1)
+  });
+  p.points = nouveau;
+  p.totalMises = Number(p.totalMises||0) + miseActuelle;
+  p.partiesJouees = Number(p.partiesJouees||0) + 1;
+  document.getElementById("solde").textContent = nouveau.toLocaleString("fr-FR");
 }
 
 async function terminerPartie(jeu, gain, details) {
   if (!partieEnCours) return;
   partieEnCours = false;
-
-  const profil = window.appData.participant;
+  const p = window.appData.participant;
   const ancienneMise = miseActuelle;
 
   try {
-    const nouveauSolde = Number(profil.points || 0) + gain;
-    const reference = doc(db, "participants", profil.uid);
-    await setDoc(reference, { points: nouveauSolde }, { merge: true });
+    const nouveau = Number(p.points||0) + gain;
+    const resultat = gain > ancienneMise ? "GAGNANT"
+      : gain === ancienneMise ? "REMBOURSÉ" : "PERDANT";
+
+    await updateDoc(doc(db, "participants", p.uid), {
+      points: nouveau,
+      totalGains: increment(gain)
+    });
 
     await addDoc(collection(db, "gameHistory"), {
-      uid: profil.uid,
-      nom: profil.nom || "Participant",
-      email: profil.email || "",
-      jeu,
-      mise: ancienneMise,
-      gain,
-      resultat: gain > ancienneMise ? "GAGNANT" : gain === ancienneMise ? "REMBOURSÉ" : "PERDANT",
-      details,
+      uid: p.uid, nom: p.nom||"Participant", email: p.email||"",
+      jeu, mise: ancienneMise, gain, resultat, details,
       date: serverTimestamp()
     });
 
-    profil.points = nouveauSolde;
-    document.getElementById("solde").textContent = nouveauSolde.toLocaleString("fr-FR");
+    // Transaction log
+    if (gain > 0) {
+      await addDoc(collection(db, "transactions"), {
+        uid: p.uid, type: "gain_" + jeu.toLowerCase(),
+        montant: gain, date: serverTimestamp()
+      });
+    }
 
-    const statut = gain > ancienneMise ? "🏆 GAGNANT"
-      : gain === ancienneMise ? "🔄 REMBOURSÉ" : "❌ PERDANT";
-    const message = gain > ancienneMise
-      ? `Vous avez gagné ${gain.toLocaleString("fr-FR")} points !`
-      : gain === ancienneMise
-        ? `Votre mise de ${ancienneMise.toLocaleString("fr-FR")} points vous est remboursée.`
-        : `Vous avez perdu votre mise de ${ancienneMise.toLocaleString("fr-FR")} points.`;
+    p.points = nouveau;
+    p.totalGains = Number(p.totalGains||0) + gain;
+    document.getElementById("solde").textContent = nouveau.toLocaleString("fr-FR");
+
+    const msg = gain > ancienneMise ? `🏆 GAGNÉ : +${gain.toLocaleString("fr-FR")} pts`
+      : gain === ancienneMise ? `🔄 REMBOURSÉ : ${gain.toLocaleString("fr-FR")} pts`
+      : `❌ PERDU : -${ancienneMise.toLocaleString("fr-FR")} pts`;
 
     document.getElementById("contenuJeu").innerHTML += `
-      <div class="message">
-        <h2>${statut}</h2>
-        <p>${message}</p>
-        <p>Nouveau solde : ${nouveauSolde.toLocaleString("fr-FR")} points</p>
-      </div>
-      <button onclick="retourMenu()">RETOURNER AU MENU</button>`;
-  } catch (error) {
-    alert("Enregistrement impossible : " + error.message);
+      <div class="message"><h2>${resultat}</h2><p>${msg}</p>
+      <p>Nouveau solde : ${nouveau.toLocaleString("fr-FR")} pts</p></div>
+      <button onclick="retourMenu()">RETOUR AU MENU</button>`;
+  } catch (e) {
+    alert("Erreur enregistrement : " + e.message);
   }
 }
 
-// ======================================
-// BANQUE DE QUESTIONS
-// ======================================
+// ================= QUESTIONS =================
 const banqueQuestions = [
-  {q:"Quelle est la capitale de la RDC ?",a:["Kinshasa","Lubumbashi","Mbuji-Mayi","Goma"],c:0},
-  {q:"Combien font 12 × 8 ?",a:["86","96","108","88"],c:1},
-  {q:"Quelle planète est appelée planète rouge ?",a:["Vénus","Mars","Jupiter","Saturne"],c:1},
-  {q:"Quel est le plus grand océan du monde ?",a:["Atlantique","Indien","Pacifique","Arctique"],c:2},
-  {q:"Combien de côtés possède un hexagone ?",a:["5","6","7","8"],c:1},
-  {q:"Quel organe pompe le sang ?",a:["Foie","Poumon","Cœur","Rein"],c:2},
-  {q:"Quelle est la capitale de la France ?",a:["Lyon","Paris","Marseille","Nice"],c:1},
-  {q:"Combien de jours compte une année bissextile ?",a:["364","365","366","367"],c:2},
-  {q:"Quel est le résultat de 144 ÷ 12 ?",a:["10","11","12","14"],c:2},
-  {q:"Quel gaz les plantes absorbent-elles principalement ?",a:["Oxygène","Azote","Dioxyde de carbone","Hydrogène"],c:2},
-  {q:"Quel est le symbole chimique de l'eau ?",a:["CO2","H2O","O2","NaCl"],c:1},
-  {q:"Combien de continents compte-t-on généralement ?",a:["5","6","7","8"],c:2},
-  {q:"Quel animal est le plus grand mammifère ?",a:["Éléphant","Girafe","Baleine bleue","Rhinocéros"],c:2},
-  {q:"Combien font 25 + 37 ?",a:["52","62","72","63"],c:1},
-  {q:"Quelle langue parle-t-on principalement au Brésil ?",a:["Espagnol","Portugais","Français","Anglais"],c:1},
-  {q:"Quel est le résultat de 9 × 9 ?",a:["72","81","91","99"],c:1},
-  {q:"Quel pays a pour capitale Tokyo ?",a:["Chine","Japon","Corée","Thaïlande"],c:1},
-  {q:"Quel est le premier mois de l'année ?",a:["Décembre","Mars","Janvier","Février"],c:2},
-  {q:"Combien de minutes y a-t-il dans deux heures ?",a:["60","100","120","180"],c:2},
-  {q:"Quel est le satellite naturel de la Terre ?",a:["Soleil","Mars","Lune","Vénus"],c:2},
-  {q:"Quelle est la racine carrée de 81 ?",a:["7","8","9","10"],c:2},
-  {q:"Quel est le plus grand désert chaud du monde ?",a:["Gobi","Sahara","Kalahari","Arabie"],c:1},
-  {q:"Quel instrument sert à mesurer la température ?",a:["Baromètre","Thermomètre","Balance","Voltmètre"],c:1},
-  {q:"Combien de lettres compte l'alphabet français ?",a:["24","25","26","27"],c:2},
-  {q:"Quel est le contraire de généreux ?",a:["Gentil","Avare","Calme","Courageux"],c:1}
+  {q:"Capitale de la RDC ?",a:["Kinshasa","Lubumbashi","Goma","Matadi"],c:0},
+  {q:"12 × 8 = ?",a:["86","96","108","88"],c:1},
+  {q:"Planète rouge ?",a:["Vénus","Mars","Jupiter","Saturne"],c:1},
+  {q:"Plus grand océan ?",a:["Atlantique","Indien","Pacifique","Arctique"],c:2},
+  {q:"Côtés d'un hexagone ?",a:["5","6","7","8"],c:1},
+  {q:"Organe qui pompe le sang ?",a:["Foie","Poumon","Cœur","Rein"],c:2},
+  {q:"Capitale de la France ?",a:["Lyon","Paris","Marseille","Nice"],c:1},
+  {q:"Jours année bissextile ?",a:["364","365","366","367"],c:2},
+  {q:"144 ÷ 12 = ?",a:["10","11","12","14"],c:2},
+  {q:"Gaz absorbé par plantes ?",a:["O2","N2","CO2","H2"],c:2},
+  {q:"Symbole de l'eau ?",a:["CO2","H2O","O2","NaCl"],c:1},
+  {q:"Continents ?",a:["5","6","7","8"],c:2},
+  {q:"Plus grand mammifère ?",a:["Éléphant","Girafe","Baleine bleue","Rhinocéros"],c:2},
+  {q:"25 + 37 = ?",a:["52","62","72","63"],c:1},
+  {q:"Langue du Brésil ?",a:["Espagnol","Portugais","Français","Anglais"],c:1},
+  {q:"9 × 9 = ?",a:["72","81","91","99"],c:1},
+  {q:"Capitale du Japon ?",a:["Pékin","Tokyo","Séoul","Bangkok"],c:1},
+  {q:"Premier mois ?",a:["Décembre","Mars","Janvier","Février"],c:2},
+  {q:"Minutes en 2h ?",a:["60","100","120","180"],c:2},
+  {q:"Satellite de la Terre ?",a:["Soleil","Mars","Lune","Vénus"],c:2},
+  {q:"√81 = ?",a:["7","8","9","10"],c:2},
+  {q:"Plus grand désert chaud ?",a:["Gobi","Sahara","Kalahari","Arabie"],c:1},
+  {q:"Mesure température ?",a:["Baromètre","Thermomètre","Balance","Voltmètre"],c:1},
+  {q:"Lettres alphabet français ?",a:["24","25","26","27"],c:2},
+  {q:"Contraire de généreux ?",a:["Gentil","Avare","Calme","Courageux"],c:1}
 ];
 
-// ======================================
-// OUVERTURE DES JEUX
-// ======================================
-window.addEventListener("ouvrir-jeu", function(event) {
+// ================= OUVERTURE =================
+window.addEventListener("ouvrir-jeu", (event) => {
   const jeu = event.detail;
   const titres = {
-    quiz: "🧠 QUESTIONS-RÉPONSES",
-    coffres: "🎁 COFFRES MYSTÉRIEUX",
-    roue: "🎡 ROUE GAGNANTE",
-    boules: "🔮 BOULES MYSTÉRIEUSES",
-    chevaux: "🐎 COURSE DES CHEVAUX"
+    quiz:"🧠 QUESTIONS-RÉPONSES", coffres:"🎁 COFFRES MYSTÉRIEUX",
+    roue:"🎡 ROUE GAGNANTE", boules:"🔮 BOULES MYSTÉRIEUSES",
+    chevaux:"🐎 COURSE DES CHEVAUX"
   };
-  document.getElementById("titreJeu").textContent = titres[jeu] || "JEU";
-  if (jeu === "quiz") preparerQuiz();
-  if (jeu === "coffres") preparerCoffres();
-  if (jeu === "roue") preparerRoue();
-  if (jeu === "boules") preparerBoules();
-  if (jeu === "chevaux") preparerChevaux();
+  document.getElementById("titreJeu").textContent = titres[jeu]||"JEU";
+  if (jeu==="quiz") preparerQuiz();
+  if (jeu==="coffres") preparerCoffres();
+  if (jeu==="roue") preparerRoue();
+  if (jeu==="boules") preparerBoules();
+  if (jeu==="chevaux") preparerChevaux();
 });
 
-// ======================================
-// JEU 1 : QUIZ
-// ======================================
+// ================= JEU 1 : QUIZ =================
 function preparerQuiz() {
   document.getElementById("contenuJeu").innerHTML = `
     ${afficherMise()}
-    <p>Répondez correctement à 5 questions tirées au hasard.</p>
-    <p>Temps disponible : 5,50 secondes par question.</p>
-    <p>Il faut obtenir 5/5 pour gagner le double de votre mise.</p>
-    <button onclick="commencerQuiz()">COMMENCER LE QUIZ</button>`;
+    <p>5 questions. 5,5 s par question. 5/5 = mise ×2.</p>
+    <button onclick="commencerQuiz()">COMMENCER</button>`;
 }
 
-window.commencerQuiz = async function() {
+window.commencerQuiz = async () => {
   if (partieEnCours) return;
   if (!lireMise()) return;
   partieEnCours = true;
   try { await deduireMise(); }
-  catch (e) { partieEnCours = false; return alert("Erreur : " + e.message); }
-  questionsQuiz = melanger(banqueQuestions).slice(0, 5);
-  questionActuelle = 0;
-  scoreQuiz = 0;
+  catch (e) { partieEnCours = false; return alert(e.message); }
+  questionsQuiz = melanger(banqueQuestions).slice(0,5);
+  questionActuelle = 0; scoreQuiz = 0;
   afficherQuestionQuiz();
 };
 
 function afficherQuestionQuiz() {
   if (questionActuelle >= 5) {
     clearInterval(minuterieQuiz);
-    const gain = scoreQuiz === 5 ? miseActuelle * 2 : 0;
-    terminerPartie("QUIZ", gain, `Score : ${scoreQuiz}/5`);
+    terminerPartie("QUIZ", scoreQuiz===5 ? miseActuelle*2 : 0, `Score ${scoreQuiz}/5`);
     return;
   }
-
-  const question = questionsQuiz[questionActuelle];
-  let temps = 5.5;
-
+  const q = questionsQuiz[questionActuelle];
+  let t = 5.5;
   document.getElementById("contenuJeu").innerHTML = `
-    <h3>Question ${questionActuelle + 1}/5</h3>
-    <div class="message">⏱️ Temps : <span id="tempsQuiz">5,50</span> secondes</div>
-    <h3>${question.q}</h3>
-    ${question.a.map((rep, i) =>
-      `<button onclick="repondreQuiz(${i})">${rep}</button>`).join("")}`;
-
+    <h3>Question ${questionActuelle+1}/5</h3>
+    <div class="message">⏱️ <span id="tempsQuiz">5,50</span> s</div>
+    <h3>${q.q}</h3>
+    ${q.a.map((r,i)=>`<button onclick="repondreQuiz(${i})">${r}</button>`).join("")}`;
   clearInterval(minuterieQuiz);
   minuterieQuiz = setInterval(() => {
-    temps = Math.max(0, temps - 0.1);
-    const affichage = document.getElementById("tempsQuiz");
-    if (affichage) affichage.textContent = temps.toFixed(2).replace(".", ",");
-    if (temps <= 0) {
-      clearInterval(minuterieQuiz);
-      questionActuelle++;
-      afficherQuestionQuiz();
-    }
+    t = Math.max(0, t - 0.1);
+    const el = document.getElementById("tempsQuiz");
+    if (el) el.textContent = t.toFixed(2).replace(".",",");
+    if (t <= 0) { clearInterval(minuterieQuiz); questionActuelle++; afficherQuestionQuiz(); }
   }, 100);
 }
 
-window.repondreQuiz = function(index) {
+window.repondreQuiz = (i) => {
   if (!partieEnCours) return;
   clearInterval(minuterieQuiz);
-  if (index === questionsQuiz[questionActuelle].c) scoreQuiz++;
+  if (i === questionsQuiz[questionActuelle].c) scoreQuiz++;
   questionActuelle++;
   afficherQuestionQuiz();
 };
 
-// ======================================
-// JEU 2 : COFFRES
-// ======================================
+// ================= JEU 2 : COFFRES =================
 function preparerCoffres() {
   document.getElementById("contenuJeu").innerHTML = `
     ${afficherMise()}
-    <p>Choisissez un coffre parmi les trois.</p>
-    <p>30 % de résultats gagnants, 70 % perdants.</p>
+    <p>30% gagnant (mise ×2), 70% perdant.</p>
     <div class="grid">
       <button onclick="ouvrirCoffre(1)">🎁 COFFRE 1</button>
       <button onclick="ouvrirCoffre(2)">🎁 COFFRE 2</button>
@@ -525,355 +511,393 @@ function preparerCoffres() {
     </div>`;
 }
 
-window.ouvrirCoffre = async function(numero) {
+window.ouvrirCoffre = async (n) => {
   if (partieEnCours) return;
   if (!lireMise()) return;
   partieEnCours = true;
   try { await deduireMise(); }
-  catch (e) { partieEnCours = false; return alert("Erreur : " + e.message); }
-
+  catch (e) { partieEnCours = false; return alert(e.message); }
   const zone = document.getElementById("contenuJeu");
-  zone.innerHTML = `
-    <h2>🎁 Ouverture du coffre ${numero}...</h2>
-    <div style="font-size:75px;text-align:center;padding:25px">🔒</div>
-    <p class="message">Le coffre est en train de s'ouvrir...</p>`;
-
+  zone.innerHTML = `<h2>Ouverture coffre ${n}...</h2><div style="font-size:75px;text-align:center">🔒</div>`;
   setTimeout(() => {
     const gagne = Math.random() < 0.30;
-    const gain = gagne ? miseActuelle * 2 : 0;
-    zone.innerHTML += `<div style="font-size:65px;text-align:center">${gagne ? "💎" : "📦"}</div>`;
-    terminerPartie("COFFRES", gain, `Coffre ${numero}`);
+    zone.innerHTML += `<div style="font-size:65px;text-align:center">${gagne?"💎":"📦"}</div>`;
+    terminerPartie("COFFRES", gagne?miseActuelle*2:0, `Coffre ${n}`);
   }, 1500);
 };
 
-// ======================================
-// JEU 3 : ROUE
-// ======================================
+// ================= JEU 3 : ROUE =================
 function preparerRoue() {
   document.getElementById("contenuJeu").innerHTML = `
     ${afficherMise()}
-    <p>Faites tourner la roue et découvrez votre résultat.</p>
     <div id="roueVisuelle" style="font-size:65px;text-align:center;padding:25px">🎡</div>
-    <button onclick="tournerRoue()">FAIRE TOURNER LA ROUE</button>`;
+    <button onclick="tournerRoue()">TOURNER</button>`;
 }
 
-window.tournerRoue = async function() {
+window.tournerRoue = async () => {
   if (partieEnCours) return;
   if (!lireMise()) return;
   partieEnCours = true;
   try { await deduireMise(); }
-  catch (e) { partieEnCours = false; return alert("Erreur : " + e.message); }
-
-  const roue = document.getElementById("roueVisuelle");
-  let tours = 0;
-  const animation = setInterval(() => {
-    if (!roue) { clearInterval(animation); return; }
-    roue.textContent = ["🎡", "🔵", "🟡", "🟢", "🔴", "🎡"][tours % 6];
-    tours++;
-    if (tours >= 18) {
-      clearInterval(animation);
+  catch (e) { partieEnCours = false; return alert(e.message); }
+  const r = document.getElementById("roueVisuelle");
+  let t = 0;
+  const anim = setInterval(() => {
+    if (!r) { clearInterval(anim); return; }
+    r.textContent = ["🎡","🔵","🟡","🟢","🔴","🎡"][t%6];
+    t++;
+    if (t >= 18) {
+      clearInterval(anim);
       const gagne = Math.random() < 0.30;
-      roue.textContent = gagne ? "🏆" : "❌";
-      const gain = gagne ? miseActuelle * 2 : 0;
-      terminerPartie("ROUE", gain, "Tirage de la roue");
+      r.textContent = gagne ? "🏆" : "❌";
+      terminerPartie("ROUE", gagne?miseActuelle*2:0, "Tirage roue");
     }
   }, 150);
 };
 
-// ======================================
-// JEU 4 : BOULES
-// ======================================
+// ================= JEU 4 : BOULES =================
 function preparerBoules() {
   numeroBouleChoisi = null;
   document.getElementById("contenuJeu").innerHTML = `
     ${afficherMise()}
-    <p>Étape 1 : choisissez un numéro de 1 à 6.</p>
-    <div class="grid">
-      ${[1,2,3,4,5,6].map(n =>
-        `<button onclick="choisirNumeroBoule(${n})">${n}</button>`).join("")}
-    </div>
+    <p>Étape 1 : choisissez un numéro (1-6) :</p>
+    <div class="grid">${[1,2,3,4,5,6].map(n=>`<button onclick="choisirNumeroBoule(${n})">${n}</button>`).join("")}</div>
     <div id="zoneChoixBoule"></div>`;
 }
 
-window.choisirNumeroBoule = function(numero) {
+window.choisirNumeroBoule = (n) => {
   if (partieEnCours) return;
   if (!lireMise()) return;
-  numeroBouleChoisi = numero;
+  numeroBouleChoisi = n;
   document.getElementById("zoneChoixBoule").innerHTML = `
-    <p>Numéro choisi : <strong>${numero}</strong></p>
-    <p>Étape 2 : choisissez une boule.</p>
-    <div class="grid">
-      ${[1,2,3].map(n =>
-        `<button onclick="ouvrirBoule(${n})">🔮 BOULE ${n}</button>`).join("")}
-    </div>`;
+    <p>Numéro : <b>${n}</b></p>
+    <div class="grid">${[1,2,3].map(b=>`<button onclick="ouvrirBoule(${b})">🔮 BOULE ${b}</button>`).join("")}</div>`;
 };
 
-window.ouvrirBoule = async function(boule) {
-  if (partieEnCours || numeroBouleChoisi === null) return;
+window.ouvrirBoule = async (boule) => {
+  if (partieEnCours || numeroBouleChoisi===null) return;
   if (!lireMise()) return;
   partieEnCours = true;
   try { await deduireMise(); }
-  catch (e) { partieEnCours = false; return alert("Erreur : " + e.message); }
-
+  catch (e) { partieEnCours = false; return alert(e.message); }
   const zone = document.getElementById("zoneChoixBoule");
-  zone.innerHTML = `
-    <h3>Ouverture de la boule ${boule}...</h3>
-    <div style="font-size:60px;text-align:center">🔮</div>`;
-
+  zone.innerHTML = `<h3>Ouverture boule ${boule}...</h3><div style="font-size:60px;text-align:center">🔮</div>`;
   setTimeout(() => {
-    const numeroRevele = Math.floor(Math.random() * 6) + 1;
-    const gagne = numeroRevele === numeroBouleChoisi;
-    const gain = gagne ? miseActuelle * 5 : 0;
-    zone.innerHTML += `<p>Numéro révélé : ${numeroRevele}</p>`;
-    terminerPartie("BOULES", gain,
-      `Boule ${boule}, choisi ${numeroBouleChoisi}, révélé ${numeroRevele}`);
+    const rev = Math.floor(Math.random()*6)+1;
+    const gagne = rev === numeroBouleChoisi;
+    zone.innerHTML += `<p>Révélé : ${rev}</p>`;
+    terminerPartie("BOULES", gagne?miseActuelle*5:0, `Choisi ${numeroBouleChoisi}, révélé ${rev}`);
   }, 1500);
 };
 
-// ======================================
-// JEU 5 : CHEVAUX
-// ======================================
+// ================= JEU 5 : CHEVAUX =================
 function preparerChevaux() {
   choixChevaux = [];
   document.getElementById("contenuJeu").innerHTML = `
     ${afficherMise()}
-    <p>Choisissez exactement 3 chevaux parmi les 10.</p>
-    <div class="grid">
-      ${Array.from({length:10}, (_,i) => `
-        <button id="cheval${i+1}" onclick="selectionnerCheval(${i+1})">
-          🐎 CHEVAL ${i+1}
-        </button>`).join("")}
-    </div>
-    <p id="selectionChevaux">0/3 chevaux sélectionnés</p>
-    <button onclick="lancerCourse()">🏁 LANCER LA COURSE</button>`;
+    <p>Choisissez 3 chevaux. 3=×3, 2=remboursé, 0-1=perdu.</p>
+    <div class="grid">${Array.from({length:10},(_,i)=>`<button id="cheval${i+1}" onclick="selectionnerCheval(${i+1})">🐎 ${i+1}</button>`).join("")}</div>
+    <p id="selectionChevaux">0/3</p>
+    <button onclick="lancerCourse()">🏁 LANCER</button>`;
 }
 
-window.selectionnerCheval = function(numero) {
+window.selectionnerCheval = (n) => {
   if (partieEnCours) return;
-  if (choixChevaux.includes(numero)) {
-    choixChevaux = choixChevaux.filter(n => n !== numero);
-  } else {
-    if (choixChevaux.length >= 3) {
-      alert("Vous avez déjà choisi 3 chevaux.");
-      return;
-    }
-    choixChevaux.push(numero);
-  }
-  document.getElementById("selectionChevaux").textContent =
-    choixChevaux.length + "/3 chevaux sélectionnés";
-  document.getElementById("cheval" + numero).style.background =
-    choixChevaux.includes(numero) ? "#52e6a5" : "#ffd54a";
+  if (choixChevaux.includes(n)) choixChevaux = choixChevaux.filter(x=>x!==n);
+  else { if (choixChevaux.length>=3) return alert("3 déjà."); choixChevaux.push(n); }
+  document.getElementById("selectionChevaux").textContent = choixChevaux.length+"/3";
+  document.getElementById("cheval"+n).style.background = choixChevaux.includes(n)?"#52e6a5":"#ffd54a";
 };
 
-window.lancerCourse = async function() {
+window.lancerCourse = async () => {
   if (partieEnCours) return;
-  if (choixChevaux.length !== 3) {
-    alert("Vous devez choisir exactement 3 chevaux.");
-    return;
-  }
+  if (choixChevaux.length !== 3) return alert("Choisissez 3 chevaux.");
   if (!lireMise()) return;
   partieEnCours = true;
   try { await deduireMise(); }
-  catch (e) { partieEnCours = false; return alert("Erreur : " + e.message); }
-
+  catch (e) { partieEnCours = false; return alert(e.message); }
   const zone = document.getElementById("contenuJeu");
-  zone.innerHTML = `
-    <h3>🏁 LA COURSE COMMENCE !</h3>
-    <div id="animationCourse" class="message" style="font-size:24px">🐎 🐎 🐎 🐎 🐎</div>
-    <p>Les chevaux sont en pleine course...</p>`;
-
-  let tours = 0;
-  const animation = setInterval(() => {
-    const chevaux = melanger(Array.from({length:10}, (_,i) => i+1));
+  zone.innerHTML = `<h3>🏁 Course !</h3><div id="animationCourse" class="message" style="font-size:24px">🐎 🐎 🐎 🐎 🐎</div>`;
+  let t = 0;
+  const anim = setInterval(() => {
+    const ch = melanger(Array.from({length:10},(_,i)=>i+1));
     const el = document.getElementById("animationCourse");
-    if (!el) { clearInterval(animation); return; }
-    el.textContent = chevaux.slice(0,5).map(n => "🐎 " + n).join("  ");
-    tours++;
-    if (tours >= 12) {
-      clearInterval(animation);
-      const classement = melanger(Array.from({length:10}, (_,i) => i+1)).slice(0,3);
-      const correspondances = choixChevaux.filter(n => classement.includes(n)).length;
+    if (!el) { clearInterval(anim); return; }
+    el.textContent = ch.slice(0,5).map(n=>"🐎 "+n).join("  ");
+    t++;
+    if (t >= 12) {
+      clearInterval(anim);
+      const classement = melanger(Array.from({length:10},(_,i)=>i+1)).slice(0,3);
+      const corr = choixChevaux.filter(n=>classement.includes(n)).length;
       let gain = 0;
-      if (correspondances === 2) gain = miseActuelle;
-      if (correspondances === 3) gain = miseActuelle * 3;
-
+      if (corr === 3) gain = miseActuelle * 3;
+      else if (corr === 2) gain = miseActuelle;
       zone.innerHTML = `
-        <h3>🏆 PODIUM FINAL</h3>
-        <div class="message" style="font-size:25px">
-          🥇 ${classement[0]}<br>🥈 ${classement[1]}<br>🥉 ${classement[2]}
-        </div>
+        <h3>🏆 Podium</h3>
+        <div class="message" style="font-size:25px">🥇 ${classement[0]}<br>🥈 ${classement[1]}<br>🥉 ${classement[2]}</div>
         <p>Vos chevaux : ${choixChevaux.join(", ")}</p>
-        <p>Correspondances : ${correspondances}/3</p>`;
-
-      terminerPartie("CHEVAUX", gain,
-        `Choix : ${choixChevaux.join(", ")} ; podium : ${classement.join(", ")} ; correspondances : ${correspondances}`);
+        <p>Correspondances : ${corr}/3</p>`;
+      terminerPartie("CHEVAUX", gain, `Choix ${choixChevaux.join(",")}, podium ${classement.join(",")}, corr ${corr}`);
     }
   }, 400);
 };
 
-// ======================================
-// ADMINISTRATION
-// ======================================
-function verifierAdmin() {
-  const user = auth.currentUser;
-  if (!user || !user.email) return false;
-  return user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-}
-
+// ================= ADMIN =================
 function afficherPanneauAdmin() {
-  const section = document.getElementById("adminSection");
-  if (!verifierAdmin()) { section.classList.add("hidden"); return; }
-  section.classList.remove("hidden");
-
+  const s = document.getElementById("adminSection");
+  if (!estAdmin(auth.currentUser?.email)) { s.classList.add("hidden"); return; }
+  s.classList.remove("hidden");
   document.getElementById("adminContent").innerHTML = `
-    <div class="message">
-      <p>Administrateur connecté :</p>
-      <strong>${ADMIN_EMAIL}</strong>
-      <p class="small">Accès réservé au compte administrateur.</p>
+    <div class="message"><b>${ADMIN_EMAIL}</b></div>
+    <div class="tabs">
+      <button onclick="adminDashboard()">📊 Dashboard</button>
+      <button onclick="adminParticipants()">👥 Participants</button>
+      <button onclick="adminDepots()">💵 Dépôts</button>
+      <button onclick="adminRetraits()">💸 Retraits</button>
+      <button onclick="adminJeux()">🎮 Jeux</button>
+      <button onclick="adminExport()">📥 Export</button>
     </div>
-    <button onclick="chargerStatistiques()">📊 STATISTIQUES GÉNÉRALES</button>
-    <button onclick="chargerHistorique()">📜 HISTORIQUE DES PARTIES</button>
-    <button onclick="chargerGagnants()">🏆 LISTE DES GAGNANTS</button>
-    <button onclick="chargerPerdants()">❌ LISTE DES PERDANTS</button>
-    <button onclick="chargerRemboursements()">🔄 LISTE DES REMBOURSEMENTS</button>
-    <button onclick="exporterHistoriqueCSV()">📥 EXPORTER EN CSV</button>
-    <div id="resultatAdministration" class="message">
-      Sélectionnez une rubrique pour consulter les données.
-    </div>`;
+    <div id="adminResult" class="message">Choisissez une rubrique.</div>
+  `;
 }
 
-async function recupererParties() {
-  if (!verifierAdmin()) throw new Error("Accès réservé à l'administrateur.");
-  const requete = query(
-    collection(db, "gameHistory"),
-    orderBy("date", "desc"),
-    limit(500)
-  );
-  const resultat = await getDocs(requete);
-  return resultat.docs.map(d => ({ id: d.id, ...d.data() }));
+async function adminChargerParties() {
+  const q = query(collection(db,"gameHistory"), orderBy("date","desc"), limit(500));
+  const s = await getDocs(q);
+  return s.docs.map(d=>({id:d.id,...d.data()}));
 }
 
-function afficherListeParties(parties, titre) {
-  const zone = document.getElementById("resultatAdministration");
-  if (!parties.length) {
-    zone.innerHTML = `<h3>${titre}</h3><p>Aucune partie enregistrée.</p>`;
-    return;
-  }
-  let html = `<h3>${titre}</h3><p>Nombre : ${parties.length}</p>`;
-  parties.forEach(p => {
-    html += `
-      <div class="message" style="text-align:left">
-        <strong>${p.nom || "Participant"}</strong><br>
-        Jeu : ${p.jeu || "?"}<br>
-        Mise : ${Number(p.mise || 0).toLocaleString("fr-FR")} points<br>
-        Gain : ${Number(p.gain || 0).toLocaleString("fr-FR")} points<br>
-        Résultat : <strong>${p.resultat || "?"}</strong><br>
-        Détails : ${p.details || ""}<br>
-        Date : ${formaterDate(p.date)}
-      </div>`;
+async function adminChargerParticipants() {
+  const s = await getDocs(collection(db,"participants"));
+  return s.docs.map(d=>({id:d.id,...d.data()}));
+}
+
+window.adminDashboard = async () => {
+  const z = document.getElementById("adminResult");
+  z.textContent = "Chargement...";
+  try {
+    const [parts, parties] = await Promise.all([adminChargerParticipants(), adminChargerParties()]);
+    const g = parties.filter(p=>p.resultat==="GAGNANT").length;
+    const pd = parties.filter(p=>p.resultat==="PERDANT").length;
+    const rm = parties.filter(p=>p.resultat==="REMBOURSÉ").length;
+    const totalPts = parts.reduce((s,p)=>s+Number(p.points||0),0);
+    const totalGains = parties.reduce((s,p)=>s+Number(p.gain||0),0);
+    z.innerHTML = `
+      <h3>📊 Tableau de bord</h3>
+      <div class="item">Participants : <b>${parts.length}</b></div>
+      <div class="item">Parties : <b>${parties.length}</b></div>
+      <div class="item">🏆 Gagnants : <b>${g}</b> | ❌ Perdants : <b>${pd}</b> | 🔄 Remboursés : <b>${rm}</b></div>
+      <div class="item">Points en circulation : <b>${totalPts.toLocaleString("fr-FR")}</b></div>
+      <div class="item">Total gains distribués : <b>${totalGains.toLocaleString("fr-FR")}</b></div>`;
+  } catch (e) { z.textContent = "Erreur : " + e.message; }
+};
+
+window.adminParticipants = async () => {
+  const z = document.getElementById("adminResult");
+  z.textContent = "Chargement...";
+  try {
+    const parts = await adminChargerParticipants();
+    z.innerHTML = `<h3>👥 Participants (${parts.length})</h3>
+      <input id="searchPart" placeholder="Rechercher nom/email" oninput="filtrerParticipants()">
+      <div id="listeParts">${parts.map(p=>`
+        <div class="item" data-search="${(p.nom||"").toLowerCase()} ${(p.email||"").toLowerCase()}">
+          <b>${p.nom||"—"}</b> — ${p.email||"—"}<br>
+          Solde : <b>${Number(p.points||0).toLocaleString("fr-FR")}</b> pts
+        </div>`).join("")}</div>`;
+  } catch (e) { z.textContent = "Erreur : " + e.message; }
+};
+
+window.filtrerParticipants = () => {
+  const q = document.getElementById("searchPart").value.toLowerCase();
+  document.querySelectorAll("#listeParts .item").forEach(el => {
+    el.style.display = el.dataset.search.includes(q) ? "" : "none";
   });
-  zone.innerHTML = html;
-}
-
-window.chargerStatistiques = async function() {
-  const zone = document.getElementById("resultatAdministration");
-  zone.textContent = "Chargement...";
-  try {
-    const parties = await recupererParties();
-    const g = parties.filter(p => p.resultat === "GAGNANT").length;
-    const p_ = parties.filter(p => p.resultat === "PERDANT").length;
-    const r = parties.filter(p => p.resultat === "REMBOURSÉ").length;
-    const totalMises = parties.reduce((s, p) => s + Number(p.mise || 0), 0);
-    const totalGains = parties.reduce((s, p) => s + Number(p.gain || 0), 0);
-
-    const jeux = {};
-    parties.forEach(p => { const n = p.jeu || "Autre"; jeux[n] = (jeux[n] || 0) + 1; });
-
-    zone.innerHTML = `
-      <h3>📊 STATISTIQUES</h3>
-      <div class="message">
-        <p>Parties : <strong>${parties.length}</strong></p>
-        <p>🏆 Gagnants : <strong>${g}</strong></p>
-        <p>❌ Perdants : <strong>${p_}</strong></p>
-        <p>🔄 Remboursements : <strong>${r}</strong></p>
-        <hr>
-        <p>Total mises : ${totalMises.toLocaleString("fr-FR")} pts</p>
-        <p>Total gains : ${totalGains.toLocaleString("fr-FR")} pts</p>
-      </div>
-      <h3>Par jeu</h3>
-      ${Object.entries(jeux).map(([n, c]) => `<p>${n} : ${c}</p>`).join("")}`;
-  } catch (error) {
-    zone.textContent = "Erreur : " + error.message;
-  }
 };
 
-window.chargerHistorique = async function() {
-  const zone = document.getElementById("resultatAdministration");
-  zone.textContent = "Chargement...";
+window.adminDepots = async () => {
+  const z = document.getElementById("adminResult");
+  z.textContent = "Chargement...";
   try {
-    const parties = await recupererParties();
-    afficherListeParties(parties, "📜 HISTORIQUE");
-  } catch (error) { zone.textContent = "Erreur : " + error.message; }
+    const s = await getDocs(query(collection(db,"depositRequests"), orderBy("date","desc"), limit(200)));
+    const items = s.docs.map(d=>({id:d.id,...d.data()}));
+    if (!items.length) { z.innerHTML = "<h3>💵 Dépôts</h3><p>Aucune demande.</p>"; return; }
+    z.innerHTML = `<h3>💵 Demandes de dépôt (${items.length})</h3>` +
+      items.map(r => {
+        const tag = r.status==="pending"?"tag-pending":r.status==="approved"?"tag-approved":"tag-rejected";
+        const btn = r.status==="pending" ? `
+          <button class="success" onclick="validerDepot('${r.id}')">✅ Valider</button>
+          <button class="danger" onclick="refuserDepot('${r.id}')">❌ Refuser</button>` : "";
+        return `<div class="item">
+          <b>${r.nom}</b> (${r.email})<br>
+          Montant : <b>${Number(r.montant).toLocaleString("fr-FR")}</b> pts
+          <span class="tag ${tag}">${r.status}</span><br>
+          <span class="small">${formaterDate(r.date)}</span>
+          ${btn}
+        </div>`;
+      }).join("");
+  } catch (e) { z.textContent = "Erreur : " + e.message; }
 };
 
-window.chargerGagnants = async function() {
-  const zone = document.getElementById("resultatAdministration");
-  zone.textContent = "Chargement...";
+window.validerDepot = async (id) => {
+  if (!estAdmin(auth.currentUser?.email)) return alert("Accès refusé.");
   try {
-    const parties = await recupererParties();
-    afficherListeParties(parties.filter(p => p.resultat === "GAGNANT"), "🏆 GAGNANTS");
-  } catch (error) { zone.textContent = "Erreur : " + error.message; }
+    await runTransaction(db, async (tx) => {
+      const reqRef = doc(db,"depositRequests",id);
+      const reqSnap = await tx.get(reqRef);
+      if (!reqSnap.exists()) throw new Error("Demande introuvable.");
+      const r = reqSnap.data();
+      if (r.status !== "pending") throw new Error("Déjà traitée.");
+      const partRef = doc(db,"participants",r.uid);
+      const partSnap = await tx.get(partRef);
+      if (!partSnap.exists()) throw new Error("Participant introuvable.");
+      const p = partSnap.data();
+      const nouveau = Number(p.points||0) + Number(r.montant);
+      const nouveauDep = Number(p.totalDeposits||0) + Number(r.montant);
+      tx.update(reqRef, { status:"approved", dateValidated: serverTimestamp() });
+      tx.update(partRef, { points: nouveau, totalDeposits: nouveauDep });
+      const txRef = doc(collection(db,"transactions"));
+      tx.set(txRef, {
+        uid: r.uid, type: "depot_valide",
+        montant: Number(r.montant), date: serverTimestamp()
+      });
+    });
+    alert("Dépôt validé.");
+    adminDepots();
+  } catch (e) { alert("Erreur : " + e.message); }
 };
 
-window.chargerPerdants = async function() {
-  const zone = document.getElementById("resultatAdministration");
-  zone.textContent = "Chargement...";
+window.refuserDepot = async (id) => {
+  if (!estAdmin(auth.currentUser?.email)) return alert("Accès refusé.");
   try {
-    const parties = await recupererParties();
-    afficherListeParties(parties.filter(p => p.resultat === "PERDANT"), "❌ PERDANTS");
-  } catch (error) { zone.textContent = "Erreur : " + error.message; }
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db,"depositRequests",id);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error("Introuvable.");
+      if (snap.data().status !== "pending") throw new Error("Déjà traitée.");
+      tx.update(ref, { status:"rejected", dateValidated: serverTimestamp() });
+    });
+    alert("Refusé.");
+    adminDepots();
+  } catch (e) { alert("Erreur : " + e.message); }
 };
 
-window.chargerRemboursements = async function() {
-  const zone = document.getElementById("resultatAdministration");
-  zone.textContent = "Chargement...";
+window.adminRetraits = async () => {
+  const z = document.getElementById("adminResult");
+  z.textContent = "Chargement...";
   try {
-    const parties = await recupererParties();
-    afficherListeParties(parties.filter(p => p.resultat === "REMBOURSÉ"), "🔄 REMBOURSEMENTS");
-  } catch (error) { zone.textContent = "Erreur : " + error.message; }
+    const s = await getDocs(query(collection(db,"withdrawalRequests"), orderBy("date","desc"), limit(200)));
+    const items = s.docs.map(d=>({id:d.id,...d.data()}));
+    if (!items.length) { z.innerHTML = "<h3>💸 Retraits</h3><p>Aucune demande.</p>"; return; }
+    z.innerHTML = `<h3>💸 Demandes de retrait (${items.length})</h3>` +
+      items.map(r => {
+        const tag = r.status==="pending"?"tag-pending":r.status==="approved"?"tag-approved":"tag-rejected";
+        const btn = r.status==="pending" ? `
+          <button class="success" onclick="validerRetrait('${r.id}')">✅ Valider</button>
+          <button class="danger" onclick="refuserRetrait('${r.id}')">❌ Refuser</button>` : "";
+        return `<div class="item">
+          <b>${r.nom}</b> (${r.email})<br>
+          Montant : <b>${Number(r.montant).toLocaleString("fr-FR")}</b> pts
+          <span class="tag ${tag}">${r.status}</span><br>
+          <span class="small">${formaterDate(r.date)}</span>
+          ${btn}
+        </div>`;
+      }).join("");
+  } catch (e) { z.textContent = "Erreur : " + e.message; }
 };
 
-window.exporterHistoriqueCSV = async function() {
+window.validerRetrait = async (id) => {
+  if (!estAdmin(auth.currentUser?.email)) return alert("Accès refusé.");
   try {
-    const parties = await recupererParties();
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db,"withdrawalRequests",id);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error("Introuvable.");
+      const r = snap.data();
+      if (r.status !== "pending") throw new Error("Déjà traitée.");
+      const partRef = doc(db,"participants",r.uid);
+      const partSnap = await tx.get(partRef);
+      if (!partSnap.exists()) throw new Error("Participant introuvable.");
+      const p = partSnap.data();
+      if (Number(p.points||0) < Number(r.montant)) throw new Error("Solde insuffisant.");
+      const nouveau = Number(p.points||0) - Number(r.montant);
+      tx.update(ref, { status:"approved", dateValidated: serverTimestamp() });
+      tx.update(partRef, { points: nouveau });
+      const txRef = doc(collection(db,"transactions"));
+      tx.set(txRef, {
+        uid: r.uid, type: "retrait_valide",
+        montant: -Number(r.montant), date: serverTimestamp()
+      });
+    });
+    alert("Retrait validé.");
+    adminRetraits();
+  } catch (e) { alert("Erreur : " + e.message); }
+};
+
+window.refuserRetrait = async (id) => {
+  if (!estAdmin(auth.currentUser?.email)) return alert("Accès refusé.");
+  try {
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db,"withdrawalRequests",id);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error("Introuvable.");
+      if (snap.data().status !== "pending") throw new Error("Déjà traitée.");
+      tx.update(ref, { status:"rejected", dateValidated: serverTimestamp() });
+    });
+    alert("Refusé.");
+    adminRetraits();
+  } catch (e) { alert("Erreur : " + e.message); }
+};
+
+window.adminJeux = async () => {
+  const z = document.getElementById("adminResult");
+  z.textContent = "Chargement...";
+  try {
+    const parties = await adminChargerParties();
+    if (!parties.length) { z.innerHTML = "<h3>🎮 Jeux</h3><p>Aucune partie.</p>"; return; }
+    z.innerHTML = `<h3>🎮 Historique (${parties.length})</h3>` +
+      parties.slice(0,100).map(p=>`
+        <div class="item">
+          <b>${p.nom}</b> — ${p.jeu}<br>
+          Mise ${Number(p.mise).toLocaleString("fr-FR")} | Gain ${Number(p.gain).toLocaleString("fr-FR")} | <b>${p.resultat}</b><br>
+          <span class="small">${formaterDate(p.date)}</span>
+        </div>`).join("");
+  } catch (e) { z.textContent = "Erreur : " + e.message; }
+};
+
+window.adminExport = async () => {
+  try {
+    const parties = await adminChargerParties();
     if (!parties.length) return alert("Aucune donnée.");
-
-    const colonnes = ["Date","Participant","Email","Jeu","Mise","Gain","Résultat","Détails"];
-    const lignes = parties.map(p => [
-      formaterDate(p.date), p.nom || "", p.email || "", p.jeu || "",
-      Number(p.mise || 0), Number(p.gain || 0), p.resultat || "", p.details || ""
+    const cols = ["Date","Participant","Email","Jeu","Mise","Gain","Résultat","Détails"];
+    const rows = parties.map(p => [
+      formaterDate(p.date), p.nom||"", p.email||"", p.jeu||"",
+      Number(p.mise||0), Number(p.gain||0), p.resultat||"", p.details||""
     ]);
-
-    const esc = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-    const contenu = [
-      colonnes.map(esc).join(";"),
-      ...lignes.map(l => l.map(esc).join(";"))
-    ].join("\n");
-
-    const blob = new Blob(["\uFEFF" + contenu], { type: "text/csv;charset=utf-8;" });
+    const esc = v => '"' + String(v??"").replace(/"/g,'""') + '"';
+    const csv = [cols.map(esc).join(";"), ...rows.map(r=>r.map(esc).join(";"))].join("\n");
+    const blob = new Blob(["\uFEFF"+csv], {type:"text/csv;charset=utf-8;"});
     const url = URL.createObjectURL(blob);
-    const lien = document.createElement("a");
-    lien.href = url;
-    lien.download = "historique_ALBERT_KA.csv";
-    document.body.appendChild(lien);
-    lien.click();
-    lien.remove();
+    const a = document.createElement("a");
+    a.href = url; a.download = "albert_ka_export.csv";
+    document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
-    alert("Exportation terminée.");
-  } catch (error) {
-    alert("Erreur d'exportation : " + error.message);
-  }
+  } catch (e) { alert("Erreur : " + e.message); }
+};
+
+// Demande de retrait (côté participant)
+window.demanderRetrait = async () => {
+  const p = window.appData.participant;
+  const montant = Number(prompt("Montant à retirer (min 500, multiple de 500) :"));
+  if (!montant || montant < 500 || montant % 500 !== 0) return alert("Montant invalide.");
+  if (Number(p.points||0) < montant) return alert("Solde insuffisant.");
+  try {
+    await addDoc(collection(db,"withdrawalRequests"), {
+      uid: p.uid, nom: p.nom, email: p.email,
+      montant, status: "pending", date: serverTimestamp()
+    });
+    alert("Demande de retrait envoyée.");
+  } catch (e) { alert("Erreur : " + e.message); }
 };
 </script>
 </body>
-                    </html>
+  </html>
