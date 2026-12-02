@@ -2,1525 +2,218 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101d35">
 <title>GAGNE AVEC TON INTELLIGENCE — ALBERT-KA 2.0</title>
-
 <style>
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    padding: 15px;
-    background: #101d35;
-    color: white;
-    font-family: Arial, sans-serif;
-}
-
-header {
-    text-align: center;
-    padding: 20px 10px;
-    background: #172b4d;
-    border-radius: 15px;
-    margin-bottom: 18px;
-}
-
-header h1 {
-    color: #ffd54a;
-    font-size: 23px;
-    margin: 5px;
-}
-
-header p {
-    color: #d5e2f5;
-    font-size: 13px;
-}
-
-.container {
-    max-width: 600px;
-    margin: auto;
-}
-
-.card {
-    background: #1b3154;
-    border: 1px solid #35527d;
-    border-radius: 14px;
-    padding: 18px;
-    margin-bottom: 15px;
-}
-
-h2 {
-    color: #ffd54a;
-    text-align: center;
-    font-size: 20px;
-}
-
-h3 {
-    color: #ffd54a;
-}
-
-input, select {
-    width: 100%;
-    padding: 14px;
-    margin: 8px 0;
-    border: 1px solid #526b91;
-    border-radius: 9px;
-    background: #f5f7fb;
-    color: #101d35;
-    font-size: 16px;
-}
-
-button {
-    width: 100%;
-    padding: 14px;
-    margin: 7px 0;
-    border: none;
-    border-radius: 9px;
-    background: #ffd54a;
-    color: #172b4d;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-button:active {
-    transform: scale(0.98);
-}
-
-button.secondary {
-    background: #42658f;
-    color: white;
-}
-
-button.danger {
-    background: #c83b45;
-    color: white;
-}
-
-.hidden {
-    display: none !important;
-}
-
-.balance {
-    text-align: center;
-    padding: 20px;
-    background: #10243e;
-    border-radius: 12px;
-    font-size: 25px;
-    color: #52e6a5;
-    font-weight: bold;
-}
-
-.menu-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.menu-grid button {
-    min-height: 85px;
-    font-size: 15px;
-}
-
-.small {
-    text-align: center;
-    font-size: 12px;
-    color: #b9c9df;
-}
-
-.message {
-    padding: 12px;
-    margin: 10px 0;
-    background: #263f63;
-    border-radius: 8px;
-    text-align: center;
-}
-
-footer {
-    text-align: center;
-    color: #9fb3ce;
-    font-size: 12px;
-    padding: 20px 5px;
-}
-
+*{box-sizing:border-box}body{margin:0;padding:15px;background:#101d35;color:#fff;font-family:Arial,sans-serif}
+.container{max-width:620px;margin:auto}header,.card{background:#1b3154;border:1px solid #35527d;border-radius:15px;padding:18px;margin-bottom:15px}
+header{text-align:center;background:#172b4d}h1,h2,h3{color:#ffd54a}h1{font-size:22px}h2{text-align:center;font-size:20px}
+p{line-height:1.45}input,button{width:100%;padding:14px;margin:7px 0;border-radius:9px;font-size:16px}
+input{border:1px solid #526b91;background:#f5f7fb;color:#101d35}button{border:0;background:#ffd54a;color:#172b4d;font-weight:bold;cursor:pointer}
+button.secondary{background:#42658f;color:#fff}button:disabled{opacity:.55}.hidden{display:none!important}
+.balance{text-align:center;padding:18px;background:#10243e;border-radius:12px;color:#52e6a5;font-size:24px;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.message{padding:12px;background:#263f63;border-radius:8px;margin:10px 0;text-align:center}
+.small,footer{text-align:center;color:#b9c9df;font-size:12px}.horse{background:#263f63;border:1px solid #6885ad;padding:12px;border-radius:9px;margin:6px 0}
+.horse input{width:auto;margin-right:8px}.horse label{display:flex;align-items:center}
+footer{padding:20px}
 </style>
 </head>
-
 <body>
-
 <div class="container">
-
 <header>
-    <h1>🏆 GAGNE AVEC TON INTELLIGENCE</h1>
-    <p>ALBERT-KA 2.0</p>
-    <p>Joue, réfléchis et teste ton intelligence !</p>
+<h1>🏆 GAGNE AVEC TON INTELLIGENCE</h1>
+<p>ALBERT-KA 2.0</p>
+<p>Joue, réfléchis et teste ton intelligence !</p>
 </header>
 
-<!-- ESPACE INSCRIPTION ET CONNEXION -->
-
 <section id="authSection" class="card">
-    <h2>Bienvenue !</h2>
-
-    <div id="inscriptionZone">
-        <h3>Créer un compte</h3>
-
-        <input type="text" id="nom"
-        placeholder="Votre nom complet">
-
-        <input type="tel" id="telephone"
-        placeholder="Numéro de téléphone">
-
-        <input type="password" id="motdepasse"
-        placeholder="Créer un mot de passe">
-
-        <button onclick="inscrire()">
-            S'INSCRIRE
-        </button>
-    </div>
-
-    <hr>
-
-    <div id="connexionZone">
-        <h3>Déjà inscrit ?</h3>
-
-        <input type="tel" id="telephoneConnexion"
-        placeholder="Votre numéro de téléphone">
-
-        <input type="password" id="motdepasseConnexion"
-        placeholder="Votre mot de passe">
-
-        <button onclick="connecter()">
-            SE CONNECTER
-        </button>
-    </div>
-
-    <div id="authMessage" class="message hidden"></div>
+<h2>Bienvenue !</h2>
+<p>Inscription ou connexion avec votre numéro de téléphone.</p>
+<input id="nom" type="text" placeholder="Votre nom complet" autocomplete="name">
+<input id="telephone" type="tel" placeholder="Téléphone avec indicatif (ex. +243...)" autocomplete="tel">
+<div id="recaptcha-container"></div>
+<button id="sendCodeBtn" onclick="envoyerCode()">SE CONNECTER AVEC LE TÉLÉPHONE (SMS)</button>
+<button class="secondary" onclick="connexionGoogle()">SE CONNECTER AVEC GOOGLE / GMAIL</button>
+<p class="small">Vous pouvez utiliser votre numéro de téléphone ou votre compte Google.</p>
+<div id="codeZone" class="hidden">
+<input id="codeSMS" type="text" inputmode="numeric" placeholder="Code reçu par SMS" autocomplete="one-time-code">
+<button onclick="verifierCode()">VALIDER LE CODE</button>
+</div>
+<div id="authMessage" class="message hidden"></div>
+<p class="small">La connexion est assurée par Firebase. Ne communiquez jamais votre code SMS.</p>
 </section>
-
-<!-- ESPACE PRINCIPAL -->
 
 <section id="appSection" class="hidden">
-
-    <div class="card">
-        <h2>Bienvenue, <span id="nomParticipant"></span> !</h2>
-
-        <div class="balance">
-            <span id="solde">0</span> FC
-        </div>
-
-        <p class="small">Votre portefeuille virtuel</p>
-    </div>
-
-    <div class="card">
-        <h2>🎮 MENU DES JEUX</h2>
-
-        <div class="menu-grid">
-            <button onclick="ouvrirJeu('quiz')">
-                🧠 QUESTIONS-RÉPONSES
-            </button>
-
-            <button onclick="ouvrirJeu('coffres')">
-                🎁 COFFRES MYSTÉRIEUX
-            </button>
-
-            <button onclick="ouvrirJeu('roue')">
-                🎡 ROUE GAGNANTE
-            </button>
-
-            <button onclick="ouvrirJeu('boules')">
-                🔮 BOULES MYSTÉRIEUSES
-            </button>
-
-            <button onclick="ouvrirJeu('chevaux')">
-                🐎 COURSE DES CHEVAUX
-            </button>
-
-            <button onclick="ouvrirPortefeuille()">
-                💰 PORTEFEUILLE
-            </button>
-        </div>
-        <div id="zoneJeu" class="card hidden">
-        <h2 id="titreJeu">Jeu</h2>
-        <div id="contenuJeu"></div>
-
-        <button class="secondary" onclick="retourMenu()">
-            RETOUR AU MENU
-        </button>
-    </div>
-
-    <div id="zonePortefeuille" class="card hidden">
-        <h2>💰 MON PORTEFEUILLE</h2>
-        <div id="detailsPortefeuille"></div>
-
-        <button class="secondary" onclick="retourMenu()">
-            RETOUR AU MENU
-        </button>
-    </div>
-
-    <button class="danger" onclick="deconnecter()">
-        SE DÉCONNECTER
-    </button>
-
+<div class="card">
+<h2>Bienvenue, <span id="nomParticipant"></span> !</h2>
+<div class="balance"><span id="solde">0</span> points</div>
+<p class="small">Points virtuels de démonstration — aucune valeur en argent réel.</p>
+</div>
+<div class="card">
+<h2>🎮 MENU DES JEUX</h2>
+<div class="grid">
+<button onclick="ouvrirJeu('quiz')">🧠 QUESTIONS-RÉPONSES</button>
+<button onclick="ouvrirJeu('coffres')">🎁 COFFRES MYSTÉRIEUX</button>
+<button onclick="ouvrirJeu('roue')">🎡 ROUE GAGNANTE</button>
+<button onclick="ouvrirJeu('boules')">🔮 BOULES MYSTÉRIEUSES</button>
+<button onclick="ouvrirJeu('chevaux')">🐎 COURSE DES CHEVAUX</button>
+<button onclick="ouvrirPortefeuille()">💰 PORTEFEUILLE</button>
+</div>
+</div>
+<div id="zoneJeu" class="card hidden">
+<h2 id="titreJeu">Jeu</h2><div id="contenuJeu"></div>
+<button class="secondary" onclick="retourMenu()">RETOUR AU MENU</button>
+</div>
+<div id="zonePortefeuille" class="card hidden">
+<h2>💰 MON PORTEFEUILLE</h2><div id="detailsPortefeuille"></div>
+<button class="secondary" onclick="retourMenu()">RETOUR AU MENU</button>
+</div>
+<button class="secondary" onclick="deconnecter()">SE DÉCONNECTER</button>
 </section>
-
-<footer>
-    ALBERT-KA 2.0 — Plateforme de jeux et d'intelligence
-</footer>
-
+<footer>ALBERT-KA 2.0 — Plateforme de jeux et d'intelligence</footer>
 </div>
 
-<!-- LES BLOCS SUIVANTS COMPLETERONT CE FICHIER --><script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, RecaptchaVerifier, signInWithPhoneNumber, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-// ==========================================
-// BLOC 2/5 — COMPTES ET PORTEFEUILLE
-// ==========================================
-
+const firebaseConfig = {
+  apiKey: "AIzaSyDFJKx2NdjTQ3AGT8Mv0-khtGjlo2s6R-M",
+  authDomain: "gagne-avec-ton-intelligence.firebaseapp.com",
+  projectId: "gagne-avec-ton-intelligence",
+  storageBucket: "gagne-avec-ton-intelligence.firebasestorage.app",
+  messagingSenderId: "911256239804",
+  appId: "1:911256239804:web:fd3f9af0ef76d6c6721ab9",
+  measurementId: "G-P471TJ82TR"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+let confirmationResult = null;
+let recaptchaVerifier = null;
 let participant = null;
-
-let comptes = JSON.parse(
-    localStorage.getItem("albertka_comptes") || "[]"
-);
-
-let transactions = JSON.parse(
-    localStorage.getItem("albertka_transactions") || "[]"
-);
-
-function sauvegarderComptes(){
-    localStorage.setItem(
-        "albertka_comptes",
-        JSON.stringify(comptes)
-    );
-}
-
-function sauvegarderTransactions(){
-    localStorage.setItem(
-        "albertka_transactions",
-        JSON.stringify(transactions)
-    );
-}
-
-function afficherMessage(texte){
-    const zone = document.getElementById("authMessage");
-    zone.textContent = texte;
-    zone.classList.remove("hidden");
-}
-
-function normaliserTelephone(numero){
-    return numero.replace(/\D/g, "");
-}
-// ==========================================
-// INSCRIPTION
-// ==========================================
-
-function inscrire(){
-
-    const nom = document.getElementById("nom").value.trim();
-
-    const telephone = normaliserTelephone(
-        document.getElementById("telephone").value
-    );
-
-    const motdepasse =
-        document.getElementById("motdepasse").value;
-
-    if(!nom || !telephone || !motdepasse){
-        afficherMessage("Veuillez remplir tous les champs.");
-        return;
-    }
-
-    if(telephone.length < 9){
-        afficherMessage("Numéro de téléphone invalide.");
-        return;
-    }
-
-    if(motdepasse.length < 6){
-        afficherMessage("Le mot de passe doit contenir au moins 6 caractères.");
-        return;
-    }
-
-    const existe = comptes.some(
-        compte => compte.telephone === telephone
-    );
-
-    if(existe){
-        afficherMessage("Ce numéro possède déjà un compte. Connectez-vous.");
-        return;
-    }
-
-    const nouveauCompte = {
-        id: Date.now(),
-        nom: nom,
-        telephone: telephone,
-        motdepasse: motdepasse,
-        solde: 0,
-        date: new Date().toLocaleString("fr-FR")
-    };
-
-    comptes.push(nouveauCompte);
-    sauvegarderComptes();
-
-    participant = nouveauCompte;
-
-    ouvrirApplication();
-}
-// ==========================================
-// CONNEXION
-// ==========================================
-
-function connecter(){
-
-    const telephone = normaliserTelephone(
-        document.getElementById("telephoneConnexion").value
-    );
-
-    const motdepasse =
-        document.getElementById("motdepasseConnexion").value;
-
-    if(!telephone || !motdepasse){
-        afficherMessage("Entrez votre numéro et votre mot de passe.");
-        return;
-    }
-
-    const compte = comptes.find(
-        c => c.telephone === telephone &&
-             c.motdepasse === motdepasse
-    );
-
-    if(!compte){
-        afficherMessage("Numéro ou mot de passe incorrect.");
-        return;
-    }
-
-    participant = compte;
-
-    ouvrirApplication();
-}
-// ==========================================
-// OUVRIR L'APPLICATION
-// ==========================================
-
-function ouvrirApplication(){
-
-    document.getElementById("authSection")
-        .classList.add("hidden");
-
-    document.getElementById("appSection")
-        .classList.remove("hidden");
-
-    document.getElementById("nomParticipant")
-        .textContent = participant.nom;
-
-    actualiserSolde();
-
-    document.getElementById("zoneJeu")
-        .classList.add("hidden");
-
-    document.getElementById("zonePortefeuille")
-        .classList.add("hidden");
-}
-// ==========================================
-// ACTUALISER LE SOLDE
-// ==========================================
-
-function actualiserSolde(){
-
-    if(!participant) return;
-
-    document.getElementById("solde").textContent =
-        Number(participant.solde || 0)
-        .toLocaleString("fr-FR");
-}
-// ==========================================
-// OUVRIR LE PORTEFEUILLE
-// ==========================================
-
-function ouvrirPortefeuille(){
-
-    document.getElementById("zoneJeu")
-        .classList.add("hidden");
-
-    const zone = document.getElementById("zonePortefeuille");
-
-    zone.classList.remove("hidden");
-
-    const operations = transactions.filter(
-        t => t.telephone === participant.telephone
-    );
-
-    let contenu = `
-        <p>Participant : ${participant.nom}</p>
-        <p>Numéro : ${participant.telephone}</p>
-
-        <div class="balance">
-        ${Number(participant.solde || 0).toLocaleString("fr-FR")} FC
-        </div>
-
-        <h3>Demander un dépôt</h3>
-
-        <input type="number" id="montantDepot"
-        placeholder="Montant en FC">
-
-        <button onclick="demanderDepot()">
-        ENVOYER LA DEMANDE DE DÉPÔT
-        </button>
-
-        <h3>Demander un retrait</h3>
-
-        <input type="number" id="montantRetrait"
-        placeholder="Montant en FC">
-
-        <button onclick="demanderRetrait()">
-        ENVOYER LA DEMANDE DE RETRAIT
-        </button>
-
-        <h3>Historique des opérations</h3>
-    `;
-
-    if(operations.length === 0){
-
-        contenu += "<p>Aucune opération pour le moment.</p>";
-
-    }else{
-
-        operations.slice().reverse().forEach(t => {
-
-            contenu += `
-                <div class="message">
-                ${t.type} : ${t.montant} FC<br>
-                Statut : ${t.statut}<br>
-                ${t.date}
-                </div>
-            `;
-
-        });
-
-    }
-
-    document.getElementById("detailsPortefeuille")
-        .innerHTML = contenu;
-}
-// ==========================================
-// DEMANDE DE DÉPÔT
-// ==========================================
-
-function demanderDepot(){
-
-    const montant = Number(
-        document.getElementById("montantDepot").value
-    );
-
-    if(!montant || montant <= 0){
-        alert("Entrez un montant valide.");
-        return;
-    }
-
-    transactions.push({
-        telephone: participant.telephone,
-        type: "Dépôt",
-        montant: montant,
-        statut: "En attente de validation",
-        date: new Date().toLocaleString("fr-FR")
-    });
-
-    sauvegarderTransactions();
-
-    alert("Votre demande de dépôt a été enregistrée.");
-
-    ouvrirPortefeuille();
-}
-// ==========================================
-// DEMANDE DE RETRAIT
-// ==========================================
-
-function demanderRetrait(){
-
-    const montant = Number(
-        document.getElementById("montantRetrait").value
-    );
-
-    if(!montant || montant <= 0){
-        alert("Entrez un montant valide.");
-        return;
-    }
-
-    if(montant > Number(participant.solde || 0)){
-        alert("Votre solde est insuffisant.");
-        return;
-    }
-
-    transactions.push({
-        telephone: participant.telephone,
-        type: "Retrait",
-        montant: montant,
-        statut: "En attente de validation",
-        date: new Date().toLocaleString("fr-FR")
-    });
-
-    sauvegarderTransactions();
-
-    alert("Votre demande de retrait a été enregistrée.");
-
-    ouvrirPortefeuille();
-}
-// ==========================================
-// RETOUR AU MENU
-// ==========================================
-
-function retourMenu(){
-
-    document.getElementById("zoneJeu")
-        .classList.add("hidden");
-
-    document.getElementById("zonePortefeuille")
-        .classList.add("hidden");
-}
-// ==========================================
-// DÉCONNEXION
-// ==========================================
-
-function deconnecter(){
-
-    if(!confirm("Voulez-vous vraiment vous déconnecter ?")){
-        return;
-    }
-
-    participant = null;
-
-    document.getElementById("appSection")
-        .classList.add("hidden");
-
-    document.getElementById("authSection")
-        .classList.remove("hidden");
-
-    document.getElementById("nom").value = "";
-    document.getElementById("telephone").value = "";
-    document.getElementById("motdepasse").value = "";
-
-    document.getElementById("telephoneConnexion").value = "";
-    document.getElementById("motdepasseConnexion").value = "";
-}
-// ==========================================
-// SAUVEGARDER UN COMPTE MODIFIÉ
-// ==========================================
-
-function enregistrerCompteModifie(){
-
-    if(!participant) return;
-
-    const index = comptes.findIndex(
-        c => c.telephone === participant.telephone
-    );
-
-    if(index !== -1){
-        comptes[index] = participant;
-        sauvegarderComptes();
-    }
-
-    actualiserSolde();
-}
-</script>
-   <script>
-// ==========================================
-// BLOC 3/5 — LES CINQ JEUX
-// ==========================================
-
-function ouvrirJeu(nomJeu){
-
-    document.getElementById("zonePortefeuille")
-        .classList.add("hidden");
-
-    document.getElementById("zoneJeu")
-        .classList.remove("hidden");
-
-    const titre = document.getElementById("titreJeu");
-    const contenu = document.getElementById("contenuJeu");
-
-    if(nomJeu === "quiz"){
-        jeuQuiz();
-    }
-
-    if(nomJeu === "coffres"){
-        jeuCoffres();
-    }
-
-    if(nomJeu === "roue"){
-        jeuRoue();
-    }
-
-    if(nomJeu === "boules"){
-        jeuBoules();
-    }
-
-    if(nomJeu === "chevaux"){
-        jeuChevaux();
-    }
-}
-// ==========================================
-// 1. QUESTIONS-RÉPONSES
-// ==========================================
-
-let questionActuelle = 0;
-let scoreQuiz = 0;
+let questionActuelle = 0, scoreQuiz = 0;
 
 const questions = [
-    {
-        q:"Combien font 5 + 3 ?",
-        r:["6","8","10"],
-        b:1
-    },
-    {
-        q:"Quelle est la capitale de la RDC ?",
-        r:["Kinshasa","Mbuji-Mayi","Lubumbashi"],
-        b:0
-    },
-    {
-        q:"Combien de jours compte une semaine ?",
-        r:["5","6","7"],
-        b:2
-    },
-    {
-        q:"Quel animal est appelé roi de la jungle ?",
-        r:["Éléphant","Lion","Zèbre"],
-        b:1
-    },
-    {
-        q:"Combien font 10 × 5 ?",
-        r:["15","50","100"],
-        b:1
-    },
-    {
-        q:"Quelle planète est surnommée planète rouge ?",
-        r:["Mars","Jupiter","Vénus"],
-        b:0
-    }
+ {q:"Combien font 5 + 3 ?",r:["6","8","10"],b:1},
+ {q:"Quelle est la capitale de la RDC ?",r:["Kinshasa","Mbuji-Mayi","Lubumbashi"],b:0},
+ {q:"Combien de jours compte une semaine ?",r:["5","6","7"],b:2},
+ {q:"Quel animal est appelé roi de la jungle ?",r:["Éléphant","Lion","Zèbre"],b:1},
+ {q:"Combien font 10 × 5 ?",r:["15","50","100"],b:1},
+ {q:"Quelle planète est surnommée planète rouge ?",r:["Mars","Jupiter","Vénus"],b:0}
 ];
 
-function jeuQuiz(){
-
-    document.getElementById("titreJeu").textContent =
-        "🧠 QUESTIONS-RÉPONSES";
-
-    questionActuelle = 0;
-    scoreQuiz = 0;
-
-    afficherQuestion();
+function el(id){return document.getElementById(id)}
+function message(txt){el("authMessage").textContent=txt;el("authMessage").classList.remove("hidden")}
+function masquerMessage(){el("authMessage").classList.add("hidden")}
+function afficherSolde(){el("solde").textContent=Number(participant?.points||0).toLocaleString("fr-FR")}
+function ouvrirApplication(){
+ el("authSection").classList.add("hidden");el("appSection").classList.remove("hidden");
+ el("nomParticipant").textContent=participant.nom||"Participant";afficherSolde();retourMenu();
 }
+async function chargerProfil(user){
+ const ref=doc(db,"participants",user.uid);const snap=await getDoc(ref);
+ if(snap.exists()) return {...snap.data(),uid:user.uid};
+ const nouveau={uid:user.uid,nom:el("nom").value.trim()||user.displayName||"Participant",telephone:user.phoneNumber||"",email:user.email||"",points:0,createdAt:serverTimestamp()};
+ await setDoc(ref,nouveau);return {...nouveau};
+}
+window.connexionGoogle=async function(){
+ masquerMessage();
+ try{
+  const result=await signInWithPopup(auth,googleProvider);
+  const user=result.user;
+  const ref=doc(db,"participants",user.uid);
+  const snap=await getDoc(ref);
+  if(!snap.exists()){
+   const profil={uid:user.uid,nom:user.displayName||"Participant",telephone:user.phoneNumber||"",email:user.email||"",points:0,createdAt:serverTimestamp()};
+   await setDoc(ref,profil);
+   participant=profil;
+  }else{
+   participant={...snap.data(),uid:user.uid};
+  }
+  ouvrirApplication();
+ }catch(e){
+  message("Connexion Google impossible : "+(e.message||"Vérifiez que Google est activé dans Firebase Authentication et que le domaine du site est autorisé."));
+ }
+};
 
+window.envoyerCode=async function(){
+ masquerMessage();
+ const nom=el("nom").value.trim(), telephone=el("telephone").value.trim();
+ if(!nom){message("Entrez votre nom complet avant de continuer.");return}
+ if(!/^\+[1-9]\d{7,14}$/.test(telephone)){message("Entrez le numéro au format international, par exemple +243...");return}
+ try{
+  el("sendCodeBtn").disabled=true;
+  if(!recaptchaVerifier) recaptchaVerifier=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});
+  confirmationResult=await signInWithPhoneNumber(auth,telephone,recaptchaVerifier);
+  el("codeZone").classList.remove("hidden");message("Code SMS envoyé. Vérifiez votre téléphone.");
+ }catch(e){message("Envoi impossible : "+(e.message||"vérifiez le numéro et la configuration Firebase."));if(recaptchaVerifier){try{await recaptchaVerifier.render()}catch(_){}}}
+ finally{el("sendCodeBtn").disabled=false}
+};
+window.verifierCode=async function(){
+ const code=el("codeSMS").value.trim();if(!confirmationResult||!code){message("Entrez le code reçu par SMS.");return}
+ try{await confirmationResult.confirm(code);message("Connexion réussie.");}
+ catch(e){message("Code incorrect ou expiré. Réessayez.")}
+};
+onAuthStateChanged(auth,async user=>{
+ if(!user){participant=null;el("appSection").classList.add("hidden");el("authSection").classList.remove("hidden");return}
+ try{participant=await chargerProfil(user);ouvrirApplication()}
+ catch(e){message("Profil non accessible. Vérifiez les règles Firestore : "+e.message)}
+});
+
+async function enregistrerPoints(points,label){
+ if(!participant)return;
+ participant.points=Number(participant.points||0)+points;
+ await setDoc(doc(db,"participants",participant.uid),{points:participant.points,nom:participant.nom,telephone:participant.telephone},{merge:true});
+ afficherSolde();
+}
+window.deconnecter=async()=>{await signOut(auth);confirmationResult=null;if(recaptchaVerifier){recaptchaVerifier.clear();recaptchaVerifier=null}el("codeZone").classList.add("hidden");el("codeSMS").value="";el("sendCodeBtn").disabled=false};
+window.ouvrirJeu=function(type){
+ el("zonePortefeuille").classList.add("hidden");el("zoneJeu").classList.remove("hidden");
+ if(type==="quiz")jeuQuiz();if(type==="coffres")jeuCoffres();if(type==="roue")jeuRoue();if(type==="boules")jeuBoules();if(type==="chevaux")jeuChevaux();
+};
+window.retourMenu=function(){el("zoneJeu").classList.add("hidden");el("zonePortefeuille").classList.add("hidden")};
+window.ouvrirPortefeuille=function(){
+ el("zoneJeu").classList.add("hidden");el("zonePortefeuille").classList.remove("hidden");
+ el("detailsPortefeuille").innerHTML=`<p>Participant : ${echapper(participant.nom)}</p><p>Téléphone : ${echapper(participant.telephone||"Non renseigné")}</p><p>Gmail : ${echapper(participant.email||"Non renseigné")}</p><div class="balance">${Number(participant.points||0).toLocaleString("fr-FR")} points</div><p class="small">Ces points sont fictifs. Aucun dépôt ni retrait d'argent réel n'est activé.</p>`;
+};
+function echapper(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function zone(){return el("contenuJeu")}
+function jeuQuiz(){el("titreJeu").textContent="🧠 QUESTIONS-RÉPONSES";questionActuelle=0;scoreQuiz=0;afficherQuestion()}
 function afficherQuestion(){
-
-    const zone = document.getElementById("contenuJeu");
-
-    if(questionActuelle >= questions.length){
-
-        zone.innerHTML = `
-            <h3>Partie terminée !</h3>
-            <p>Votre score : ${scoreQuiz}/${questions.length}</p>
-            <button onclick="jeuQuiz()">REJOUER</button>
-        `;
-
-        return;
-    }
-
-    const q = questions[questionActuelle];
-
-    let html = `
-        <p>Question ${questionActuelle + 1}/${questions.length}</p>
-        <h3>${q.q}</h3>
-    `;
-
-    q.r.forEach((reponse,index)=>{
-
-        html += `
-            <button onclick="repondreQuiz(${index})">
-                ${reponse}
-            </button>
-        `;
-
-    });
-
-    zone.innerHTML = html;
+ if(questionActuelle>=questions.length){zone().innerHTML=`<h3>Partie terminée !</h3><p>Score : ${scoreQuiz}/${questions.length}</p><button onclick="jeuQuiz()">REJOUER</button>`;return}
+ const q=questions[questionActuelle];zone().innerHTML=`<p>Question ${questionActuelle+1}/${questions.length}</p><h3>${q.q}</h3>`+q.r.map((r,i)=>`<button onclick="repondreQuiz(${i})">${r}</button>`).join("");
 }
+window.repondreQuiz=async i=>{if(i===questions[questionActuelle].b)scoreQuiz++;questionActuelle++;afficherQuestion();if(questionActuelle===questions.length)await enregistrerPoints(scoreQuiz*10,"Quiz")};
+function jeuCoffres(){el("titreJeu").textContent="🎁 COFFRES MYSTÉRIEUX";zone().innerHTML="<p>Choisissez un coffre. Jeu de hasard sans mise d'argent.</p>"+[1,2,3,4,5,6].map(n=>`<button onclick="ouvrirCoffre(${n})">🎁 COFFRE ${n}</button>`).join("")}
+window.ouvrirCoffre=async n=>{const p=["Une étoile ⭐","Un trèfle 🍀","Une médaille 🏅","Un diamant 💎","Une surprise 🎁","Un encouragement !"];const r=p[Math.floor(Math.random()*p.length)];zone().innerHTML=`<h3>Coffre ${n} ouvert</h3><div class="message">${r}</div><button onclick="jeuCoffres()">REJOUER</button>`;await enregistrerPoints(5,"Coffre")};
+function jeuRoue(){el("titreJeu").textContent="🎡 ROUE GAGNANTE";zone().innerHTML='<div style="font-size:80px;text-align:center">🎡</div><p>Faites tourner la roue !</p><button onclick="tournerRoue()">TOURNER</button><div id="resultatRoue" class="message"></div>'}
+window.tournerRoue=async()=>{const r=["ÉTOILE ⭐","DIAMANT 💎","TRÈFLE 🍀","MÉDAILLE 🏅","SURPRISE 🎁"][Math.floor(Math.random()*5)];el("resultatRoue").textContent="Résultat : "+r;await enregistrerPoints(3,"Roue")};
+function jeuBoules(){el("titreJeu").textContent="🔮 BOULES MYSTÉRIEUSES";zone().innerHTML="<p>Choisissez une boule.</p><div class='grid'>"+Array.from({length:9},(_,i)=>`<button onclick="choisirBoule(${i+1})">🔮 ${i+1}</button>`).join("")+"</div>"}
+window.choisirBoule=async n=>{const r=["Une belle surprise vous attend !","Vous avez trouvé une étoile !","La chance vous sourit !","Vous avez découvert un symbole rare !"][Math.floor(Math.random()*4)];zone().innerHTML=`<h3>Boule ${n}</h3><div class="message">${r}</div><button onclick="jeuBoules()">REJOUER</button>`;await enregistrerPoints(2,"Boule")};
 
-function repondreQuiz(index){
-
-    const bonne = questions[questionActuelle].b;
-
-    if(index === bonne){
-        scoreQuiz++;
-        alert("Bonne réponse !");
-    }else{
-        alert("Mauvaise réponse !");
-    }
-
-    questionActuelle++;
-
-    afficherQuestion();
-}
-
-// ==========================================
-// 2. COFFRES MYSTÉRIEUX
-// ==========================================
-
-function jeuCoffres(){
-
-    document.getElementById("titreJeu").textContent =
-        "🎁 COFFRES MYSTÉRIEUX";
-
-    let html = `
-        <p>Choisissez un coffre pour découvrir son contenu.</p>
-    `;
-
-    for(let i=1;i<=6;i++){
-
-        html += `
-            <button onclick="ouvrirCoffre(${i})">
-                🎁 COFFRE ${i}
-            </button>
-        `;
-
-    }
-
-    document.getElementById("contenuJeu").innerHTML = html;
-}
-
-function ouvrirCoffre(numero){
-
-    const recompenses = [
-        "Bravo ! Vous avez découvert une étoile.",
-        "Vous avez découvert un trésor mystérieux.",
-        "Vous avez découvert un message de chance.",
-        "Vous avez découvert une médaille.",
-        "Vous avez découvert un diamant virtuel.",
-        "Vous avez découvert une surprise."
-    ];
-
-    document.getElementById("contenuJeu").innerHTML = `
-        <h3>🎉 COFFRE ${numero} OUVERT</h3>
-        <p>${recompenses[Math.floor(Math.random()*recompenses.length)]}</p>
-        <button onclick="jeuCoffres()">RECOMMENCER</button>
-    `;
-}
-
-// ==========================================
-// 3. ROUE GAGNANTE
-// ==========================================
-
-function jeuRoue(){
-
-    document.getElementById("titreJeu").textContent =
-        "🎡 ROUE GAGNANTE";
-
-    document.getElementById("contenuJeu").innerHTML = `
-        <div style="font-size:80px;text-align:center">
-            🎡
-        </div>
-
-        <p style="text-align:center">
-            Faites tourner la roue !
-        </p>
-
-        <button onclick="tournerRoue()">
-            TOURNER LA ROUE
-        </button>
-
-        <div id="resultatRoue" class="message"></div>
-    `;
-}
-
-function tournerRoue(){
-
-    const resultats = [
-        "ÉTOILE ⭐",
-        "DIAMANT 💎",
-        "TRÈFLE 🍀",
-        "MÉDAILLE 🏅",
-        "SURPRISE 🎁",
-        "RECOMMENCEZ 🔄"
-    ];
-
-    const resultat =
-        resultats[Math.floor(Math.random()*resultats.length)];
-
-    document.getElementById("resultatRoue").textContent =
-        "Résultat : " + resultat;
-}
-
-// ==========================================
-// 4. BOULES MYSTÉRIEUSES
-// ==========================================
-
-function jeuBoules(){
-
-    document.getElementById("titreJeu").textContent =
-        "🔮 BOULES MYSTÉRIEUSES";
-
-    let html = `
-        <p>Choisissez une boule mystérieuse.</p>
-        <div class="menu-grid">
-    `;
-
-    for(let i=1;i<=9;i++){
-
-        html += `
-            <button onclick="choisirBoule(${i})">
-                🔮 ${i}
-            </button>
-        `;
-
-    }
-
-    html += "</div>";
-
-    document.getElementById("contenuJeu").innerHTML = html;
-}
-
-function choisirBoule(numero){
-
-    const messages = [
-        "Une belle surprise vous attend !",
-        "Vous avez trouvé une étoile !",
-        "La chance vous sourit !",
-        "Vous avez découvert un symbole rare !",
-        "Une nouvelle tentative vous attend."
-    ];
-
-    const resultat =
-        messages[Math.floor(Math.random()*messages.length)];
-
-    document.getElementById("contenuJeu").innerHTML = `
-        <h3>🔮 BOULE ${numero}</h3>
-        <div class="message">${resultat}</div>
-        <button onclick="jeuBoules()">REJOUER</button>
-    `;
-}
-
-// ==========================================
-// 5. COURSE DES CHEVAUX
-// ==========================================
-
+let chevauxChoisis=[];
 function jeuChevaux(){
-
-    document.getElementById("titreJeu").textContent =
-        "🐎 COURSE DES CHEVAUX";
-
-    let html = `
-        <p>Choisissez votre cheval préféré.</p>
-    `;
-
-    for(let i=1;i<=8;i++){
-
-        html += `
-            <button onclick="choisirCheval(${i})">
-                🐎 CHEVAL ${i}
-            </button>
-        `;
-
-    }
-
-    document.getElementById("contenuJeu").innerHTML = html;
+ el("titreJeu").textContent="🐎 COURSE DES CHEVAUX";chevauxChoisis=[];
+ zone().innerHTML="<p>Choisissez exactement 3 numéros parmi les 10 chevaux.</p><p id='compteurChevaux'>0/3 sélectionnés</p><div>"+Array.from({length:10},(_,i)=>`<div class="horse"><label><input type="checkbox" value="${i+1}" onchange="selectionCheval(this)">🐎 CHEVAL ${i+1}</label></div>`).join("")+"</div><button onclick='lancerCourse()'>🏁 LANCER LA COURSE</button>";
 }
-
-function choisirCheval(numero){
-
-    document.getElementById("contenuJeu").innerHTML = `
-        <h3>Votre choix : CHEVAL ${numero}</h3>
-        <button onclick="lancerCourse(${numero})">
-            🏁 LANCER LA COURSE
-        </button>
-    `;
-}
-
-function lancerCourse(choix){
-
-    const gagnant = Math.floor(Math.random()*8)+1;
-
-    document.getElementById("contenuJeu").innerHTML = `
-        <h3>🏁 RÉSULTAT DE LA COURSE</h3>
-
-        <p>Votre cheval : ${choix}</p>
-
-        <p>Cheval arrivé premier : ${gagnant}</p>
-
-        <h3>
-            ${choix === gagnant
-                ? "🎉 BRAVO ! Votre cheval est arrivé premier."
-                : "Cette fois, votre cheval n'a pas gagné."}
-        </h3>
-
-        <button onclick="jeuChevaux()">NOUVELLE COURSE</button>
-    `;
-}
-
-</script>
-   <script>
-
-// ==========================================
-// BLOC 4/5 — ADMINISTRATION
-// ==========================================
-
-// MOT DE PASSE ADMINISTRATEUR DE DÉMONSTRATION
-const MOT_DE_PASSE_ADMIN = "ALBERT2026";
-
-// OUVRIR LE TABLEAU ADMINISTRATEUR
-
-function ouvrirAdministration(){
-
-    const mot = prompt("Entrez le mot de passe administrateur :");
-
-    if(mot !== MOT_DE_PASSE_ADMIN){
-        alert("Mot de passe incorrect.");
-        return;
-    }
-
-    document.getElementById("zoneJeu").classList.add("hidden");
-    document.getElementById("zonePortefeuille").classList.add("hidden");
-
-    let zone = document.getElementById("zoneAdmin");
-
-    if(!zone){
-        zone = document.createElement("div");
-        zone.id = "zoneAdmin";
-        zone.className = "card";
-        document.getElementById("appSection").appendChild(zone);
-    }
-
-    zone.classList.remove("hidden");
-
-    afficherTableauAdmin();
-}
-
-// AFFICHER LE TABLEAU ADMIN
-
-function afficherTableauAdmin(){
-
-    const zone = document.getElementById("zoneAdmin");
-
-    const demandes = transactions.filter(
-        t => t.statut === "En attente de validation"
-    );
-
-    let html = `
-        <h2>👑 TABLEAU ADMINISTRATEUR</h2>
-
-        <div class="message">
-            <h3>Statistiques</h3>
-            <p>Nombre de participants : ${comptes.length}</p>
-            <p>Nombre de transactions : ${transactions.length}</p>
-            <p>Demandes en attente : ${demandes.length}</p>
-        </div>
-
-        <h3>👥 Liste des participants</h3>
-    `;
-
-    if(comptes.length === 0){
-        html += "<p>Aucun participant inscrit.</p>";
-    }
-
-    comptes.forEach((c,index)=>{
-
-        html += `
-            <div class="message">
-                <strong>${c.nom}</strong><br>
-                Téléphone : ${c.telephone}<br>
-                Solde : ${Number(c.solde || 0).toLocaleString("fr-FR")} FC
-            </div>
-        `;
-
-    });
-
-    html += `<h3>💰 Demandes de dépôt et retrait</h3>`;
-
-    if(transactions.length === 0){
-        html += "<p>Aucune opération enregistrée.</p>";
-    }
-
-    transactions.forEach((t,index)=>{
-
-        html += `
-            <div class="message">
-                <strong>${t.type}</strong><br>
-                Téléphone : ${t.telephone}<br>
-                Montant : ${t.montant} FC<br>
-                Statut : ${t.statut}<br>
-                Date : ${t.date}
-        `;
-
-        if(t.statut === "En attente de validation"){
-
-            html += `
-                <button onclick="validerTransaction(${index})">
-                    VALIDER
-                </button>
-
-                <button class="danger"
-                onclick="refuserTransaction(${index})">
-                    REFUSER
-                </button>
-            `;
-        }
-
-        html += `</div>`;
-    });
-
-    html += `
-        <button class="secondary" onclick="afficherTableauAdmin()">
-            ACTUALISER
-        </button>
-
-        <button class="danger" onclick="fermerAdministration()">
-            FERMER L'ADMINISTRATION
-        </button>
-    `;
-
-    zone.innerHTML = html;
-}
-
-// VALIDER UNE TRANSACTION
-
-function validerTransaction(index){
-
-    const transaction = transactions[index];
-
-    if(!transaction ||
-       transaction.statut !== "En attente de validation"){
-        alert("Cette opération n'est plus disponible.");
-        return;
-    }
-
-    const compte = comptes.find(
-        c => c.telephone === transaction.telephone
-    );
-
-    if(!compte){
-        alert("Participant introuvable.");
-        return;
-    }
-
-    if(transaction.type === "Dépôt"){
-
-        compte.solde = Number(compte.solde || 0)
-            + Number(transaction.montant);
-
-    }else if(transaction.type === "Retrait"){
-
-        if(Number(compte.solde || 0) < Number(transaction.montant)){
-            alert("Solde insuffisant pour valider ce retrait.");
-            return;
-        }
-
-        compte.solde = Number(compte.solde)
-            - Number(transaction.montant);
-
-    }
-
-    transaction.statut = "Validée";
-    transaction.dateValidation = new Date().toLocaleString("fr-FR");
-
-    sauvegarderComptes();
-    sauvegarderTransactions();
-
-    if(participant &&
-       participant.telephone === compte.telephone){
-
-        participant = compte;
-        actualiserSolde();
-    }
-
-    alert("Opération validée.");
-
-    afficherTableauAdmin();
-}
-
-// REFUSER UNE TRANSACTION
-
-function refuserTransaction(index){
-
-    const transaction = transactions[index];
-
-    if(!transaction ||
-       transaction.statut !== "En attente de validation"){
-        alert("Cette opération n'est plus disponible.");
-        return;
-    }
-
-    if(!confirm("Voulez-vous refuser cette opération ?")){
-        return;
-    }
-
-    transaction.statut = "Refusée";
-
-    sauvegarderTransactions();
-
-    afficherTableauAdmin();
-}
-
-// FERMER L'ADMINISTRATION
-
-function fermerAdministration(){
-
-    const zone = document.getElementById("zoneAdmin");
-
-    if(zone){
-        zone.classList.add("hidden");
-    }
-
-}
-
-// AJOUTER UN ACCÈS ADMIN AU MENU
-
-function ajouterBoutonAdmin(){
-
-    if(document.getElementById("boutonAdmin")){
-        return;
-    }
-
-    const bouton = document.createElement("button");
-
-    bouton.id = "boutonAdmin";
-    bouton.className = "secondary";
-    bouton.textContent = "👑 ESPACE ADMINISTRATEUR";
-    bouton.onclick = ouvrirAdministration;
-
-    document.getElementById("appSection")
-        .appendChild(bouton);
-}
-
-// MISE À JOUR DE L'OUVERTURE DE L'APPLICATION
-
-const ancienneOuvertureApplication = ouvrirApplication;
-
-ouvrirApplication = function(){
-
-    ancienneOuvertureApplication();
-
-    ajouterBoutonAdmin();
-
+window.selectionCheval=function(input){
+ if(input.checked){if(chevauxChoisis.length>=3){input.checked=false;alert("Vous ne pouvez choisir que 3 chevaux.");return}chevauxChoisis.push(Number(input.value))}
+ else{chevauxChoisis=chevauxChoisis.filter(n=>n!==Number(input.value))}
+ el("compteurChevaux").textContent=chevauxChoisis.length+"/3 sélectionnés";
 };
-
-// HISTORIQUE GLOBAL DES OPÉRATIONS
-
-function afficherHistoriqueGlobal(){
-
-    let resultat = "HISTORIQUE DES OPÉRATIONS\n\n";
-
-    transactions.forEach(t=>{
-
-        resultat +=
-            t.type + " | " +
-            t.telephone + " | " +
-            t.montant + " FC | " +
-            t.statut + "\n";
-
-    });
-
-    alert(resultat || "Aucune opération.");
-
-}
-
-   </script>
-   <script>
-
-// ==========================================
-// BLOC 5/5 — FINALISATION
-// ==========================================
-
-// VÉRIFICATION DU STOCKAGE
-
-function verifierStockage(){
-
-    try{
-
-        localStorage.setItem("test_albertka","OK");
-
-        localStorage.removeItem("test_albertka");
-
-        return true;
-
-    }catch(erreur){
-
-        alert("Attention : le stockage du téléphone est indisponible.");
-
-        return false;
-    }
-}
-
-// PROTECTION DES ACCÈS AUX JEUX
-
-function verifierParticipant(){
-
-    if(!participant){
-
-        alert("Veuillez vous connecter avant de jouer.");
-
-        return false;
-    }
-
-    return true;
-}
-
-// VÉRIFICATION AVANT D'OUVRIR UN JEU
-
-const ancienneFonctionOuvrirJeu = ouvrirJeu;
-
-ouvrirJeu = function(nomJeu){
-
-    if(!verifierParticipant()) return;
-
-    ancienneFonctionOuvrirJeu(nomJeu);
-
+window.lancerCourse=async function(){
+ if(chevauxChoisis.length!==3){alert("Sélectionnez exactement 3 chevaux.");return}
+ const classement=Array.from({length:10},(_,i)=>i+1).sort(()=>Math.random()-.5);
+ const podium=classement.slice(0,3);
+ const bons=chevauxChoisis.filter(n=>podium.includes(n));
+ zone().innerHTML=`<h3>🏁 CLASSEMENT FINAL</h3><div class="message">🥇 1er : Cheval ${podium[0]}<br>🥈 2e : Cheval ${podium[1]}<br>🥉 3e : Cheval ${podium[2]}</div><p>Vos choix : ${chevauxChoisis.join(", ")}</p><p>Correspondances : ${bons.length}/3</p><h3>${bons.length===3?"🎉 Bravo ! Les trois chevaux sont sur le podium !":"Course terminée. Réessayez !"} </h3><button onclick="jeuChevaux()">NOUVELLE COURSE</button>`;
+ if(bons.length===3)await enregistrerPoints(50,"Course des chevaux");
 };
-
-// VÉRIFICATION DU PORTEFEUILLE
-
-const ancienneFonctionPortefeuille = ouvrirPortefeuille;
-
-ouvrirPortefeuille = function(){
-
-    if(!verifierParticipant()) return;
-
-    ancienneFonctionPortefeuille();
-
-};
-
-// MESSAGE DE DÉMARRAGE
-
-window.addEventListener("load",function(){
-
-    verifierStockage();
-
-    console.log("ALBERT-KA 2.0 est chargé.");
-
-    console.log("Les cinq jeux sont disponibles.");
-
-});
-
-</script>
-
-</body>
-</html>}
-function register() {
- hideAuthMessage();
- const name = $("regName").value.trim();
- const phone = phoneDigits($("regPhone").value);
- const password = $("regPass").value;
- if (!name || !phone || !password) {
- showAuthMessage("Veuillez remplir les trois champs d'inscription.");
- return;
- }
- if (phone.length < 9) {
- showAuthMessage("Le numéro semble trop court. Vérifiez-le.");
- return;
- }
- if (password.length < 6) {
- showAuthMessage("Choisissez un mot de passe d'au moins 6 caractères.");
- return;
- }
- if (users.some(user => user.phone === phone)) {
- showAuthMessage("Ce numéro est déjà inscrit. Utilisez la connexion.");
- return;
- }
- const newUser = {
- name,
- phone,
- // Démonstration seulement : mot de passe non chiffré.
- password,
- points: 0,
- createdAt: new Date().toISOString()
- };
- users.push(newUser);
- saveUsers();
- currentUser = newUser;
- localStorage.setItem(STORAGE_SESSION, phone);
- $("regName").value = "";
- $("regPhone").value = "";
- $("regPass").value = "";
- showApp();
-}
-function login() {
- hideAuthMessage();
- const phone = phoneDigits($("loginPhone").value);
- const password = $("loginPass").value;
- if (!phone || !password) {
- showAuthMessage("Entrez votre numéro et votre mot de passe.");
- return;
- }
- const found = users.find(user =>
- user.phone === phone && user.password === password
- );
- if (!found) {
- showAuthMessage("Numéro ou mot de passe incorrect.");
- return;
- }
- currentUser = found;
- localStorage.setItem(STORAGE_SESSION, phone);
- $("loginPhone").value = "";
- $("loginPass").value = "";
- showApp();
-}
-function logout() {
- currentUser = null;
- localStorage.removeItem(STORAGE_SESSION);
- closePanels();
- $("app").classList.add("hidden");
- $("auth").classList.remove("hidden");
- hideAuthMessage();
-}
-function addPoints(amount) {
- if (!currentUser) return;
- currentUser.points = Number(currentUser.points || 0) + amount;
- updateCurrentUser();
- history.push({
- phone: currentUser.phone,
- label: "Points de démonstration",
- amount,
- date: new Date().toLocaleString("fr-FR")
- });
- saveHistory();
-}
-const questions = [ {q:"Combien font 5 + 3 ?", a:["6","8","10"], correct:1},
- {q:"Quelle est la capitale de la RDC ?", a:["Kinshasa","Mbuji-Mayi","Goma"], correct:0},
- {q:"Combien de jours compte une semaine ?", a:["5","6","7"], correct:2},
- {q:"Combien font 10 × 5 ?", a:["15","50","100"], correct:1},
- {q:"Quelle planète est surnommée la planète rouge ?", a:["Mars","Vénus","Jupiter"], correct:0}
-];
-let quizIndex = 0;
-let quizScore = 0;
-function openGame(game) {
- closePanels();
- $("gamePanel").classList.remove("hidden");
- const content = $("gameContent");
- if (game === "quiz") {
- $("gameTitle").textContent = "■ Questions-réponses";
- quizIndex = 0;
- quizScore = 0;
- renderQuestion();
- } else if (game === "chests") {
- $("gameTitle").textContent = "■ Coffres mystères";
- content.innerHTML = "<p>Choisissez un coffre. Jeu de hasard sans mise d'argent.</p>" +
- [1,2,3,4,5,6].map(n => `<button type="button" data-chest="${n}">■ Coffre ${n}</button>`).join("");
- content.querySelectorAll("[data-chest]").forEach(btn =>
- btn.addEventListener("click", () => {
- const prizes = ["Une étoile ■", "Un trèfle ■", "Une médaille ■", "Un diamant ■", "Une surprise
- ■", "Un encouragement ■"];
- content.innerHTML = `<p class="message">Coffre ${btn.dataset.chest} :
- ${prizes[Math.floor(Math.random()*prizes.length)]}</p><button
- id="againChest">Rejouer</button>`;
- $("againChest").addEventListener("click", () => openGame("chests"));
- })
- );
- } else if (game === "wheel") {
- $("gameTitle").textContent = "■ Roue gagnante";
- content.innerHTML = `<div style="font-size:80px;text-align:center">■</div><button id="spinBtn">FAIRE
- TOURNER</button><div id="wheelResult" class="message">Appuyez pour tourner.</div>`;
- $("spinBtn").addEventListener("click", () => {
- const prizes = ["Étoile ■", "Diamant ■", "Trèfle ■", "Médaille ■", "Surprise ■"];
- $("wheelResult").textContent = "Résultat : " + prizes[Math.floor(Math.random()*prizes.length)];
- });
- } else if (game === "balls") {
- $("gameTitle").textContent = "■ Boules mystères";
- content.innerHTML = "<p>Sélectionnez une boule.</p><div class='grid'>" +
- [1,2,3,4,5,6,7,8,9].map(n => `<button type="button" data-ball="${n}">■ ${n}</button>`).join("") +
- "</div>";
- content.querySelectorAll("[data-ball]").forEach(btn =>
- btn.addEventListener("click", () => {
- const outcomes = ["Vous avez trouvé une étoile ■", "La chance vous sourit ■", "Une surprise vous
- attend ■", "Continuez à réfléchir ■"];
- content.innerHTML = `<p class="message">Boule ${btn.dataset.ball} :
- ${outcomes[Math.floor(Math.random()*outcomes.length)]}</p><button
- id="againBall">Rejouer</button>`;
- $("againBall").addEventListener("click", () => openGame("balls"));
- })
- );
- } else if (game === "horses") {
- $("gameTitle").textContent = "■ Course des chevaux";
- content.innerHTML = "<p>Choisissez un cheval parmi les huit participants.</p><div class='grid'>" +
- [1,2,3,4,5,6,7,8].map(n => `<button type="button" data-horse="${n}">■ Cheval
- ${n}</button>`).join("") + "</div>";
- content.querySelectorAll("[data-horse]").forEach(btn =>
- btn.addEventListener("click", () => runRace(Number(btn.dataset.horse)));
- );
- }
-}
-function renderQuestion() {
- const content = $("gameContent");
- if (quizIndex >= questions.length) {
- content.innerHTML = `<h3>Partie terminée</h3><p>Votre score :
- ${quizScore}/${questions.length}</p><button id="quizAgain">REJOUER</button>`;
- $("quizAgain").addEventListener("click", () => openGame("quiz"));
- return;
- }
- const q = questions[quizIndex];
- content.innerHTML = `<p>Question ${quizIndex+1}/${questions.length}</p><h3>${q.q}</h3>` +
- q.a.map((answer,i) => `<button type="button" data-answer="${i}">${answer}</button>`).join("");
- content.querySelectorAll("[data-answer]").forEach(btn =>
- btn.addEventListener("click", () => {
- if (Number(btn.dataset.answer) === q.correct) {
- quizScore++;
- alert("Bonne réponse !");
- } else {
- alert("Ce n'est pas la bonne réponse.");
- }
- quizIndex++;
- renderQuestion();
- })
- );
-}
-function runRace(selected) { const winner = Math.floor(Math.random()*8)+1;
- $("gameContent").innerHTML = `<h3>■ Résultat de la course</h3><p>Votre choix : cheval
- ${selected}</p><p>Cheval gagnant : ${winner}</p><p>${selected === winner ? "Bravo, vous avez trouvé
- le gagnant !" : "Ce sera pour une prochaine fois."}</p><button id="raceAgain">Nouvelle
- course</button>`;
- $("raceAgain").addEventListener("click", () => openGame("horses"));
-}
-function openWallet() {
- closePanels();
- $("walletPanel").classList.remove("hidden");
- const mine = history.filter(item => item.phone === currentUser.phone);
- $("walletContent").innerHTML =
- `<p>Nom : ${escapeText(currentUser.name)}</p>` +
- `<p>Numéro : ${escapeText(currentUser.phone)}</p>` +
- `<p class="balance">${Number(currentUser.points || 0)} points</p>` +
- `<p class="note">Les points sont fictifs. Aucun dépôt ni retrait d'argent réel n'est disponible dans
- cette version.</p>` +
- `<h3>Historique</h3>` +
- (mine.length ? mine.slice().reverse().map(item =>
- `<div class="message">${escapeText(item.label)} : ${item.amount}
- points<br>${escapeText(item.date)}</div>`
- ).join("") : "<p>Aucune activité.</p>");
-}
-function escapeText(value) {
- return String(value).replace(/[&<>"']/g, char => ({
- "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
- })[char]);
-}
-$("registerBtn").addEventListener("click", register);
-$("loginBtn").addEventListener("click", login);
-$("logoutBtn").addEventListener("click", logout);
-$("walletBtn").addEventListener("click", openWallet);
-$("backBtn").addEventListener("click", closePanels);
-$("walletBackBtn").addEventListener("click", closePanels);
-document.querySelectorAll("[data-game]").forEach(button => {
- button.addEventListener("click", () => openGame(button.dataset.game));
-});
-// Charger les comptes sans faire planter la page si le stockage est vide.
-users = readStorage(STORAGE_USERS, []);
-history = readStorage(STORAGE_HISTORY, []);
-if (!Array.isArray(users)) users = [];
-if (!Array.isArray(history)) history = [];
-// Restauration de session facultative sur ce même navigateur.
-const savedPhone = localStorage.getItem(STORAGE_SESSION);
-if (savedPhone) {
- const savedUser = users.find(user => user.phone === savedPhone);
- if (savedUser) {
- currentUser = savedUser;
- showApp();
- } else {
- localStorage.removeItem(STORAGE_SESSION);
- }
-}
 </script>
 </body>
-</html>
-   
+                                                                                         </html>
+                       
