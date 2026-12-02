@@ -31,6 +31,7 @@ input,select,textarea{width:100%;padding:13px;margin:7px 0;border-radius:8px;bor
 footer{text-align:center;color:#b9c9df;padding:20px;font-size:12px}
 .tabs{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap}
 .tabs button{flex:1;min-width:90px;padding:10px;font-size:12px;margin:0}
+.error-box{background:#5a1f1f;border:1px solid #e05a5a;padding:12px;border-radius:9px;margin:10px 0;font-size:13px;text-align:left}
 </style>
 </head>
 <body>
@@ -47,6 +48,7 @@ footer{text-align:center;color:#b9c9df;padding:20px;font-size:12px}
   <h2>Bienvenue !</h2>
   <p>Connectez-vous avec votre compte Google / Gmail.</p>
   <button onclick="connexionGoogle()">SE CONNECTER AVEC GOOGLE / GMAIL</button>
+  <button class="secondary" onclick="connexionGoogleRedirect()">SE CONNECTER (MODE REDIRECTION)</button>
   <div id="authMessage" class="message hidden"></div>
   <p class="small">Les points sont virtuels et sans valeur monétaire.</p>
 </section>
@@ -58,7 +60,6 @@ footer{text-align:center;color:#b9c9df;padding:20px;font-size:12px}
     <div class="balance"><span id="solde">0</span><br>POINTS VIRTUELS</div>
   </div>
 
-  <!-- MENU -->
   <div id="menuSection" class="card">
     <h2>🎮 MENU PRINCIPAL</h2>
     <div class="grid">
@@ -71,21 +72,18 @@ footer{text-align:center;color:#b9c9df;padding:20px;font-size:12px}
     </div>
   </div>
 
-  <!-- ZONE JEU -->
   <div id="zoneJeu" class="card hidden">
     <h2 id="titreJeu">JEU</h2>
     <div id="contenuJeu"></div>
     <button class="secondary" onclick="retourMenu()">RETOUR AU MENU</button>
   </div>
 
-  <!-- PORTEFEUILLE -->
   <div id="zonePortefeuille" class="card hidden">
     <h2>💰 MON PORTEFEUILLE</h2>
     <div id="detailsPortefeuille"></div>
     <button class="secondary" onclick="retourMenu()">RETOUR AU MENU</button>
   </div>
 
-  <!-- ADMIN -->
   <div id="adminSection" class="card hidden">
     <h2>🔐 ADMINISTRATION</h2>
     <div id="adminContent"></div>
@@ -100,12 +98,14 @@ footer{text-align:center;color:#b9c9df;padding:20px;font-size:12px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup
+  getAuth, onAuthStateChanged, signOut, GoogleAuthProvider,
+  signInWithPopup, signInWithRedirect, getRedirectResult,
+  browserPopupRedirectResolver
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection,
   getDocs, query, where, orderBy, limit, serverTimestamp, runTransaction,
-  Timestamp, increment
+  increment
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // ================= CONFIG =================
@@ -123,6 +123,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
 const ADMIN_EMAIL = "adralbakatetekabango@gmail.com";
 
 window.appData = { auth, db, participant: null, adminEmail: ADMIN_EMAIL };
@@ -140,14 +141,71 @@ let numeroBouleChoisi = null;
 // ================= UTILS =================
 function melanger(t){const c=[...t];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c}
 function formaterDate(d){if(!d)return"—";try{if(typeof d.toDate==="function")return d.toDate().toLocaleString("fr-FR");return new Date(d).toLocaleString("fr-FR")}catch{return"—"}}
-function afficherMessage(m){const b=document.getElementById("authMessage");b.textContent=m;b.classList.remove("hidden")}
 function estAdmin(email){return (email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase()}
+
+function afficherMessage(m) {
+  const b = document.getElementById("authMessage");
+  b.innerHTML = `<div class="error-box">${m}</div>`;
+  b.classList.remove("hidden");
+}
+
+function afficherErreurDetaillee(prefix, error) {
+  const code = error?.code || "inconnu";
+  const msg = error?.message || String(error);
+  let explication = "";
+
+  if (code === "auth/unauthorized-domain") {
+    explication = "👉 Ajoutez votre domaine GitHub Pages dans Firebase Console → Authentication → Settings → Authorized domains.";
+  } else if (code === "auth/api-key-not-valid" || msg.includes("api-key")) {
+    explication = "👉 Vérifiez votre clé API dans Firebase Console → Project Settings → General.";
+  } else if (code === "auth/popup-blocked") {
+    explication = "👉 Le popup a été bloqué. Autorisez les popups pour ce site, ou utilisez le bouton « MODE REDIRECTION ».";
+  } else if (code === "auth/popup-closed-by-user") {
+    explication = "👉 Le popup a été fermé avant la fin. Réessayez.";
+  } else if (code === "auth/cancelled-popup-request") {
+    explication = "👉 Un autre popup est déjà ouvert. Fermez-le et réessayez.";
+  } else if (msg.includes("requested action is invalid")) {
+    explication = "👉 Vérifiez que le domaine est autorisé dans Firebase ET dans Google Cloud Console (Authorized JavaScript origins).";
+  } else if (code === "auth/operation-not-allowed") {
+    explication = "👉 Activez « Google » dans Firebase Console → Authentication → Sign-in method.";
+  } else if (code === "auth/network-request-failed") {
+    explication = "👉 Vérifiez votre connexion Internet.";
+  }
+
+  afficherMessage(`<b>${prefix}</b><br>Code : <code>${code}</code><br>Message : ${msg}<br>${explication}`);
+  console.error(prefix, error);
+}
 
 // ================= AUTH =================
 window.connexionGoogle = async () => {
-  try { await signInWithPopup(auth, googleProvider); }
-  catch (e) { afficherMessage("Erreur Google : " + e.message); }
+  const btn = event?.target;
+  if (btn) { btn.disabled = true; btn.textContent = "Connexion..."; }
+  try {
+    await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
+  } catch (error) {
+    afficherErreurDetaillee("Erreur Google (popup)", error);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "SE CONNECTER AVEC GOOGLE / GMAIL"; }
+  }
 };
+
+window.connexionGoogleRedirect = async () => {
+  try {
+    await signInWithRedirect(auth, googleProvider, browserPopupRedirectResolver);
+  } catch (error) {
+    afficherErreurDetaillee("Erreur Google (redirection)", error);
+  }
+};
+
+// Gérer le retour de redirection
+(async () => {
+  try {
+    const result = await getRedirectResult(auth, browserPopupRedirectResolver);
+    if (result?.user) console.log("Connecté via redirection :", result.user.email);
+  } catch (error) {
+    afficherErreurDetaillee("Erreur retour redirection", error);
+  }
+})();
 
 window.deconnecter = async () => {
   try { await signOut(auth); } catch (e) { alert("Erreur : " + e.message); }
@@ -162,7 +220,6 @@ async function chargerProfil(user) {
   if (snap.exists()) {
     profil = snap.data();
   } else {
-    // Nouveau participant : 0 point
     profil = {
       uid: user.uid,
       nom: user.displayName || "Participant",
@@ -171,6 +228,7 @@ async function chargerProfil(user) {
       totalDeposits: 0,
       totalGains: 0,
       totalMises: 0,
+      partiesJouees: 0,
       createdAt: serverTimestamp()
     };
     await setDoc(ref, profil);
@@ -230,7 +288,6 @@ window.ouvrirPortefeuille = async () => {
   const dp = document.getElementById("detailsPortefeuille");
   dp.innerHTML = "<p>Chargement...</p>";
 
-  // Charger transactions
   let txHtml = "<p>Aucune transaction.</p>";
   try {
     const q = query(
@@ -251,7 +308,6 @@ window.ouvrirPortefeuille = async () => {
     txHtml = `<p class="small">Erreur transactions : ${e.message}</p>`;
   }
 
-  // Demandes dépôt
   let depHtml = "";
   try {
     const q2 = query(
@@ -288,6 +344,10 @@ window.ouvrirPortefeuille = async () => {
     <input id="depotMontant" type="number" min="500" step="500" placeholder="Montant en points (min 500)">
     <button onclick="demanderDepot()">ENVOYER LA DEMANDE</button>
 
+    <h3 style="margin-top:15px">💸 Demander un retrait virtuel</h3>
+    <input id="retraitMontant" type="number" min="500" step="500" placeholder="Montant en points (min 500)">
+    <button onclick="demanderRetrait()">ENVOYER LA DEMANDE</button>
+
     <h3 style="margin-top:15px">📋 Mes demandes de dépôt</h3>
     ${depHtml || "<p class='small'>Aucune demande.</p>"}
 
@@ -304,14 +364,27 @@ window.demanderDepot = async () => {
   }
   try {
     await addDoc(collection(db, "depositRequests"), {
-      uid: p.uid,
-      nom: p.nom,
-      email: p.email,
-      montant,
-      status: "pending",
-      date: serverTimestamp()
+      uid: p.uid, nom: p.nom, email: p.email,
+      montant, status: "pending", date: serverTimestamp()
     });
     alert("Demande envoyée. En attente de validation admin.");
+    ouvrirPortefeuille();
+  } catch (e) { alert("Erreur : " + e.message); }
+};
+
+window.demanderRetrait = async () => {
+  const p = window.appData.participant;
+  const montant = Number(document.getElementById("retraitMontant").value);
+  if (!montant || montant < 500 || montant % 500 !== 0) {
+    return alert("Montant invalide. Minimum 500, par pas de 500.");
+  }
+  if (Number(p.points||0) < montant) return alert("Solde insuffisant.");
+  try {
+    await addDoc(collection(db, "withdrawalRequests"), {
+      uid: p.uid, nom: p.nom, email: p.email,
+      montant, status: "pending", date: serverTimestamp()
+    });
+    alert("Demande de retrait envoyée.");
     ouvrirPortefeuille();
   } catch (e) { alert("Erreur : " + e.message); }
 };
@@ -380,7 +453,6 @@ async function terminerPartie(jeu, gain, details) {
       date: serverTimestamp()
     });
 
-    // Transaction log
     if (gain > 0) {
       await addDoc(collection(db, "transactions"), {
         uid: p.uid, type: "gain_" + jeu.toLowerCase(),
@@ -883,21 +955,6 @@ window.adminExport = async () => {
     URL.revokeObjectURL(url);
   } catch (e) { alert("Erreur : " + e.message); }
 };
-
-// Demande de retrait (côté participant)
-window.demanderRetrait = async () => {
-  const p = window.appData.participant;
-  const montant = Number(prompt("Montant à retirer (min 500, multiple de 500) :"));
-  if (!montant || montant < 500 || montant % 500 !== 0) return alert("Montant invalide.");
-  if (Number(p.points||0) < montant) return alert("Solde insuffisant.");
-  try {
-    await addDoc(collection(db,"withdrawalRequests"), {
-      uid: p.uid, nom: p.nom, email: p.email,
-      montant, status: "pending", date: serverTimestamp()
-    });
-    alert("Demande de retrait envoyée.");
-  } catch (e) { alert("Erreur : " + e.message); }
-};
 </script>
 </body>
-  </html>
+                                                 </html>
