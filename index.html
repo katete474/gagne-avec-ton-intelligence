@@ -115,16 +115,16 @@ async function loadMoreFeed(first=false){
  // Les compteurs arrivent après l'affichage des vidéos pour ne pas retarder le démarrage du fil.
  const ids=data.map(x=>x.id);(async()=>{try{const [{data:{user:visitor}},{data:likeRows},{data:commentRows}]=await Promise.all([db.auth.getUser(),db.from('reactions').select('video_id,utilisateur_id').eq('type','jaime').in('video_id',ids),db.from('commentaires').select('video_id').eq('statut','publie').in('video_id',ids)]);const counts={},mine=new Set(),comments={};(likeRows||[]).forEach(x=>{counts[x.video_id]=(counts[x.video_id]||0)+1;if(visitor&&x.utilisateur_id===visitor.id)mine.add(x.video_id)});(commentRows||[]).forEach(x=>comments[x.video_id]=(comments[x.video_id]||0)+1);for(const id of ids){const like=$('likes-'+id),comment=$('comment-count-'+id),btn=like?.closest('button');if(like)like.textContent=counts[id]||0;if(comment)comment.textContent=comments[id]||0;if(btn&&mine.has(id)){btn.classList.add('liked');btn.setAttribute('aria-pressed','true');btn.firstChild.textContent='♥ '}}}catch(e){console.warn('Compteurs différés',e)}})();
 }
-let reelsObserver=null,viewObserver=null,countedViews=new Set();
+let reelsObserver=null,viewObserver=null,prefetchObserver=null,countedViews=new Set();
 function observeReelsVideos(){
- if(reelsObserver)reelsObserver.disconnect();if(viewObserver)viewObserver.disconnect();
+ if(reelsObserver)reelsObserver.disconnect();if(viewObserver)viewObserver.disconnect();if(prefetchObserver)prefetchObserver.disconnect();
  const feed=$('feed'),videos=feed.querySelectorAll('video');
  const activateSound=v=>{v.preload='auto';v.muted=false;const hint=v.parentElement.querySelector('.sound-hint');const attempt=v.play();if(attempt&&attempt.then)attempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{if(hint)hint.classList.remove('sound-ready')})};
  videos.forEach(v=>{v.muted=false;v.addEventListener('click',()=>{activateSound(v);v.controls=true},{passive:true});v.addEventListener('playing',()=>{const h=v.parentElement.querySelector('.sound-hint');if(h)h.classList.add('sound-ready')})});
  if(!('IntersectionObserver' in window)){videos.forEach(activateSound);return}
  // Précharge uniquement les vidéos proches de l'écran, jamais tout le catalogue à la fois.
- const preloadObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.preload='auto';preloadObserver.unobserve(entry.target)}})},{root:feed,rootMargin:'900px 0px',threshold:0});
- videos.forEach(v=>preloadObserver.observe(v));
+ prefetchObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.preload='auto';prefetchObserver.unobserve(entry.target)}})},{root:feed,rootMargin:'900px 0px',threshold:0});
+ videos.forEach(v=>prefetchObserver.observe(v));
  reelsObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{const v=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=0.65){videos.forEach(other=>{if(other!==v)other.pause()});activateSound(v)}else v.pause()})},{root:feed,threshold:[0,0.65,1]});
  videos.forEach(v=>reelsObserver.observe(v));
  viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{const {data:{user}}=await db.auth.getUser();if(!user)continue;const {error}=await db.from('vues_videos').insert({video_id:id,visiteur_id:user.id});if(error){if(error.code!=='23505')console.warn('Vue non enregistrée',error.message)}else{const n=$('views-'+id);if(n)n.textContent=Number(n.textContent||0)+1}}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
