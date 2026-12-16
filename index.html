@@ -80,7 +80,16 @@ body{background:#000;overflow:hidden}
 <div class="footer">© ALBERT-KA</div><button id="plusBtn" aria-label="Publier une vidéo" onclick="openSubmit()" style="position:fixed;right:20px;bottom:22px;width:62px;height:62px;border-radius:50%;font-size:34px;z-index:20;box-shadow:0 8px 28px #0009">＋</button>
 </main>
 <script type="module">
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+let createClient;
+try{
+ const modulePromise=import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+ const moduleTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Le service de connexion met trop de temps à répondre.')),15000));
+ ({createClient}=await Promise.race([modulePromise,moduleTimeout]));
+}catch(e){
+ const feed=document.getElementById('feed');
+ if(feed)feed.innerHTML='<div class="notice error"><b>Connexion impossible.</b><p>Le service de chargement ne répond pas. Vérifiez Internet puis réessayez.</p><button onclick="location.reload()">Réessayer</button></div>';
+ throw e;
+}
 const SUPABASE_URL='https://gvuvtsbnxoqmbvjpfrjo.supabase.co';
 const SUPABASE_KEY='sb_publishable_D7LXRc7ILYmo3U1bxn74cg_51L0qcG8';
 const ADMIN_EMAIL='adralbakatetekabango@gmail.com';
@@ -102,8 +111,20 @@ async function loadFeed(){const feed=$('feed');feedOffset=0;feedLoading=false;fe
 async function loadMoreFeed(first=false){
  if(feedLoading||feedFinished)return;feedLoading=true;const feed=$('feed');let sentinel=$('feedMore');if(sentinel)sentinel.remove();if(first)feed.innerHTML='';
  const from=feedOffset,to=from+feedPageSize-1;
- const {data,error}=await db.from('videos').select('id,titre,description,fichier_path,vues,nom_createur,created_at').eq('statut','publiee').in('categorie',['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite']).order('created_at',{ascending:false}).range(from,to);
- if(error){if(first)feed.innerHTML='<div class="notice error">Connexion difficile. Réessayez dans un instant.</div>';else feed.insertAdjacentHTML('beforeend','<div class="notice error">Connexion interrompue. Faites défiler pour réessayer.</div>');feedLoading=false;return}
+ let result;
+ const controller=new AbortController();
+ const queryTimeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  result=await db.from('videos').select('id,titre,description,fichier_path,vues,nom_createur,created_at').eq('statut','publiee').in('categorie',['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite','a_verifier']).order('created_at',{ascending:false}).range(from,to).abortSignal(controller.signal);
+ }catch(e){
+  clearTimeout(queryTimeout);feedLoading=false;
+  const msg='Le chargement des vidéos a échoué. Vérifiez votre connexion Internet puis réessayez.';
+  if(first)feed.innerHTML='<div class="notice error"><b>'+msg+'</b><p><button onclick="loadFeed()">Réessayer</button></p></div>';
+  else feed.insertAdjacentHTML('beforeend','<div class="notice error">'+msg+' <button onclick="loadFeed()">Réessayer</button></div>');
+  console.warn('Chargement du fil impossible',e);return;
+ }finally{clearTimeout(queryTimeout)}
+ const {data,error}=result;
+ if(error){feedLoading=false;const msg='Supabase ne répond pas correctement : '+esc(error.message||'erreur de lecture');if(first)feed.innerHTML='<div class="notice error">'+msg+'<p><button onclick="loadFeed()">Réessayer</button></p></div>';else feed.insertAdjacentHTML('beforeend','<div class="notice error">'+msg+' <button onclick="loadFeed()">Réessayer</button></div>');return}
  if(!data||!data.length){feedFinished=true;feedLoading=false;if(first)feed.innerHTML='<div class="card"><h2>Bienvenue sur ALBERT-KA !</h2><p class="muted">Aucune vidéo publique pour le moment.</p></div>';return}
  const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){}
  const seenSet=new Set(seen);data.sort((a,b)=>{const av=seenSet.has(a.id)?1:0,bv=seenSet.has(b.id)?1:0;return av-bv||new Date(b.created_at)-new Date(a.created_at)});
@@ -163,5 +184,9 @@ window.moderateComment=async(id,statut)=>{const {error}=await db.from('commentai
 window.saveSettings=async()=>{const valeur={orange:$('orangeNo').value.trim(),airtel:$('airtelNo').value.trim(),nom:$('payee').value.trim(),tarif_minute_fc:Math.max(1,Number($('rate').value)||100)};const {error}=await db.from('parametres_plateforme').upsert({cle:'paiement',valeur},{onConflict:'cle'});if(error)alert('Erreur : '+error.message);else{paymentSettings=valeur;alert('Paramètres enregistrés.');renderPaymentInstructions()}};
 
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
-const feedStartup=loadFeed();const sessionStartup=ensureVisitorSession();const settingsStartup=loadSettings();await Promise.allSettled([feedStartup,sessionStartup,settingsStartup]);await restoreAdmin();
+// Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
+loadFeed().catch(e=>{const feed=$('feed');feed.innerHTML='<div class="notice error">Impossible de charger les vidéos. Vérifiez Internet puis réessayez. <button onclick="loadFeed()">Réessayer</button></div>';console.error(e)});
+ensureVisitorSession().catch(e=>console.warn('Session visiteur indisponible',e));
+loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
+restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
 </script></body></html>
