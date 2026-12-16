@@ -160,5 +160,5 @@ window.moderateComment=async(id,statut)=>{const {error}=await db.from('commentai
 window.saveSettings=async()=>{const valeur={orange:$('orangeNo').value.trim(),airtel:$('airtelNo').value.trim(),nom:$('payee').value.trim(),tarif_minute_fc:Math.max(1,Number($('rate').value)||100)};const {error}=await db.from('parametres_plateforme').upsert({cle:'paiement',valeur},{onConflict:'cle'});if(error)alert('Erreur : '+error.message);else{paymentSettings=valeur;alert('Paramètres enregistrés.');renderPaymentInstructions()}};
 
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
-await loadSettings();await loadFeed();await restoreAdmin();
+await ensureVisitorSession();await loadSettings();await loadFeed();await restoreAdmin();
 </script></body></html>
