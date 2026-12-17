@@ -137,7 +137,7 @@ async function loadMoreFeed(first=false){
    const likeButton=card.querySelector('[data-action="like"]'),commentsButton=card.querySelector('[data-action="comments"]'),sendButton=card.querySelector('[data-action="send-comment"]');
    likeButton.addEventListener('click',()=>reactVideo(v.id,likeButton));
    commentsButton.addEventListener('click',()=>toggleComments(v.id));
-   sendButton.addEventListener('click',()=>sendComment(v.id));if(v.createur_id){const privateButton=document.createElement('button');privateButton.type='button';privateButton.textContent='✉ Message privé';privateButton.addEventListener('click',()=>openPrivateMessage(v.id));card.querySelector('.actions').insertBefore(privateButton,card.querySelector('.download-video'));}
+   sendButton.addEventListener('click',()=>sendComment(v.id));const privateButton=document.createElement('button');privateButton.type='button';privateButton.textContent='✉ Message privé';privateButton.addEventListener('click',()=>openPrivateMessage(v.id));card.querySelector('.actions').insertBefore(privateButton,card.querySelector('.download-video'));
    feed.appendChild(card);
   }
  feedOffset+=data.length;$('feedCount').textContent=feedOffset+' vidéo(s) chargée(s)';feedLoading=false;
