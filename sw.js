@@ -1,4 +1,4 @@
-const CACHE='albertka-shell-v3';const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
+const CACHE='albertka-shell-v4';const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('albertka-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET')return;const u=new URL(q.url);if(u.origin!==location.origin)return;if(q.mode==='navigate'||u.pathname.endsWith('.html')||u.pathname.endsWith('.webmanifest')||u.pathname.endsWith('.svg')){e.respondWith(caches.open(CACHE).then(async cache=>{const cached=await cache.match(q);const update=fetch(q).then(r=>{if(r.ok)cache.put(q,r.clone());return r}).catch(()=>null);if(cached){e.waitUntil(update);return cached}return (await update)||cache.match('./index.html')}))}});
