@@ -54,6 +54,7 @@ body{background:#000;overflow:hidden}
 #adminCard>button,#adminPanel>button{flex:0 0 auto}
 
 
+.phone-camera{margin:14px 0;padding:12px;border:1px solid #526789;border-radius:16px;background:#050914}.phone-camera video{display:block;width:100%;max-height:55vh;min-height:210px;object-fit:contain;background:#000;border-radius:12px}.camera-status{padding:10px;text-align:center;font-weight:700;color:#fff}.camera-controls{display:flex;flex-wrap:wrap;gap:8px}.camera-controls button{flex:1;min-width:145px}.phone-camera .small{margin:10px 2px 2px}
 .feed-status{position:relative;z-index:4;margin:16px;padding:18px;border:1px solid #344767;border-radius:14px;background:#101a2c;color:#fff;text-align:center;font-size:14px}.feed-status button{display:block;margin:14px auto 0;padding:11px 22px;border-radius:22px;background:#f2c14e;color:#101a2c;font-weight:800}.feed-status.feed-error{border-color:#a75b67;color:#ffd5da}.sound-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;background:#000b;color:#fff;padding:12px 16px;border:1px solid #ffffff66;border-radius:24px;font-size:13px;text-align:center;pointer-events:none}
 .sound-hint.sound-ready{display:none}
 .video video{cursor:pointer}
@@ -66,7 +67,7 @@ body{background:#000;overflow:hidden}
 <p class="small muted">Les publicités, annonces commerciales, promotions et vidéos sans lien avec une fête ne sont pas acceptées.</p><label>Type de célébration</label><select id="videoCategory" class="field" required><option value="">Choisir une catégorie</option><option value="anniversaire">Anniversaire</option><option value="mariage">Mariage</option><option value="fete_familiale">Fête familiale</option><option value="fete_scolaire">Fête scolaire</option><option value="fete_culturelle">Fête culturelle</option><option value="autre_festivite">Autre célébration / festivité</option></select><label>Votre nom (auteur de la vidéo)</label><input id="payerName" class="field" maxlength="120" placeholder="Nom et prénom">
 <label>Votre code secret auteur (4 caractères)</label><input id="creatorAccessCode" class="field" maxlength="4" minlength="4" autocomplete="off" autocapitalize="characters" placeholder="Ex. A7K2"><p class="small muted">Choisissez un code facile à retenir. Gardez toujours le même pour toutes vos vidéos. Il sert à ouvrir votre boîte privée, même sur un autre téléphone.</p>
 <label>Titre ou description de la vidéo</label><textarea id="videoCaption" class="field" maxlength="1500" placeholder="Présentez votre vidéo…"></textarea>
-<label>Comment voulez-vous ajouter votre vidéo ?</label><div class="tools"><button type="button" onclick="document.getElementById('cameraSelfieFile').click()">🤳 Filmer en selfie</button><button type="button" class="secondary" onclick="document.getElementById('cameraRearFile').click()">📷 Filmer avec la caméra arrière</button><button type="button" class="secondary" onclick="document.getElementById('videoFile').click()">🖼️ Choisir dans la galerie</button></div><input id="videoFile" class="field" type="file" accept="video/mp4,video/webm,video/quicktime" hidden><input id="cameraSelfieFile" type="file" accept="video/*" capture="user" hidden><input id="cameraRearFile" type="file" accept="video/*" capture="environment" hidden><p class="small muted">Vous pouvez enregistrer une nouvelle vidéo ou sélectionner une vidéo déjà présente dans votre téléphone. Gratuit au lancement.</p>
+<label>Comment voulez-vous ajouter votre vidéo ?</label><div class="tools"><button type="button" onclick="openPhoneCamera('user')">🤳 Ouvrir la caméra avant</button><button type="button" class="secondary" onclick="openPhoneCamera('environment')">📷 Ouvrir la caméra arrière</button><button type="button" class="secondary" onclick="document.getElementById('videoFile').click()">🖼️ Choisir dans la galerie</button></div><input id="videoFile" class="field" type="file" accept="video/*" hidden><input id="cameraSelfieFile" type="file" accept="video/*" capture="user" hidden><input id="cameraRearFile" type="file" accept="video/*" capture="environment" hidden><div id="phoneCameraPanel" class="phone-camera hidden"><video id="phoneCameraPreview" autoplay muted playsinline></video><div class="camera-status" id="phoneCameraStatus">Caméra prête</div><div class="camera-controls"><button type="button" id="startCameraRecord" onclick="startCameraRecording()">🔴 Commencer à filmer</button><button type="button" id="stopCameraRecord" class="secondary hidden" onclick="stopCameraRecording()">■ Arrêter et utiliser la vidéo</button><button type="button" class="secondary" onclick="closePhoneCamera()">Fermer la caméra</button></div><p class="small muted">La vidéo sera ajoutée au formulaire après l’arrêt de l’enregistrement. Durée maximale : moins de 3 minutes.</p></div><p class="small muted">Vous pouvez enregistrer une nouvelle vidéo ou sélectionner une vidéo déjà présente dans votre téléphone. Gratuit au lancement.</p>
 <div id="durationBox" class="notice hidden">Durée : <b id="durationText">—</b><br><span class="small">Limite : moins de 3 minutes. Les vidéos de 3 minutes ou plus sont refusées.</span></div>
 <button id="submitBtn" onclick="submitVideo()">Envoyer gratuitement ma vidéo</button>
 <div id="submitMsg" class="notice hidden" aria-live="polite"></div><div id="creatorCodeBox" class="notice hidden"></div></section>
@@ -107,6 +108,73 @@ async function loadSettings(){const {data}=await db.from('parametres_plateforme'
 function renderPaymentInstructions(){const op=$('operator')?.value||'Orange Money';const number=op==='Orange Money'?paymentSettings.orange:paymentSettings.airtel;const box=$('paymentInstructions');if(!box)return;box.classList.remove('hidden');box.innerHTML='Envoyez <b>'+money(videoPrice)+'</b> par <b>'+esc(op)+'</b> au numéro : <b>'+esc(number||'Numéro non encore configuré')+'</b><br>Bénéficiaire : <b>'+esc(paymentSettings.nom||'')+'</b><br><span class="small">Tarif : '+esc(paymentSettings.tarif_minute_fc||100)+' FC par minute commencée.</span>'}
 
 let selectedVideoFile=null;
+
+let phoneCameraStream=null,phoneMediaRecorder=null,phoneCameraChunks=[],phoneCameraStartedAt=0,phoneCameraClock=null,phoneCameraLimit=null;
+async function openPhoneCamera(mode){
+ const panel=$('phoneCameraPanel'),preview=$('phoneCameraPreview'),status=$('phoneCameraStatus');
+ if(!panel||!preview)return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+  showMsg('submitMsg','La caméra intégrée n’est pas prise en charge par ce navigateur. Essayez le bouton caméra du téléphone.',true);
+  $(mode==='user'?'cameraSelfieFile':'cameraRearFile').click();return;
+ }
+ closePhoneCamera(false);
+ try{
+  if(!window.isSecureContext)throw new Error('La caméra nécessite HTTPS. Ouvrez l’application avec son lien GitHub Pages.');
+  status.textContent='Demande d’autorisation de la caméra et du microphone…';panel.classList.remove('hidden');
+  phoneCameraStream=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:{ideal:mode},width:{ideal:1280},height:{ideal:720}}});
+  preview.srcObject=phoneCameraStream;await preview.play();
+  const actual=phoneCameraStream.getVideoTracks()[0]?.getSettings?.().facingMode;
+  status.textContent=(actual==='user'?'Caméra avant activée':actual==='environment'?'Caméra arrière activée':'Caméra activée')+' · Prêt à filmer';
+  $('startCameraRecord').classList.remove('hidden');$('stopCameraRecord').classList.add('hidden');
+ }catch(e){
+  closePhoneCamera(true);
+  const message=e.name==='NotAllowedError'?'Autorisez Chrome à utiliser la caméra et le microphone dans les paramètres du téléphone.':e.name==='NotFoundError'?'Aucune caméra compatible n’a été détectée.':e.name==='NotReadableError'?'La caméra est déjà utilisée par une autre application. Fermez-la puis réessayez.':e.message||'Impossible d’ouvrir la caméra.';
+  showMsg('submitMsg',message,true);
+ }
+}
+function startCameraRecording(){
+ if(!phoneCameraStream)return showMsg('submitMsg','Ouvrez d’abord la caméra.',true);
+ try{
+  const types=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+  const mime=types.find(t=>MediaRecorder.isTypeSupported?.(t));
+  phoneMediaRecorder=mime?new MediaRecorder(phoneCameraStream,{mimeType:mime}):new MediaRecorder(phoneCameraStream);
+  phoneCameraChunks=[];phoneCameraStartedAt=Date.now();
+  phoneMediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size)phoneCameraChunks.push(e.data)};
+  phoneMediaRecorder.onerror=()=>{showMsg('submitMsg','Erreur pendant l’enregistrement de la caméra.',true);closePhoneCamera(true)};
+  phoneMediaRecorder.onstop=()=>{
+   const type=phoneMediaRecorder?.mimeType||phoneCameraChunks[0]?.type||'video/webm';
+   const blob=new Blob(phoneCameraChunks,{type}),ext=type.includes('mp4')?'mp4':'webm';
+   if(!blob.size){showMsg('submitMsg','La vidéo enregistrée est vide. Réessayez.',true);closePhoneCamera(true);return}
+   selectedVideoFile=new File([blob],'albert-ka-camera-'+Date.now()+'.'+ext,{type,lastModified:Date.now()});
+   closePhoneCamera(true);validateSelectedVideo();
+  };
+  phoneMediaRecorder.start(300);
+  $('startCameraRecord').classList.add('hidden');$('stopCameraRecord').classList.remove('hidden');
+  $('phoneCameraStatus').textContent='🔴 Enregistrement en cours · 00:00';
+  if(phoneCameraClock)clearInterval(phoneCameraClock);
+  phoneCameraClock=setInterval(()=>{
+   const elapsed=Math.floor((Date.now()-phoneCameraStartedAt)/1000),m=String(Math.floor(elapsed/60)).padStart(2,'0'),sec=String(elapsed%60).padStart(2,'0');
+   $('phoneCameraStatus').textContent='🔴 Enregistrement en cours · '+m+':'+sec;
+   if(elapsed>=179)stopCameraRecording();
+  },500);
+  phoneCameraLimit=setTimeout(()=>stopCameraRecording(),179000);
+ }catch(e){showMsg('submitMsg','Impossible de démarrer l’enregistrement : '+(e.message||'erreur caméra'),true)}
+}
+function stopCameraRecording(){
+ if(phoneCameraClock){clearInterval(phoneCameraClock);phoneCameraClock=null}
+ if(phoneCameraLimit){clearTimeout(phoneCameraLimit);phoneCameraLimit=null}
+ if(phoneMediaRecorder&&phoneMediaRecorder.state!=='inactive')phoneMediaRecorder.stop();
+}
+function closePhoneCamera(hide=true){
+ if(phoneCameraClock){clearInterval(phoneCameraClock);phoneCameraClock=null}
+ if(phoneCameraLimit){clearTimeout(phoneCameraLimit);phoneCameraLimit=null}
+ if(phoneCameraStream){phoneCameraStream.getTracks().forEach(track=>track.stop());phoneCameraStream=null}
+ const preview=$('phoneCameraPreview');if(preview)preview.srcObject=null;
+ const panel=$('phoneCameraPanel');if(panel&&hide)panel.classList.add('hidden');
+ if($('startCameraRecord'))$('startCameraRecord').classList.remove('hidden');
+ if($('stopCameraRecord'))$('stopCameraRecord').classList.add('hidden');
+}
+window.openPhoneCamera=openPhoneCamera;window.startCameraRecording=startCameraRecording;window.stopCameraRecording=stopCameraRecording;window.closePhoneCamera=closePhoneCamera;
 function validateSelectedVideo(){
 const f=selectedVideoFile;videoDuration=0;$('durationBox').classList.add('hidden');if(!f)return;
 if(f.size>100*1024*1024){showMsg('submitMsg','La vidéo dépasse la limite de 100 Mo.',true);selectedVideoFile=null;return}
