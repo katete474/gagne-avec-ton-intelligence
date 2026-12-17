@@ -192,9 +192,27 @@ window.moderateVideo=async(id,statut)=>{const {error}=await db.from('videos').up
 window.moderateComment=async(id,statut)=>{const {error}=await db.from('commentaires').update({statut}).eq('id',id);if(error)alert(error.message);else await adminTab('comments')};
 window.saveSettings=async()=>{const valeur={orange:$('orangeNo').value.trim(),airtel:$('airtelNo').value.trim(),nom:$('payee').value.trim(),tarif_minute_fc:Math.max(1,Number($('rate').value)||100)};const {error}=await db.from('parametres_plateforme').upsert({cle:'paiement',valeur},{onConflict:'cle'});if(error)alert('Erreur : '+error.message);else{paymentSettings=valeur;alert('Paramètres enregistrés.');renderPaymentInstructions()}};
 
+let publishedVideosChannel=null;
+function startPublishedVideosSync(){
+ if(publishedVideosChannel)db.removeChannel(publishedVideosChannel);
+ publishedVideosChannel=db.channel('albertka-published-videos')
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'videos',filter:'statut=eq.publiee'},payload=>{
+   if(payload.new?.statut!=='publiee')return;
+   const feed=$('feed');if(!feed)return;
+   const alreadyVisible=feed.querySelector('[data-video-id="'+payload.new.id+'"]');
+   if(alreadyVisible)return;
+   if(feed.scrollTop<140){loadFeed().catch(e=>console.warn('Synchronisation du fil impossible',e));}
+   else{
+    let notice=$('newPublishedNotice');
+    if(!notice){notice=document.createElement('div');notice.id='newPublishedNotice';notice.className='notice';notice.style.cssText='position:sticky;top:8px;z-index:8;text-align:center;margin:8px';notice.innerHTML='<button type="button" id="refreshPublishedFeed">Une nouvelle vidéo est publiée · Actualiser</button>';feed.prepend(notice);$('refreshPublishedFeed').addEventListener('click',()=>{notice.remove();loadFeed()});}
+   }
+  })
+  .subscribe(status=>console.info('Synchronisation des publications ALBERT-KA :',status));
+}
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
 loadFeed().catch(e=>{const feed=$('feed');feed.innerHTML='<div class="notice error">Impossible de charger les vidéos. Vérifiez Internet puis réessayez. <button onclick="loadFeed()">Réessayer</button></div>';console.error(e)});
+startPublishedVideosSync();
 ensureVisitorSession().catch(e=>console.warn('Session visiteur indisponible',e));
 loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
