@@ -63,11 +63,11 @@ body{background:#000;overflow:hidden}
 </head>
 <body><main class="wrap reels-app">
 <header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button><button class="secondary admin-shortcut" onclick="openAdmin()">Admin</button><button class="secondary" id="installBtn" onclick="installApp()" style="display:none">Installer</button></div></header>
-<section id="videoSourceChooser" class="card hidden" style="position:fixed;inset:auto 12px 18px;z-index:100;max-width:520px;margin:auto;background:#111a2c;border:1px solid #60708b;box-shadow:0 15px 60px #000c"><h2>Ajouter une vidéo</h2><p>Comment voulez-vous ajouter votre vidéo ?</p><button type="button" id="chooseCameraSource" onclick='chooseVideoSource("camera")'>📹 Prendre avec la caméra</button><button type="button" class="secondary" id="chooseGallerySource" onclick='chooseVideoSource("gallery")'>🖼️ Prendre dans la galerie</button><button type="button" class="secondary" id="cancelVideoSource" onclick="closeVideoSourceChooser()">Annuler</button><p class="small muted">La caméra du téléphone s’ouvrira. Vous pourrez choisir la caméra avant ou arrière dans l’application Caméra, puis démarrer l’enregistrement.</p></section><section id="submitCard" class="card hidden"><h2>Soumettre une vidéo</h2><p class="muted small">La publication est entièrement gratuite au lancement. Seules les vidéos de festivités sont acceptées. La durée doit être strictement inférieure à 3 minutes. Votre vidéo est publiée directement, sans attente d’approbation. L’administrateur peut intervenir après publication si nécessaire.</p>
+<section id="submitCard" class="card hidden"><h2>Soumettre une vidéo</h2><p class="muted small">La publication est entièrement gratuite au lancement. Seules les vidéos de festivités sont acceptées. La durée doit être strictement inférieure à 3 minutes. Votre vidéo est publiée directement, sans attente d’approbation. L’administrateur peut intervenir après publication si nécessaire.</p>
 <p class="small muted">Les publicités, annonces commerciales, promotions et vidéos sans lien avec une fête ne sont pas acceptées.</p><label>Type de célébration</label><select id="videoCategory" class="field" required><option value="">Choisir une catégorie</option><option value="anniversaire">Anniversaire</option><option value="mariage">Mariage</option><option value="fete_familiale">Fête familiale</option><option value="fete_scolaire">Fête scolaire</option><option value="fete_culturelle">Fête culturelle</option><option value="autre_festivite">Autre célébration / festivité</option></select><label>Votre nom (auteur de la vidéo)</label><input id="payerName" class="field" maxlength="120" placeholder="Nom et prénom">
 <label>Votre code secret auteur (4 caractères)</label><input id="creatorAccessCode" class="field" maxlength="4" minlength="4" autocomplete="off" autocapitalize="characters" placeholder="Ex. A7K2"><p class="small muted">Choisissez un code facile à retenir. Gardez toujours le même pour toutes vos vidéos. Il sert à ouvrir votre boîte privée, même sur un autre téléphone.</p>
 <label>Titre ou description de la vidéo</label><textarea id="videoCaption" class="field" maxlength="1500" placeholder="Présentez votre vidéo…"></textarea>
-<label>Comment voulez-vous ajouter votre vidéo ?</label><div class="notice">Choisissez comment ajouter votre vidéo : caméra du téléphone ou galerie.</div><input id="videoFile" class="field" type="file" accept="video/*" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="cameraCaptureFile" type="file" accept="video/*" capture="environment" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><p class="small muted">Vous pouvez enregistrer une nouvelle vidéo ou sélectionner une vidéo déjà présente dans votre téléphone. Gratuit au lancement.</p>
+<label>Choisir votre vidéo</label><p class="small muted">Après avoir rempli les informations ci-dessus, choisissez une vidéo dans votre téléphone ou enregistrez-en une nouvelle avec la caméra.</p><div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" id="formCameraButton" onclick="chooseVideoSource('camera')">📹 Ouvrir la caméra</button><button type="button" class="secondary" id="formGalleryButton" onclick="chooseVideoSource('gallery')">🖼️ Choisir dans la galerie</button></div><input id="videoFile" type="file" accept="video/*" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="cameraCaptureFile" type="file" accept="video/*" capture="environment" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><p class="small muted">La vidéo doit durer moins de 3 minutes et ne pas dépasser 100 Mo. L’envoi est gratuit au lancement.</p>
 <div id="durationBox" class="notice hidden">Durée : <b id="durationText">—</b><br><span class="small">Limite : moins de 3 minutes. Les vidéos de 3 minutes ou plus sont refusées.</span></div>
 <button id="submitBtn" onclick="submitVideo()">Envoyer gratuitement ma vidéo</button>
 <div id="submitMsg" class="notice hidden" aria-live="polite"></div><div id="creatorCodeBox" class="notice hidden"></div></section>
@@ -84,12 +84,14 @@ body{background:#000;overflow:hidden}
 (function(){
   const byId=id=>document.getElementById(id);
   window.openSubmit=function(){
-    const chooser=byId('videoSourceChooser');
-    if(chooser) chooser.classList.remove('hidden');
+    const form=byId('submitCard');
+    if(form){
+      form.classList.remove('hidden');
+      form.scrollIntoView({behavior:'smooth',block:'start'});
+    }
   };
-  window.closeVideoSourceChooser=function(){
-    byId('videoSourceChooser')?.classList.add('hidden');
-  };
+  window.closeVideoSourceChooser=function(){};
+
   window.chooseVideoSource=function(mode){
     const input=byId(mode==='camera'?'cameraCaptureFile':'videoFile');
     if(!input){alert('Sélecteur vidéo indisponible. Rechargez l’application.');return;}
@@ -106,8 +108,7 @@ body{background:#000;overflow:hidden}
     if(button.id==='plusBtn'||button.dataset.openSubmit==='1'||label.includes('ajouter une vidéo')){
       event.preventDefault();
       event.stopPropagation();
-      const chooser=byId('videoSourceChooser');
-      if(chooser)chooser.classList.remove('hidden');
+      window.openSubmit();
     }
   },true);
 })();
@@ -369,10 +370,10 @@ window.loadVisitorPrivateThread=async()=>{const box=$('privateVisitorThread');tr
 
 async function ensureVisitorSession(){let {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;if(session?.user?.is_anonymous===true)return session;if(session){const {error:outError}=await db.auth.signOut();if(outError)throw outError}const {data,error}=await db.auth.signInAnonymously();if(error)throw error;if(!data?.session?.user?.is_anonymous)throw new Error('Impossible de créer une session visiteur anonyme. Vérifiez le fournisseur Anonyme dans Supabase.');return data.session}
 async function checkAdmin(){const {data:{session}}=await db.auth.getSession();const u=session?.user;if(!u)return false;const {data,error}=await db.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();if(error||!data)return false;adminUser=u;return true}
-window.openSubmit=()=>{$('videoSourceChooser')?.classList.remove('hidden');};
-window.closeVideoSourceChooser=()=>{$('videoSourceChooser')?.classList.add('hidden')};
+window.openSubmit=()=>{const form=$('submitCard');if(form){form.classList.remove('hidden');form.scrollIntoView({behavior:'smooth',block:'start'});}};
+window.closeVideoSourceChooser=()=>{};
 function openVideoSubmitForm(){$('submitCard').classList.remove('hidden');$('submitCard').scrollIntoView({behavior:'smooth',block:'start'});}
-window.chooseVideoSource=(mode)=>{const input=$(mode==='camera'?'cameraCaptureFile':'videoFile');if(!input){showMsg('submitMsg','Impossible d’ouvrir la caméra ou la galerie. Rechargez l’application.',true);return;}window.closeVideoSourceChooser();input.value='';try{input.click()}catch(e){showMsg('submitMsg','Impossible d’ouvrir le sélecteur vidéo : '+e.message,true)}};
+window.chooseVideoSource=(mode)=>{const input=$(mode==='camera'?'cameraCaptureFile':'videoFile');if(!input){showMsg('submitMsg','Impossible d’ouvrir la caméra ou la galerie. Rechargez l’application.',true);return;}input.value='';try{input.click()}catch(e){showMsg('submitMsg','Impossible d’ouvrir le sélecteur vidéo : '+e.message,true)}};
 // Les boutons du sélecteur utilisent leurs gestionnaires HTML uniques (pas de double ouverture).
 let myVideosSearchTimer=null;window.openMyVideos=()=>{$('myVideosCard').classList.remove('hidden');$('myVideosName').value='';$('myVideosResults').innerHTML='Tapez au moins 2 lettres : la recherche démarrera automatiquement.'};$('myVideosName').addEventListener('input',()=>{clearTimeout(myVideosSearchTimer);const q=$('myVideosName').value.trim();if(q.length<2){$('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';return}myVideosSearchTimer=setTimeout(()=>window.findMyVideos(),350)});window.closeMyVideos=()=>{$('myVideosCard').classList.add('hidden')};window.findMyVideos=async()=>{const name=$('myVideosName').value.trim();if(name.length<2)return $('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';const box=$('myVideosResults');box.textContent='Recherche des vidéos…';const pattern=name.replace(/[%_]/g,'');const {data,error}=await db.from('videos').select('id,titre,description,fichier_path,statut,created_at').eq('statut','publiee').ilike('nom_createur','%'+pattern+'%').order('created_at',{ascending:false}).limit(50);if(error){box.textContent=error.message;return}box.innerHTML=data.length?data.map(v=>'<div class="item"><b>'+esc(v.titre)+'</b><p class="small">'+esc(v.statut)+' · '+new Date(v.created_at).toLocaleDateString('fr-FR')+'</p><video controls playsinline style="width:100%;max-height:220px" src="'+esc(db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl)+'"></video></div>').join(''):'Aucune vidéo publiée trouvée pour ce nom.'};
 let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').style.display='inline-block'});window.installApp=async()=>{if(!installPrompt){alert('Sur Android, ouvrez le menu ⋮ de Chrome puis choisissez Installer l’application ou Ajouter à l’écran d’accueil.');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').style.display='none'};
