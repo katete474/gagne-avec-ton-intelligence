@@ -54,7 +54,7 @@ body{background:#000;overflow:hidden}
 #adminCard>button,#adminPanel>button{flex:0 0 auto}
 
 
-.sound-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;background:#000b;color:#fff;padding:12px 16px;border:1px solid #ffffff66;border-radius:24px;font-size:13px;text-align:center;pointer-events:none}
+.feed-status{position:relative;z-index:4;margin:16px;padding:18px;border:1px solid #344767;border-radius:14px;background:#101a2c;color:#fff;text-align:center;font-size:14px}.feed-status button{display:block;margin:14px auto 0;padding:11px 22px;border-radius:22px;background:#f2c14e;color:#101a2c;font-weight:800}.feed-status.feed-error{border-color:#a75b67;color:#ffd5da}.sound-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;background:#000b;color:#fff;padding:12px 16px;border:1px solid #ffffff66;border-radius:24px;font-size:13px;text-align:center;pointer-events:none}
 .sound-hint.sound-ready{display:none}
 .video video{cursor:pointer}
 
@@ -118,47 +118,116 @@ v.onerror=()=>{URL.revokeObjectURL(url);showMsg('submitMsg','Impossible de lire 
 ['videoFile','cameraSelfieFile','cameraRearFile'].forEach(id=>$(id).addEventListener('change',()=>{const f=$(id).files?.[0];if(!f)return;selectedVideoFile=f;validateSelectedVideo()}));
 async function submitVideo(){const category=$('videoCategory').value;if(!['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite'].includes(category))return showMsg('submitMsg','Cette plateforme accepte uniquement les vidéos de festivités : anniversaires, mariages, fêtes familiales, scolaires, culturelles et autres célébrations.',true);const name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,creatorCode=$('creatorAccessCode').value.trim().toUpperCase();if(!name||name.length<2)return showMsg('submitMsg','Veuillez indiquer votre nom.',true);if(!/^[A-Z0-9]{4}$/.test(creatorCode))return showMsg('submitMsg','Votre code secret doit contenir exactement 4 lettres ou chiffres.',true);if(!file||!videoDuration)return showMsg('submitMsg','Choisissez une vidéo de moins de 3 minutes et attendez la vérification de sa durée.',true);if(videoDuration>=180)return showMsg('submitMsg','Vidéo refusée : 3 minutes ou plus. Réduisez-la à moins de 3 minutes.',true);const btn=$('submitBtn');btn.disabled=true;btn.textContent='Envoi gratuit en cours…';try{await ensureVisitorSession();const {data:{user:creatorUser},error:creatorAuthError}=await db.auth.getUser();if(creatorAuthError||!creatorUser)throw creatorAuthError||new Error('Session visiteur introuvable.');const previousCreatorCode=localStorage.getItem('albertka_creator_access_code')||'';const registration=await db.functions.invoke('albertka-private-messages',{body:{action:'register_code',code:creatorCode,old_code:previousCreatorCode,name}});if(registration.error)throw new Error(registration.data?.error||registration.error.message||'Impossible d’enregistrer votre code secret.');localStorage.setItem('albertka_creator_access_code',creatorCode);const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;const up=await db.storage.from('albertka-videos').upload(filePath,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;const ins=await db.from('videos').insert({id:videoId,createur_id:creatorUser.id,nom_createur:name,titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:videoDuration,statut:'en_attente'});if(ins.error)throw ins.error;const attach=await db.functions.invoke('albertka-private-messages',{body:{action:'attach_video',code:creatorCode,video_id:videoId}});if(attach.error)throw new Error(attach.data?.error||attach.error.message||'Votre vidéo est reçue, mais le rattachement de la messagerie a échoué.');showMsg('submitMsg','Votre vidéo a été envoyée gratuitement. Elle est en attente de vérification. Vous pouvez maintenant découvrir les vidéos déjà publiées !');const codeBox=$('creatorCodeBox');codeBox.classList.remove('hidden');codeBox.innerHTML='<b>Votre code secret de messagerie (gardez toujours le même) :</b><div style="font-size:25px;letter-spacing:4px;font-weight:900;margin:8px 0">'+creatorCode+'</div><p class="small">Conservez ce code. Il permet de retrouver vos messages privés depuis un autre téléphone. Ne le partagez avec personne.</p><button type="button" id="copyCreatorCode">Copier mon code secret</button>';$('copyCreatorCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(creatorCode);$('copyCreatorCode').textContent='Code copié'}catch(e){$('copyCreatorCode').textContent='Sélectionnez et copiez le code ci-dessus'}});$('videoCaption').value='';$('videoFile').value='';$('cameraSelfieFile').value='';$('cameraRearFile').value='';selectedVideoFile=null;$('durationBox').classList.add('hidden');videoDuration=0;$('submitCard').classList.add('hidden');$('myVideosCard')?.classList.add('hidden');await loadFeed();const feedSection=$('feed');if(feedSection){feedSection.scrollIntoView({behavior:'smooth',block:'start'});}}catch(e){showMsg('submitMsg','Erreur lors de l’envoi : '+e.message,true)}finally{btn.disabled=false;btn.textContent='Envoyer gratuitement ma vidéo'}}
 window.submitVideo=submitVideo;
-let feedOffset=0,feedPageSize=6,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=3000;
-function scheduleFeedRetry(){if(feedRetryTimer)clearTimeout(feedRetryTimer);feedRetryTimer=setTimeout(()=>{feedRetryTimer=null;if(!feedLoading)loadMoreFeed(feedOffset===0)},feedRetryDelay);feedRetryDelay=Math.min(feedRetryDelay*2,20000)}
-async function loadFeed(){const feed=$('feed');if(feedRetryTimer){clearTimeout(feedRetryTimer);feedRetryTimer=null}feedRetryDelay=3000;feedOffset=0;feedLoading=false;feedFinished=false;if(feedMoreObserver)feedMoreObserver.disconnect();feed.innerHTML='';loadMoreFeed(true)}
+let feedOffset=0,feedPageSize=6,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=5000;
+function showFeedStatus(message,isError=false,withRetry=false){
+ const feed=$('feed');if(!feed)return;
+ let box=$('feedStatus');
+ if(!box){box=document.createElement('div');box.id='feedStatus';box.className='feed-status';feed.prepend(box)}
+ box.classList.toggle('feed-error',!!isError);
+ box.innerHTML='<div>'+esc(message)+'</div>'+(withRetry?'<button type="button" id="retryFeedButton">Réessayer</button>':'');
+ const retry=$('retryFeedButton');if(retry)retry.addEventListener('click',()=>loadFeed());
+}
+function clearFeedStatus(){const box=$('feedStatus');if(box)box.remove()}
+function scheduleFeedRetry(){
+ if(feedRetryTimer)clearTimeout(feedRetryTimer);
+ feedRetryTimer=setTimeout(()=>{feedRetryTimer=null;if(!feedLoading&&!feedFinished&&feedOffset===0)loadMoreFeed(true)},feedRetryDelay);
+ feedRetryDelay=Math.min(feedRetryDelay*1.7,20000);
+}
+async function loadFeed(){
+ const feed=$('feed');if(!feed)return;
+ if(feedRetryTimer){clearTimeout(feedRetryTimer);feedRetryTimer=null}
+ feedRetryDelay=5000;feedOffset=0;feedLoading=false;feedFinished=false;
+ if(feedMoreObserver)feedMoreObserver.disconnect();
+ feed.innerHTML='';
+ showFeedStatus('Chargement des vidéos publiées…');
+ await loadMoreFeed(true);
+}
 async function loadMoreFeed(first=false){
- if(feedLoading||feedFinished)return;feedLoading=true;const feed=$('feed');let sentinel=$('feedMore');if(sentinel)sentinel.remove();if(first)feed.innerHTML='';
+ if(feedLoading||feedFinished)return;
+ feedLoading=true;
+ const feed=$('feed');if(!feed){feedLoading=false;return}
+ let sentinel=$('feedMore');if(sentinel)sentinel.remove();
+ if(first){feed.querySelectorAll('.video').forEach(card=>card.remove());showFeedStatus('Connexion au serveur vidéo…')}
  const from=feedOffset,to=from+feedPageSize-1;
  let result;
  const controller=new AbortController();
- const queryTimeout=setTimeout(()=>controller.abort(),15000);
+ const timeoutId=setTimeout(()=>controller.abort(),18000);
  try{
-  const request=db.from('videos').select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
+  // Toutes les vidéos publiées sont déjà modérées par l'administration.
+  // Une requête simple évite qu'un filtre de catégorie masque le fil entier.
+  const request=db.from('videos')
+   .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
    .eq('statut','publiee')
-   .in('categorie',['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite','a_verifier'])
-   .order('created_at',{ascending:false}).range(from,to).abortSignal(controller.signal);
-  result=await Promise.race([request,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Le serveur met trop de temps à répondre.')),12000))]);
+   .order('created_at',{ascending:false})
+   .range(from,to)
+   .abortSignal(controller.signal);
+  result=await Promise.race([
+   request,
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Le serveur vidéo ne répond pas assez vite.')),17000))
+  ]);
  }catch(e){
-  controller.abort();clearTimeout(queryTimeout);feedLoading=false;
-  console.warn('Chargement du fil temporairement indisponible',e);
-  scheduleFeedRetry();return;
- }finally{clearTimeout(queryTimeout)}
- const {data,error}=result;
- if(error){feedLoading=false;console.warn('Lecture du fil indisponible',error);scheduleFeedRetry();return}
- if(!data||!data.length){feedLoading=false;feedFinished=false;scheduleFeedRetry();return}
+  controller.abort();clearTimeout(timeoutId);feedLoading=false;
+  console.warn('Chargement du fil vidéo impossible',e);
+  if(feedOffset===0){showFeedStatus('Les vidéos ne peuvent pas encore être chargées. Vérifiez votre connexion Internet puis réessayez.',true,true);scheduleFeedRetry()}
+  else{showFeedStatus('La suite des vidéos est momentanément indisponible.',true,true)}
+  return;
+ }finally{clearTimeout(timeoutId)}
+ const {data,error}=result||{};
+ if(error){
+  feedLoading=false;console.warn('Erreur de lecture des vidéos',error);
+  if(feedOffset===0){showFeedStatus('Erreur de chargement : '+(error.message||'lecture impossible')+'. Réessayez.',true,true);scheduleFeedRetry()}
+  else showFeedStatus('Impossible de charger les vidéos suivantes. Réessayez.',true,true);
+  return;
+ }
+ if(!data||!data.length){
+  feedLoading=false;feedFinished=true;
+  if(feedOffset===0)showFeedStatus('Aucune vidéo publiée ne peut être affichée pour le moment. Revenez dans quelques instants.',false,true);
+  else{clearFeedStatus();const end=document.createElement('div');end.className='notice';end.textContent='Vous êtes à jour : toutes les vidéos disponibles ont été affichées.';feed.appendChild(end)}
+  return;
+ }
+ clearFeedStatus();
  const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){}
- const seenSet=new Set(seen);data.sort((a,b)=>{const av=seenSet.has(a.id)?1:0,bv=seenSet.has(b.id)?1:0;return av-bv||new Date(b.created_at)-new Date(a.created_at)});
-  for(let i=0;i<data.length;i++){
-   const v=data[i],url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
-   card.className='video';card.dataset.videoId=v.id;
-   card.innerHTML='<video loop playsinline preload="'+(first&&i<2?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour activer le son si nécessaire</div><div class="video-body"><div class="creator"><div class="avatar">AK</div><div><b>'+esc(v.nom_createur||'ALBERT-KA')+'</b><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><input class="field" id="comment-name-'+v.id+'" placeholder="Votre nom" maxlength="80"><input class="field" id="comment-'+v.id+'" placeholder="Votre commentaire…" maxlength="1000"><button data-action="send-comment">Envoyer</button></div></div></div>';
-   const likeButton=card.querySelector('[data-action="like"]'),commentsButton=card.querySelector('[data-action="comments"]'),sendButton=card.querySelector('[data-action="send-comment"]');
-   likeButton.addEventListener('click',()=>reactVideo(v.id,likeButton));
-   commentsButton.addEventListener('click',()=>toggleComments(v.id));
-   sendButton.addEventListener('click',()=>sendComment(v.id));const actionsBar=card.querySelector('.actions');const privateButton=document.createElement('button');privateButton.type='button';privateButton.textContent='✉ Message privé';privateButton.addEventListener('click',()=>openPrivateMessage(v.id));actionsBar.insertBefore(privateButton,card.querySelector('.download-video'));const addVideoButton=document.createElement('button');addVideoButton.type='button';addVideoButton.textContent='＋ Ajouter une vidéo';addVideoButton.addEventListener('click',()=>openSubmit());actionsBar.appendChild(addVideoButton);
-   feed.appendChild(card);
+ const seenSet=new Set(seen);
+ data.sort((a,b)=>{const av=seenSet.has(a.id)?1:0,bv=seenSet.has(b.id)?1:0;return av-bv||new Date(b.created_at)-new Date(a.created_at)});
+ for(let i=0;i<data.length;i++){
+  const v=data[i],url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
+  card.className='video';card.dataset.videoId=v.id;
+  card.innerHTML='<video loop playsinline webkit-playsinline preload="'+(first&&i<2?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar">AK</div><div><b>'+esc(v.nom_createur||'ALBERT-KA')+'</b><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><input class="field" id="comment-name-'+v.id+'" placeholder="Votre nom" maxlength="80"><input class="field" id="comment-'+v.id+'" placeholder="Votre commentaire…" maxlength="1000"><button data-action="send-comment">Envoyer</button></div></div></div>';
+  const likeButton=card.querySelector('[data-action="like"]'),commentsButton=card.querySelector('[data-action="comments"]'),sendButton=card.querySelector('[data-action="send-comment"]');
+  likeButton.addEventListener('click',()=>reactVideo(v.id,likeButton));
+  commentsButton.addEventListener('click',()=>toggleComments(v.id));
+  sendButton.addEventListener('click',()=>sendComment(v.id));
+  const actionsBar=card.querySelector('.actions');
+  const privateButton=document.createElement('button');privateButton.type='button';privateButton.textContent='✉ Message privé';privateButton.addEventListener('click',()=>openPrivateMessage(v.id));actionsBar.insertBefore(privateButton,card.querySelector('.download-video'));
+  const addVideoButton=document.createElement('button');addVideoButton.type='button';addVideoButton.textContent='＋ Ajouter une vidéo';addVideoButton.addEventListener('click',()=>openSubmit());actionsBar.appendChild(addVideoButton);
+  feed.appendChild(card);
+ }
+ feedOffset+=data.length;
+ const count=$('feedCount');if(count)count.textContent=feedOffset+' vidéo(s) chargée(s)';
+ feedLoading=false;feedRetryDelay=5000;
+ if(data.length<feedPageSize){feedFinished=true;const end=document.createElement('div');end.className='notice';end.textContent='Vous êtes à jour : toutes les vidéos disponibles ont été affichées.';feed.appendChild(end)}
+ else{
+  const more=document.createElement('div');more.id='feedMore';more.className='notice';more.textContent='Faites défiler pour découvrir les autres vidéos…';feed.appendChild(more);
+  if('IntersectionObserver' in window){
+   if(feedMoreObserver)feedMoreObserver.disconnect();
+   feedMoreObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))loadMoreFeed(false)},{root:feed,rootMargin:'700px 0px',threshold:0});
+   feedMoreObserver.observe(more);
   }
- feedOffset+=data.length;$('feedCount').textContent=feedOffset+' vidéo(s) chargée(s)';feedLoading=false;feedRetryDelay=3000;
- const more=document.createElement('div');more.id='feedMore';more.className='notice';more.textContent='Chargement des autres vidéos…';feed.appendChild(more);observeReelsVideos();
- if(feedMoreObserver)feedMoreObserver.disconnect();feedMoreObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))loadMoreFeed(false)},{root:feed,rootMargin:'1100px 0px',threshold:0});feedMoreObserver.observe(more);
- if(data.length<feedPageSize){feedFinished=true;more.textContent='Vous êtes à jour : toutes les vidéos disponibles ont été affichées.'}
- // Les compteurs arrivent après l'affichage des vidéos pour ne pas retarder le démarrage du fil.
- const ids=data.map(x=>x.id);(async()=>{try{const [{data:{user:visitor}},{data:likeRows},{data:commentRows}]=await Promise.all([db.auth.getUser(),db.from('reactions').select('video_id,utilisateur_id').eq('type','jaime').in('video_id',ids),db.from('commentaires').select('video_id').eq('statut','publie').in('video_id',ids)]);const counts={},mine=new Set(),comments={};(likeRows||[]).forEach(x=>{counts[x.video_id]=(counts[x.video_id]||0)+1;if(visitor&&x.utilisateur_id===visitor.id)mine.add(x.video_id)});(commentRows||[]).forEach(x=>comments[x.video_id]=(comments[x.video_id]||0)+1);for(const id of ids){const like=$('likes-'+id),comment=$('comment-count-'+id),btn=like?.closest('button');if(like)like.textContent=counts[id]||0;if(comment)comment.textContent=comments[id]||0;if(btn&&mine.has(id)){btn.classList.add('liked');btn.setAttribute('aria-pressed','true');btn.firstChild.textContent='♥ '}}}catch(e){console.warn('Compteurs différés',e)}})();
+ }
+ observeReelsVideos();
+ // Les compteurs sont chargés après l'affichage des cartes.
+ const ids=data.map(x=>x.id);
+ (async()=>{try{
+  const [{data:{user:visitor}},{data:likeRows},{data:commentRows}]=await Promise.all([
+   db.auth.getUser(),
+   db.from('reactions').select('video_id,utilisateur_id').eq('type','jaime').in('video_id',ids),
+   db.from('commentaires').select('video_id').eq('statut','publie').in('video_id',ids)
+  ]);
+  const counts={},mine=new Set(),comments={};
+  (likeRows||[]).forEach(x=>{counts[x.video_id]=(counts[x.video_id]||0)+1;if(visitor&&x.utilisateur_id===visitor.id)mine.add(x.video_id)});
+  (commentRows||[]).forEach(x=>comments[x.video_id]=(comments[x.video_id]||0)+1);
+  for(const id of ids){const like=$('likes-'+id),comment=$('comment-count-'+id),btn=like?.closest('button');if(like)like.textContent=counts[id]||0;if(comment)comment.textContent=comments[id]||0;if(btn&&mine.has(id)){btn.classList.add('liked');btn.setAttribute('aria-pressed','true');btn.firstChild.textContent='♥ '}}
+ }catch(e){console.warn('Compteurs différés',e)}})();
 }
 let reelsObserver=null,viewObserver=null,prefetchObserver=null,countedViews=new Set();
 function observeReelsVideos(){
