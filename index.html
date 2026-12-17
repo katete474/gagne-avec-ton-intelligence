@@ -80,12 +80,15 @@ body{background:#000;overflow:hidden}
 <script type="module">
 let createClient;
 try{
- const modulePromise=import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
- const moduleTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Le service de connexion met trop de temps à répondre.')),15000));
- ({createClient}=await Promise.race([modulePromise,moduleTimeout]));
+ const timeout=(ms)=>new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai dépassé')),ms));
+ try{
+  ({createClient}=await Promise.race([import('https://esm.sh/@supabase/supabase-js@2'),timeout(12000)]));
+ }catch(primaryError){
+  ({createClient}=await Promise.race([import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'),timeout(12000)]));
+ }
 }catch(e){
  const feed=document.getElementById('feed');
- if(feed)feed.innerHTML='<div class="notice error"><b>Connexion impossible.</b><p>Le service de chargement ne répond pas. Vérifiez Internet puis réessayez.</p><button onclick="location.reload()">Réessayer</button></div>';
+ if(feed)feed.innerHTML='<div class="notice error"><b>Connexion impossible.</b><p>Le service de connexion ne répond pas. Vérifiez Internet puis réessayez.</p><button onclick="location.reload()">Réessayer</button></div>';
  throw e;
 }
 const SUPABASE_URL='https://gvuvtsbnxoqmbvjpfrjo.supabase.co';
@@ -123,11 +126,15 @@ async function loadMoreFeed(first=false){
  const controller=new AbortController();
  const queryTimeout=setTimeout(()=>controller.abort(),15000);
  try{
-  result=await db.from('videos').select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at') .eq('statut','publiee').in('categorie',['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite','a_verifier']).order('created_at',{ascending:false}).range(from,to).abortSignal(controller.signal);
+  const request=db.from('videos').select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
+   .eq('statut','publiee')
+   .in('categorie',['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite','a_verifier'])
+   .order('created_at',{ascending:false}).range(from,to).abortSignal(controller.signal);
+  result=await Promise.race([request,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Le serveur met trop de temps à répondre.')),12000))]);
  }catch(e){
-  clearTimeout(queryTimeout);feedLoading=false;
-  const msg='Le chargement des vidéos a échoué. Vérifiez votre connexion Internet puis réessayez.';
-  if(first)feed.innerHTML='<div class="notice error"><b>'+msg+'</b><p><button onclick="loadFeed()">Réessayer</button></p></div>';
+  controller.abort();clearTimeout(queryTimeout);feedLoading=false;
+  const msg='Les vidéos ne répondent pas pour le moment : '+esc(e.message||'connexion interrompue');
+  if(first)feed.innerHTML='<div class="notice error"><b>'+msg+'</b><p>Vos vidéos sont conservées. Touchez Réessayer lorsque la connexion revient.</p><button onclick="loadFeed()">Réessayer</button></div>';
   else feed.insertAdjacentHTML('beforeend','<div class="notice error">'+msg+' <button onclick="loadFeed()">Réessayer</button></div>');
   console.warn('Chargement du fil impossible',e);return;
  }finally{clearTimeout(queryTimeout)}
