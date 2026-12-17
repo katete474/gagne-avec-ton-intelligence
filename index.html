@@ -79,6 +79,27 @@ body{background:#000;overflow:hidden}
 <div class="footer">© ALBERT-KA</div><button id="plusBtn" aria-label="Publier une vidéo" onclick="openSubmit()" style="position:fixed;right:20px;bottom:22px;width:62px;height:62px;border-radius:50%;font-size:34px;z-index:20;box-shadow:0 8px 28px #0009">＋</button>
 </main>
 
+<script>
+/* Commandes d’ajout disponibles immédiatement, même si Supabase met du temps à démarrer. */
+(function(){
+  const byId=id=>document.getElementById(id);
+  window.openSubmit=function(){
+    const chooser=byId('videoSourceChooser');
+    if(chooser) chooser.classList.remove('hidden');
+  };
+  window.closeVideoSourceChooser=function(){
+    byId('videoSourceChooser')?.classList.add('hidden');
+  };
+  window.chooseVideoSource=function(mode){
+    const input=byId(mode==='camera'?'cameraCaptureFile':'videoFile');
+    if(!input){alert('Sélecteur vidéo indisponible. Rechargez l’application.');return;}
+    input.value='';
+    window.closeVideoSourceChooser();
+    try{input.click();}
+    catch(error){alert('Impossible d’ouvrir la caméra ou la galerie. Réessayez.');}
+  };
+})();
+</script>
 <script type="module">
 let createClient;
 try{
