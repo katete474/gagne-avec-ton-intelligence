@@ -89,7 +89,8 @@ try{
  }
 }catch(e){
  const feed=document.getElementById('feed');
- if(feed)feed.innerHTML='';
+ if(feed)feed.innerHTML='<div class="feed-status feed-error">Le module vidéo ne peut pas démarrer. Vérifiez Internet puis rechargez l’application.<button type="button" onclick="location.reload()">Recharger l’application</button></div>';
+ console.error('Initialisation ALBERT-KA impossible :',e);
  throw e;
 }
 const SUPABASE_URL='https://gvuvtsbnxoqmbvjpfrjo.supabase.co';
