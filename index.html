@@ -174,6 +174,40 @@ const ADMIN_EMAIL='adralbakatetekabango@gmail.com';
 const db=createClient(SUPABASE_URL,SUPABASE_KEY);
 let adminUser=null,isAdmin=false,activeTab='videos',videoDuration=0,videoPrice=0,paymentSettings={orange:'0895356974',airtel:'',nom:'Albert Katete kabango',tarif_minute_fc:100};
 const $=id=>document.getElementById(id);
+let submitPausedReel=null;
+let submitPausedReelWasPlaying=false;
+function pauseFeedForSubmit(){
+ const feed=document.getElementById('feed');
+ if(!feed)return;
+ const reels=[...feed.querySelectorAll('video')];
+ submitPausedReel=reels.find(v=>!v.paused&&!v.ended)||null;
+ submitPausedReelWasPlaying=!!submitPausedReel;
+ reels.forEach(v=>v.pause());
+}
+function resumeFeedAfterSubmit(){
+ const video=submitPausedReel;
+ const shouldResume=submitPausedReelWasPlaying;
+ submitPausedReel=null;
+ submitPausedReelWasPlaying=false;
+ if(!shouldResume||!video||!video.isConnected)return;
+ const feed=document.getElementById('feed');
+ if(!feed||!feed.contains(video))return;
+ const attempt=video.play();
+ if(attempt&&typeof attempt.catch==='function'){
+  attempt.catch(()=>{
+   video.muted=true;
+   video.play().catch(()=>{});
+  });
+ }
+}
+window.closeSubmitForm=function(){
+ const form=document.getElementById('submitCard');
+ if(form)form.classList.add('hidden');
+ document.getElementById('videoSourceChooser')?.classList.add('hidden');
+ window.stopBirthdayMusic?.();
+ resumeFeedAfterSubmit();
+};
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const showMsg=(id,msg,bad=false)=>{const e=$(id);e.textContent=msg;e.classList.remove('hidden');e.classList.toggle('error',bad)};
 const money=n=>Number(n||0).toLocaleString('fr-FR')+' FC';
@@ -319,9 +353,8 @@ function submitVideo(){
  const btn=$('submitBtn');if(btn.disabled)return;
  btn.disabled=true;btn.textContent='Soumission en cours…';
  // On ferme immédiatement le formulaire : le transfert continue pendant que l’utilisateur retrouve le fil vidéo.
- $('submitCard').classList.add('hidden');$('videoSourceChooser')?.classList.add('hidden');window.stopBirthdayMusic?.();
+ $('submitCard').classList.add('hidden');$('videoSourceChooser')?.classList.add('hidden');window.stopBirthdayMusic?.();resumeFeedAfterSubmit();
  $('myVideosCard')?.classList.add('hidden');
- const feedSection=$('feed');if(feedSection)feedSection.scrollTop=0;
  showSubmitToast(file.size>6*1024*1024?'Préparation du transfert sécurisé…':'Envoi de votre vidéo en cours…');
  (async()=>{
   try{
@@ -352,7 +385,7 @@ function submitVideo(){
    showSubmitToast('Votre vidéo a été envoyée avec succès !');
   }catch(error){
    console.error('Soumission vidéo échouée :',error);
-   $('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
+   pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
    showSubmitToast('Échec de l’envoi : '+(error.message||'Veuillez réessayer.'),true);
    showMsg('submitMsg','Votre vidéo n’a pas été envoyée. Vérifiez votre connexion puis réessayez. Détail : '+(error.message||'erreur inconnue'),true);
   }finally{btn.disabled=false;btn.textContent='Envoyer gratuitement ma vidéo'}
@@ -551,9 +584,9 @@ window.loadVisitorPrivateThread=async()=>{const box=$('privateVisitorThread');tr
 
 async function ensureVisitorSession(){let {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;if(session?.user?.is_anonymous===true)return session;if(session){const {error:outError}=await db.auth.signOut();if(outError)throw outError}const {data,error}=await db.auth.signInAnonymously();if(error)throw error;if(!data?.session?.user?.is_anonymous)throw new Error('Impossible de créer une session visiteur anonyme. Vérifiez le fournisseur Anonyme dans Supabase.');return data.session}
 async function checkAdmin(){const {data:{session}}=await db.auth.getSession();const u=session?.user;if(!u)return false;const {data,error}=await db.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();if(error||!data)return false;adminUser=u;return true}
-window.openSubmit=()=>{const form=$('submitCard');if(form){form.classList.remove('hidden');form.scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}};
+window.openSubmit=()=>{const form=$('submitCard');if(form){pauseFeedForSubmit();form.classList.remove('hidden');form.scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}};
 window.closeVideoSourceChooser=()=>{};
-function openVideoSubmitForm(){$('submitCard').classList.remove('hidden');$('submitCard').scrollIntoView({behavior:'smooth',block:'start'});}
+function openVideoSubmitForm(){pauseFeedForSubmit();$('submitCard').classList.remove('hidden');$('submitCard').scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}
 window.chooseVideoSource=(mode)=>{const input=$(mode==='camera'?'cameraCaptureFile':'videoFile');if(!input){showMsg('submitMsg','Impossible d’ouvrir la caméra ou la galerie. Rechargez l’application.',true);return;}input.value='';try{input.click()}catch(e){showMsg('submitMsg','Impossible d’ouvrir le sélecteur vidéo : '+e.message,true)}};
 // Les boutons du sélecteur utilisent leurs gestionnaires HTML uniques (pas de double ouverture).
 let myVideosSearchTimer=null;window.openMyVideos=()=>{$('myVideosCard').classList.remove('hidden');$('myVideosName').value='';$('myVideosResults').innerHTML='Tapez au moins 2 lettres : la recherche démarrera automatiquement.'};$('myVideosName').addEventListener('input',()=>{clearTimeout(myVideosSearchTimer);const q=$('myVideosName').value.trim();if(q.length<2){$('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';return}myVideosSearchTimer=setTimeout(()=>window.findMyVideos(),350)});window.closeMyVideos=()=>{$('myVideosCard').classList.add('hidden')};window.findMyVideos=async()=>{const name=$('myVideosName').value.trim();if(name.length<2)return $('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';const box=$('myVideosResults');box.textContent='Recherche des vidéos…';const pattern=name.replace(/[%_]/g,'');const {data,error}=await db.from('videos').select('id,titre,description,fichier_path,statut,created_at').eq('statut','publiee').ilike('nom_createur','%'+pattern+'%').order('created_at',{ascending:false}).limit(50);if(error){box.textContent=error.message;return}box.innerHTML=data.length?data.map(v=>'<div class="item"><b>'+esc(v.titre)+'</b><p class="small">'+esc(v.statut)+' · '+new Date(v.created_at).toLocaleDateString('fr-FR')+'</p><video controls playsinline style="width:100%;max-height:220px" src="'+esc(db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl)+'"></video></div>').join(''):'Aucune vidéo publiée trouvée pour ce nom.'};
