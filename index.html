@@ -219,7 +219,61 @@ if(v.duration>=180){showMsg('submitMsg','Vidéo refusée : sa durée est de 3 mi
 videoDuration=v.duration;$('durationText').textContent=durationLabel(videoDuration);$('durationBox').classList.remove('hidden');showMsg('submitMsg','Vidéo prête : '+durationLabel(videoDuration)+'. Vous pouvez continuer le formulaire.')};
 v.onerror=()=>{URL.revokeObjectURL(url);showMsg('submitMsg','Impossible de lire cette vidéo. Essayez un fichier MP4.',true);selectedVideoFile=null};v.src=url}
 ['videoFile','cameraCaptureFile'].forEach(id=>$(id).addEventListener('change',()=>{const f=$(id).files?.[0];if(!f)return;selectedVideoFile=f;openVideoSubmitForm();validateSelectedVideo()}));
-async function submitVideo(){const category=$('videoCategory').value;if(!['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite'].includes(category))return showMsg('submitMsg','Cette plateforme accepte uniquement les vidéos de festivités : anniversaires, mariages, fêtes familiales, scolaires, culturelles et autres célébrations.',true);const name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,creatorCode=$('creatorAccessCode').value.trim().toUpperCase();if(!name||name.length<2)return showMsg('submitMsg','Veuillez indiquer votre nom.',true);if(!/^[A-Z0-9]{4}$/.test(creatorCode))return showMsg('submitMsg','Votre code secret doit contenir exactement 4 lettres ou chiffres.',true);if(!file||!videoDuration)return showMsg('submitMsg','Choisissez une vidéo de moins de 3 minutes et attendez la vérification de sa durée.',true);if(videoDuration>=180)return showMsg('submitMsg','Vidéo refusée : 3 minutes ou plus. Réduisez-la à moins de 3 minutes.',true);const btn=$('submitBtn');btn.disabled=true;btn.textContent='Envoi gratuit en cours…';try{await ensureVisitorSession();const {data:{user:creatorUser},error:creatorAuthError}=await db.auth.getUser();if(creatorAuthError||!creatorUser)throw creatorAuthError||new Error('Session visiteur introuvable.');const previousCreatorCode=localStorage.getItem('albertka_creator_access_code')||'';const registration=await db.functions.invoke('albertka-private-messages',{body:{action:'register_code',code:creatorCode,old_code:previousCreatorCode,name}});if(registration.error)throw new Error(registration.data?.error||registration.error.message||'Impossible d’enregistrer votre code secret.');localStorage.setItem('albertka_creator_access_code',creatorCode);const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;const up=await db.storage.from('albertka-videos').upload(filePath,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;const ins=await db.from('videos').insert({id:videoId,createur_id:creatorUser.id,nom_createur:name,titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:videoDuration,statut:'publiee'});if(ins.error)throw ins.error;const attach=await db.functions.invoke('albertka-private-messages',{body:{action:'attach_video',code:creatorCode,video_id:videoId}});if(attach.error)throw new Error(attach.data?.error||attach.error.message||'Votre vidéo est reçue, mais le rattachement de la messagerie a échoué.');showMsg('submitMsg','Votre vidéo est publiée gratuitement et visible immédiatement par tous les utilisateurs !');const codeBox=$('creatorCodeBox');codeBox.classList.remove('hidden');codeBox.innerHTML='<b>Votre code secret de messagerie (gardez toujours le même) :</b><div style="font-size:25px;letter-spacing:4px;font-weight:900;margin:8px 0">'+creatorCode+'</div><p class="small">Conservez ce code. Il permet de retrouver vos messages privés depuis un autre téléphone. Ne le partagez avec personne.</p><button type="button" id="copyCreatorCode">Copier mon code secret</button>';$('copyCreatorCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(creatorCode);$('copyCreatorCode').textContent='Code copié'}catch(e){$('copyCreatorCode').textContent='Sélectionnez et copiez le code ci-dessus'}});$('videoCaption').value='';$('videoFile').value='';$('cameraCaptureFile').value='';selectedVideoFile=null;$('durationBox').classList.add('hidden');videoDuration=0;$('submitCard').classList.add('hidden');$('myVideosCard')?.classList.add('hidden');await loadFeed();const feedSection=$('feed');if(feedSection){feedSection.scrollIntoView({behavior:'smooth',block:'start'});}}catch(e){showMsg('submitMsg','Erreur lors de l’envoi : '+e.message,true)}finally{btn.disabled=false;btn.textContent='Envoyer gratuitement ma vidéo'}}
+function showSubmitToast(message,isError=false){
+ let toast=$('submitToast');
+ if(!toast){toast=document.createElement('div');toast.id='submitToast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.style.cssText='position:fixed;left:16px;right:16px;bottom:88px;z-index:2000;max-width:520px;margin:auto;padding:14px 18px;border-radius:14px;text-align:center;font-weight:800;box-shadow:0 8px 30px #000b;transition:opacity .2s;background:#153d31;color:#d7ffeb;border:1px solid #58c99b';document.body.appendChild(toast)}
+ toast.textContent=message;toast.style.background=isError?'#57232c':'#153d31';toast.style.color=isError?'#ffe1e5':'#d7ffeb';toast.style.borderColor=isError?'#ff8794':'#58c99b';toast.style.opacity='1';
+ if(window.submitToastTimer)clearTimeout(window.submitToastTimer);
+ window.submitToastTimer=setTimeout(()=>{toast.style.opacity='0';setTimeout(()=>toast.remove(),250)},isError?4500:2000);
+}
+function submitVideo(){
+ const category=$('videoCategory').value;
+ if(!['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite'].includes(category))return showMsg('submitMsg','Cette plateforme accepte uniquement les vidéos de festivités : anniversaires, mariages, fêtes familiales, scolaires, culturelles et autres célébrations.',true);
+ const name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,creatorCode=$('creatorAccessCode').value.trim().toUpperCase(),duration=videoDuration;
+ if(!name||name.length<2)return showMsg('submitMsg','Veuillez indiquer votre nom.',true);
+ if(!/^[A-Z0-9]{4}$/.test(creatorCode))return showMsg('submitMsg','Votre code secret doit contenir exactement 4 lettres ou chiffres.',true);
+ if(!file||!duration)return showMsg('submitMsg','Choisissez une vidéo de moins de 3 minutes et attendez la vérification de sa durée.',true);
+ if(duration>=180)return showMsg('submitMsg','Vidéo refusée : 3 minutes ou plus. Réduisez-la à moins de 3 minutes.',true);
+ const btn=$('submitBtn');if(btn.disabled)return;
+ btn.disabled=true;btn.textContent='Soumission en cours…';
+ // On ferme immédiatement le formulaire : le transfert continue pendant que l’utilisateur retrouve le fil vidéo.
+ $('submitCard').classList.add('hidden');$('videoSourceChooser')?.classList.add('hidden');
+ $('myVideosCard')?.classList.add('hidden');
+ const feedSection=$('feed');if(feedSection)feedSection.scrollTop=0;
+ showSubmitToast('Envoi de votre vidéo en cours…');
+ (async()=>{
+  try{
+   await ensureVisitorSession();
+   const {data:{user:creatorUser},error:creatorAuthError}=await db.auth.getUser();
+   if(creatorAuthError||!creatorUser)throw creatorAuthError||new Error('Session visiteur introuvable.');
+   const previousCreatorCode=localStorage.getItem('albertka_creator_access_code')||'';
+   const registration=await db.functions.invoke('albertka-private-messages',{body:{action:'register_code',code:creatorCode,old_code:previousCreatorCode,name}});
+   if(registration.error)throw new Error(registration.data?.error||registration.error.message||'Impossible d’enregistrer votre code secret.');
+   localStorage.setItem('albertka_creator_access_code',creatorCode);
+   const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
+   const up=await db.storage.from('albertka-videos').upload(filePath,file,{upsert:false,contentType:file.type||'video/mp4'});
+   if(up.error)throw up.error;
+   const ins=await db.from('videos').insert({id:videoId,createur_id:creatorUser.id,nom_createur:name,titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,statut:'publiee'});
+   if(ins.error)throw ins.error;
+   // La messagerie est complémentaire : une erreur ici ne doit pas annuler la publication déjà réussie.
+   try{
+    const attach=await db.functions.invoke('albertka-private-messages',{body:{action:'attach_video',code:creatorCode,video_id:videoId}});
+    if(attach.error)console.warn('Vidéo publiée, rattachement messagerie à réessayer :',attach.error);
+   }catch(attachError){console.warn('Vidéo publiée, rattachement messagerie à réessayer :',attachError)}
+   $('videoCaption').value='';$('videoFile').value='';$('cameraCaptureFile').value='';
+   selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
+   $('submitMsg').classList.add('hidden');
+   // Actualise le fil sans retarder le message de réussite.
+   loadFeed().catch(error=>console.warn('Actualisation du fil après publication :',error));
+   showSubmitToast('Votre vidéo a été envoyée avec succès !');
+  }catch(error){
+   console.error('Soumission vidéo échouée :',error);
+   $('submitCard').classList.remove('hidden');
+   showSubmitToast('Échec de l’envoi : '+(error.message||'Veuillez réessayer.'),true);
+   showMsg('submitMsg','Votre vidéo n’a pas été envoyée. Vérifiez votre connexion puis réessayez. Détail : '+(error.message||'erreur inconnue'),true);
+  }finally{btn.disabled=false;btn.textContent='Envoyer gratuitement ma vidéo'}
+ })();
+}
 window.submitVideo=submitVideo;
 let feedOffset=0,feedPageSize=6,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=5000;
 function showFeedStatus(message,isError=false,withRetry=false){
