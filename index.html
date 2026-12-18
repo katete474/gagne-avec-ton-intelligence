@@ -319,7 +319,7 @@ function submitVideo(){
  })();
 }
 window.submitVideo=submitVideo;
-let feedOffset=0,feedPageSize=6,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=5000;
+let feedOffset=0,feedPageSize=12,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=5000;
 function showFeedStatus(message,isError=false,withRetry=false){
  const feed=$('feed');if(!feed)return;
  let box=$('feedStatus');
@@ -393,7 +393,19 @@ async function loadMoreFeed(first=false){
  clearFeedStatus();
  const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){}
  const seenSet=new Set(seen);
- data.sort((a,b)=>{const av=seenSet.has(a.id)?1:0,bv=seenSet.has(b.id)?1:0;return av-bv||new Date(b.created_at)-new Date(a.created_at)});
+ // Priorité aux vidéos récentes, avec un ordre aléatoire différent pour chaque chargement.
+  // Les vidéos déjà regardées sont placées après les inédites dans chaque tranche d'ancienneté.
+  const freshnessGroups=[[],[],[],[],[],[],[],[]],now=Date.now();
+  for(const video of data){
+   const age=Math.max(0,now-new Date(video.created_at).getTime());
+   const ageGroup=age<=86400000?0:age<=7*86400000?1:age<=30*86400000?2:3;
+   const groupIndex=ageGroup*2+(seenSet.has(video.id)?1:0);
+   freshnessGroups[groupIndex].push(video);
+  }
+  for(const group of freshnessGroups){
+   for(let i=group.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[group[i],group[j]]=[group[j],group[i]]}
+  }
+  data.splice(0,data.length,...freshnessGroups.flat());
  for(let i=0;i<data.length;i++){
   const v=data[i],url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   card.className='video';card.dataset.videoId=v.id;
