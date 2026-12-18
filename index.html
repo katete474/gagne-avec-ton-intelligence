@@ -68,7 +68,7 @@ body{background:#000;overflow:hidden}
 </head>
 <body><main class="wrap reels-app">
 <header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button><button class="secondary" id="installBtn" onclick="installApp()" style="display:none">Installer</button></div></header>
-<section id="submitCard" class="card hidden"><div class="submit-heading"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Soumettre une vidéo</h2><button type="button" class="secondary" id="birthdayMusicToggle" onclick="toggleBirthdayMusic()">♫ Musique activée</button></div><button type="button" class="secondary submit-back" onclick="closeSubmitForm()">← Retour aux vidéos</button></div><p class="small muted" style="margin:8px 0 14px">Une instrumentale festive « Joyeux anniversaire », rythmée et entraînante, accompagne votre préparation. Vous pouvez la mettre en pause à tout moment.</p><p class="muted small">La publication est entièrement gratuite au lancement. Seules les vidéos de festivités sont acceptées. La durée doit être strictement inférieure à 3 minutes. Votre vidéo est publiée directement, sans attente d’approbation. L’administrateur peut intervenir après publication si nécessaire.</p>
+<section id="submitCard" class="card hidden"><div class="submit-heading"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Soumettre une vidéo</h2><button type="button" class="secondary" id="birthdayMusicToggle" onclick="toggleBirthdayMusic()">♫ Musique activée</button></div><button type="button" class="secondary submit-back" onclick="closeSubmitForm()">← Retour aux vidéos</button></div><p class="small muted" style="margin:8px 0 14px">L’instrumental original de la vidéo « Anniversaire de ma fille » de Patrick Bukasa accompagne votre préparation. Vous pouvez le mettre en pause à tout moment.</p><p class="muted small">La publication est entièrement gratuite au lancement. Seules les vidéos de festivités sont acceptées. La durée doit être strictement inférieure à 3 minutes. Votre vidéo est publiée directement, sans attente d’approbation. L’administrateur peut intervenir après publication si nécessaire.</p>
 <p class="small muted">Les publicités, annonces commerciales, promotions et vidéos sans lien avec une fête ne sont pas acceptées.</p><label>Type de célébration</label><select id="videoCategory" class="field" required><option value="">Choisir une catégorie</option><option value="anniversaire">Anniversaire</option><option value="mariage">Mariage</option><option value="fete_familiale">Fête familiale</option><option value="fete_scolaire">Fête scolaire</option><option value="fete_culturelle">Fête culturelle</option><option value="autre_festivite">Autre célébration / festivité</option></select><label>Votre nom (auteur de la vidéo)</label><input id="payerName" class="field" maxlength="120" placeholder="Nom et prénom">
 <label>Votre code secret auteur (4 caractères)</label><input id="creatorAccessCode" class="field" maxlength="4" minlength="4" autocomplete="off" autocapitalize="characters" placeholder="Ex. A7K2"><p class="small muted">Choisissez un code facile à retenir. Gardez toujours le même pour toutes vos vidéos. Il sert à ouvrir votre boîte privée, même sur un autre téléphone.</p>
 <label>Titre ou description de la vidéo</label><textarea id="videoCaption" class="field" maxlength="1500" placeholder="Présentez votre vidéo…"></textarea>
@@ -88,75 +88,47 @@ body{background:#000;overflow:hidden}
 /* Commandes d’ajout disponibles immédiatement, même si Supabase met du temps à démarrer. */
 (function(){
   const byId=id=>document.getElementById(id);
-  // Arrangement instrumental festif de la mélodie traditionnelle « Joyeux anniversaire ».
-  // La mélodie est rejouée localement avec piano brillant, accords, basse et pulsation dansante.
-  let birthdayAudio=null,birthdayMusicTimer=null,birthdayMusicOn=false,birthdayStep=0,birthdayMaster=null;
-  const birthdayNotes=[392,392,440,392,523.25,493.88,392,392,440,392,587.33,523.25,392,392,783.99,659.25,523.25,493.88,440,698.46,698.46,659.25,523.25,587.33,523.25];
-  const birthdayChords=[[261.63,329.63,392],[196,246.94,293.66],[261.63,329.63,392],[349.23,440,523.25],[261.63,329.63,392]];
-  function birthdayTone(freq,when,duration,type,volume,decay=true){
-    if(!birthdayAudio||!birthdayMaster)return;
-    const osc=birthdayAudio.createOscillator(),gain=birthdayAudio.createGain();
-    osc.type=type||'triangle';osc.frequency.setValueAtTime(freq,when);
-    gain.gain.setValueAtTime(.0001,when);
-    gain.gain.exponentialRampToValueAtTime(volume,when+.025);
-    if(decay)gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
-    osc.connect(gain);gain.connect(birthdayMaster);
-    osc.start(when);osc.stop(when+duration+.04);
-  }
-  function birthdayMusicPhrase(){
-    if(!birthdayAudio||!birthdayMusicOn)return;
-    const now=birthdayAudio.currentTime+.035,step=birthdayStep%birthdayNotes.length;
-    const beat=.39,phrase=step*beat;
-    birthdayTone(birthdayNotes[step],now,.34,'triangle',.16);
-    birthdayTone(birthdayNotes[step]*2,now,.19,'sine',.035);
-    if(step%3===0){
-      const chord=birthdayChords[Math.floor(step/6)%birthdayChords.length];
-      chord.forEach((note,i)=>birthdayTone(note,now+i*.035,.48,'sine',.045));
-      birthdayTone(chord[0]/2,now,.42,'triangle',.12);
-    }
-    // Petite pulsation grave pour donner un rythme joyeux sans rendre la musique agressive.
-    if(step%2===0){
-      const kick=birthdayAudio.createOscillator(),gain=birthdayAudio.createGain();
-      kick.type='sine';kick.frequency.setValueAtTime(115,now);kick.frequency.exponentialRampToValueAtTime(48,now+.13);
-      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.12,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.17);
-      kick.connect(gain);gain.connect(birthdayMaster);kick.start(now);kick.stop(now+.19);
-    }
-    birthdayStep++;
-  }
+  // Piste audio originale extraite de la vidéo « Anniversaire de ma fille » de Patrick Bukasa.
+  // Le lecteur vidéo reste invisible : seule sa piste sonore accompagne le formulaire.
+  const birthdayAudio=document.createElement('video');
+  birthdayAudio.src='https://gvuvtsbnxoqmbvjpfrjo.supabase.co/storage/v1/object/public/albertka-videos/visiteurs/c7048f4c-aa63-41f7-833c-228b0e4f847c/1797617868899-1000005710.mp4';
+  birthdayAudio.loop=true;
+  birthdayAudio.playsInline=true;
+  birthdayAudio.preload='none';
+  birthdayAudio.setAttribute('aria-hidden','true');
+  birthdayAudio.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;bottom:0';
+  document.body.appendChild(birthdayAudio);
+  let birthdayMusicOn=false;
   window.startBirthdayMusic=async function(){
     try{
-      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-      if(!AudioContextClass)return;
-      if(!birthdayAudio){birthdayAudio=new AudioContextClass();birthdayMaster=birthdayAudio.createGain();birthdayMaster.gain.value=.72;birthdayMaster.connect(birthdayAudio.destination);}
-      if(birthdayAudio.state==='suspended')await birthdayAudio.resume();
-      if(birthdayMusicOn)return;
-      birthdayMusicOn=true;birthdayMusicPhrase();
-      birthdayMusicTimer=setInterval(birthdayMusicPhrase,390);
+      const result=birthdayAudio.play();
+      if(result&&typeof result.then==='function')await result;
+      birthdayMusicOn=true;
       const control=document.getElementById('birthdayMusicToggle');
       if(control)control.textContent='♫ Musique activée';
-    }catch(error){console.info('Musique indisponible sur cet appareil',error)}
+    }catch(error){
+      birthdayMusicOn=false;
+      const control=document.getElementById('birthdayMusicToggle');
+      if(control)control.textContent='♫ Appuyez pour écouter';
+      console.info('Lecture audio indisponible',error);
+    }
+  };
+  window.pauseBirthdayMusic=function(){
+    birthdayAudio.pause();
+    birthdayMusicOn=false;
+    const control=document.getElementById('birthdayMusicToggle');
+    if(control)control.textContent='♫ Musique en pause';
   };
   window.stopBirthdayMusic=function(){
+    birthdayAudio.pause();
+    try{birthdayAudio.currentTime=0;}catch(_){}
     birthdayMusicOn=false;
-    if(birthdayMusicTimer){clearInterval(birthdayMusicTimer);birthdayMusicTimer=null;}
     const control=document.getElementById('birthdayMusicToggle');
     if(control)control.textContent='♫ Musique en pause';
   };
   window.toggleBirthdayMusic=function(){
-    if(birthdayMusicOn)window.stopBirthdayMusic();else window.startBirthdayMusic();
-  };
-  window.closeSubmitForm=function(){
-    const form=byId('submitCard');if(form)form.classList.add('hidden');
-    window.stopBirthdayMusic?.();
-  };
-
-  window.openSubmit=function(){
-    const form=byId('submitCard');
-    if(form){
-      form.classList.remove('hidden');
-      form.scrollIntoView({behavior:'smooth',block:'start'});
-      window.startBirthdayMusic?.();
-    }
+    if(!birthdayAudio.paused)window.pauseBirthdayMusic();
+    else window.startBirthdayMusic();
   };
   window.closeVideoSourceChooser=function(){};
 
