@@ -21,7 +21,7 @@ body{background:#000;overflow:hidden}
 .reels-section{flex:1;min-height:0;position:relative}
 .reels-feed{height:100%;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scrollbar-width:none}.reels-feed{position:relative}.feed-loading{position:absolute!important;inset:0!important;z-index:10!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin:0!important;padding:28px!important;border:0!important;border-radius:0!important;background:radial-gradient(circle at 50% 35%,#1b3151 0,#080d1b 68%)!important;text-align:center}.feed-loading-title{font-size:clamp(23px,6vw,32px);font-weight:900;color:#ffd166;letter-spacing:.2px}.feed-loading-subtitle{max-width:290px;color:#e1e9f7;font-size:14px;line-height:1.55}.feed-loading-spinner{width:42px;height:42px;border:4px solid #ffffff30;border-top-color:#ffd166;border-radius:50%;animation:akFeedSpin .85s linear infinite}@keyframes akFeedSpin{to{transform:rotate(360deg)}}
 .reels-feed::-webkit-scrollbar{display:none}
-.video{height:calc(100dvh - 58px);min-height:420px;margin:0;border:0;border-radius:0;position:relative;display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:always;background:#000;overflow:hidden}
+.video{height:calc(100dvh - 58px);min-height:420px;margin:0;border:0;border-radius:0;position:relative;display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:normal;background:#000;overflow:hidden}
 .video video{width:100%;height:100%;min-height:0;max-height:none;flex:1;aspect-ratio:auto;object-fit:contain;background:#000}
 .video-body{position:absolute;left:0;right:0;bottom:0;padding:70px 14px 22px;background:linear-gradient(transparent,rgba(0,0,0,.82));pointer-events:none}
 .video-body>*{pointer-events:auto}
@@ -409,7 +409,7 @@ async function loadMoreFeed(first=false){
  for(let i=0;i<data.length;i++){
   const v=data[i],url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   card.className='video';card.dataset.videoId=v.id;
-  card.innerHTML='<video loop playsinline webkit-playsinline preload="'+(first&&i<2?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar">AK</div><div><b>'+esc(v.nom_createur||'ALBERT-KA')+'</b><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><input class="field" id="comment-name-'+v.id+'" placeholder="Votre nom" maxlength="80"><input class="field" id="comment-'+v.id+'" placeholder="Votre commentaire…" maxlength="1000"><button data-action="send-comment">Envoyer</button></div></div></div>';
+  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+(first&&i<2?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar">AK</div><div><b>'+esc(v.nom_createur||'ALBERT-KA')+'</b><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><input class="field" id="comment-name-'+v.id+'" placeholder="Votre nom" maxlength="80"><input class="field" id="comment-'+v.id+'" placeholder="Votre commentaire…" maxlength="1000"><button data-action="send-comment">Envoyer</button></div></div></div>';
   const likeButton=card.querySelector('[data-action="like"]'),commentsButton=card.querySelector('[data-action="comments"]'),sendButton=card.querySelector('[data-action="send-comment"]');
   likeButton.addEventListener('click',()=>reactVideo(v.id,likeButton));
   commentsButton.addEventListener('click',()=>toggleComments(v.id));
@@ -417,6 +417,8 @@ async function loadMoreFeed(first=false){
   const actionsBar=card.querySelector('.actions');
   const privateButton=document.createElement('button');privateButton.type='button';privateButton.textContent='✉ Message privé';privateButton.addEventListener('click',()=>openPrivateMessage(v.id));actionsBar.insertBefore(privateButton,card.querySelector('.download-video'));
   const addVideoButton=document.createElement('button');addVideoButton.type='button';addVideoButton.dataset.openSubmit='1';addVideoButton.textContent='＋ Ajouter une vidéo';actionsBar.appendChild(addVideoButton);
+  const reelVideo=card.querySelector('video');
+  reelVideo.addEventListener('ended',()=>advanceReel(reelVideo));
   feed.appendChild(card);
  }
  feedOffset+=data.length;
@@ -446,11 +448,36 @@ async function loadMoreFeed(first=false){
   for(const id of ids){const like=$('likes-'+id),comment=$('comment-count-'+id),btn=like?.closest('button');if(like)like.textContent=counts[id]||0;if(comment)comment.textContent=comments[id]||0;if(btn&&mine.has(id)){btn.classList.add('liked');btn.setAttribute('aria-pressed','true');btn.firstChild.textContent='♥ '}}
  }catch(e){console.warn('Compteurs différés',e)}})();
 }
+let reelAdvanceLock=false;
+async function advanceReel(endedVideo){
+ if(reelAdvanceLock)return;
+ reelAdvanceLock=true;
+ try{
+  const feed=$('feed'),currentCard=endedVideo?.closest('.video[data-video-id]');
+  if(!feed||!currentCard)return;
+  const findNext=()=>{let node=currentCard.nextElementSibling;while(node&&!node.matches('.video[data-video-id]'))node=node.nextElementSibling;return node};
+  let nextCard=findNext();
+  if(!nextCard&&!feedFinished){
+   if(feedLoading)await new Promise(resolve=>{const wait=()=>{if(!feedLoading)resolve();else setTimeout(wait,250)};wait()});
+   if(!feedFinished&&!feedLoading)await loadMoreFeed(false);
+   nextCard=findNext();
+  }
+  if(nextCard){nextCard.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(feedFinished){
+   const firstCard=feed.querySelector('.video[data-video-id]');
+   if(firstCard&&firstCard!==currentCard){firstCard.scrollIntoView({behavior:'smooth',block:'start'});return}
+  }
+  endedVideo.currentTime=0;
+  const restart=endedVideo.play();
+  if(restart&&restart.catch)restart.catch(()=>{endedVideo.muted=true;endedVideo.play().catch(()=>{})});
+ }catch(error){console.warn('Passage automatique à la vidéo suivante impossible',error)}
+ finally{setTimeout(()=>{reelAdvanceLock=false},800)}
+}
 let reelsObserver=null,viewObserver=null,prefetchObserver=null,countedViews=new Set();
 function observeReelsVideos(){
  if(reelsObserver)reelsObserver.disconnect();if(viewObserver)viewObserver.disconnect();if(prefetchObserver)prefetchObserver.disconnect();
  const feed=$('feed'),videos=feed.querySelectorAll('video');
- const activateSound=v=>{v.preload='auto';v.muted=false;const hint=v.parentElement.querySelector('.sound-hint');const attempt=v.play();if(attempt&&attempt.then)attempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{if(hint)hint.classList.remove('sound-ready')})};
+ const activateSound=v=>{v.preload='auto';const hint=v.parentElement.querySelector('.sound-hint');v.muted=false;const attempt=v.play();if(attempt&&attempt.then)attempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{v.muted=true;const mutedAttempt=v.play();if(mutedAttempt&&mutedAttempt.then)mutedAttempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{if(hint)hint.classList.remove('sound-ready')});else if(hint)hint.classList.remove('sound-ready')})};
  videos.forEach(v=>{v.muted=false;v.addEventListener('click',()=>{activateSound(v);v.controls=true},{passive:true});v.addEventListener('playing',()=>{const h=v.parentElement.querySelector('.sound-hint');if(h)h.classList.add('sound-ready')})});
  if(!('IntersectionObserver' in window)){videos.forEach(activateSound);return}
  // Précharge uniquement les vidéos proches de l'écran, jamais tout le catalogue à la fois.
