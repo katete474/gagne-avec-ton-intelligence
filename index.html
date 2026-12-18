@@ -64,9 +64,28 @@ body{background:#000;overflow:hidden}
 .sound-hint.sound-ready{display:none}
 .video video{cursor:pointer}
 
+
+/* Écran d'accueil ALBERT-KA */
+#akSplash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,#17396b 0,#07152e 48%,#020711 100%);color:#fff;transition:opacity .45s ease,visibility .45s ease}
+#akSplash.ak-splash-hide{opacity:0;visibility:hidden;pointer-events:none}
+.ak-splash-inner{width:min(88vw,360px);text-align:center;animation:akSplashIn .7s ease both}
+.ak-splash-emblem{width:178px;height:178px;margin:0 auto 22px;border:2px solid #f8cf62;border-radius:38px;background:linear-gradient(145deg,#101b32,#030812);box-shadow:0 0 0 7px #f8cf6218,0 18px 55px #0009;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.ak-splash-crown{font-size:30px;line-height:1;color:#ffd166;text-shadow:0 2px 12px #f3b83c88}
+.ak-splash-ak{font-size:76px;font-weight:1000;line-height:1;letter-spacing:-5px;color:#ffd166;text-shadow:0 3px 0 #8d5b0b,0 8px 22px #000}
+.ak-splash-name{font-size:16px;font-weight:950;letter-spacing:2px;color:#fff;margin-top:6px}
+.ak-splash-play{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;margin:0 auto 18px;background:#ffd166;color:#101a2d;font-size:19px;box-shadow:0 5px 20px #0008}
+.ak-splash-title{font-size:clamp(27px,8vw,38px);font-weight:1000;letter-spacing:1.4px;color:#ffd166;text-shadow:0 3px 15px #0008}
+.ak-splash-sub{margin-top:8px;font-size:17px;font-weight:750;color:#f3f6ff}
+.ak-splash-tag{margin-top:22px;color:#c8d8f2;font-size:13px;letter-spacing:.4px}
+.ak-splash-loader{width:92px;height:3px;margin:25px auto 0;border-radius:9px;background:#ffffff30;overflow:hidden}
+.ak-splash-loader:after{content:"";display:block;width:42%;height:100%;background:#ffd166;border-radius:9px;animation:akSplashLoad 1.2s ease-in-out infinite alternate}
+@keyframes akSplashIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes akSplashLoad{from{transform:translateX(-10%)}to{transform:translateX(150%)}}
+@media(prefers-reduced-motion:reduce){.ak-splash-inner,.ak-splash-loader:after{animation:none}#akSplash{transition:none}}
+
 </style>
 </head>
-<body><main class="wrap reels-app">
+<body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Le plaisir de partager vos moments heureux !</div><div class="ak-splash-loader"></div></div></div><main class="wrap reels-app">
 <header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button><button class="secondary" id="installBtn" onclick="installApp()" style="display:none">Installer</button></div></header>
 <section id="submitCard" class="card hidden"><div class="submit-heading"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Soumettre une vidéo</h2><button type="button" class="secondary" id="birthdayMusicToggle" onclick="toggleBirthdayMusic()">♫ Musique activée</button></div><button type="button" class="secondary submit-back" onclick="closeSubmitForm()">← Retour aux vidéos</button></div><div class="submit-brand" aria-label="Logo AK Albert KA"><div class="logo"><span>AK</span><small>ALBERT KA</small></div></div><p class="small muted" style="margin:8px 0 14px">La musique de la vidéo « Anniversaire de ma fille » publiée par Willy Mukendi accompagne votre préparation. Vous pouvez le mettre en pause à tout moment.</p><p class="muted small">La publication est entièrement gratuite au lancement. Seules les vidéos de festivités sont acceptées. La durée doit être strictement inférieure à 3 minutes. Votre vidéo est publiée directement, sans attente d’approbation. L’administrateur peut intervenir après publication si nécessaire.</p>
 <p class="small muted">Les publicités, annonces commerciales, promotions et vidéos sans lien avec une fête ne sont pas acceptées.</p><label>Type de célébration</label><select id="videoCategory" class="field" required><option value="">Choisir une catégorie</option><option value="anniversaire">Anniversaire</option><option value="mariage">Mariage</option><option value="fete_familiale">Fête familiale</option><option value="fete_scolaire">Fête scolaire</option><option value="fete_culturelle">Fête culturelle</option><option value="autre_festivite">Autre célébration / festivité</option></select><label>Votre nom (auteur de la vidéo)</label><input id="payerName" class="field" maxlength="120" placeholder="Nom et prénom">
