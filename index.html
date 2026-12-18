@@ -66,7 +66,7 @@ body{background:#000;overflow:hidden}
 </head>
 <body><main class="wrap reels-app">
 <header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button><button class="secondary" id="installBtn" onclick="installApp()" style="display:none">Installer</button></div></header>
-<section id="submitCard" class="card hidden"><h2>Soumettre une vidéo</h2><p class="muted small">La publication est entièrement gratuite au lancement. Seules les vidéos de festivités sont acceptées. La durée doit être strictement inférieure à 3 minutes. Votre vidéo est publiée directement, sans attente d’approbation. L’administrateur peut intervenir après publication si nécessaire.</p>
+<section id="submitCard" class="card hidden"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Soumettre une vidéo</h2><button type="button" class="secondary" id="birthdayMusicToggle" onclick="toggleBirthdayMusic()">♫ Musique activée</button></div><p class="small muted" style="margin:8px 0 14px">Une petite mélodie instrumentale douce et originale accompagne votre préparation. Vous pouvez la mettre en pause à tout moment.</p><p class="muted small">La publication est entièrement gratuite au lancement. Seules les vidéos de festivités sont acceptées. La durée doit être strictement inférieure à 3 minutes. Votre vidéo est publiée directement, sans attente d’approbation. L’administrateur peut intervenir après publication si nécessaire.</p>
 <p class="small muted">Les publicités, annonces commerciales, promotions et vidéos sans lien avec une fête ne sont pas acceptées.</p><label>Type de célébration</label><select id="videoCategory" class="field" required><option value="">Choisir une catégorie</option><option value="anniversaire">Anniversaire</option><option value="mariage">Mariage</option><option value="fete_familiale">Fête familiale</option><option value="fete_scolaire">Fête scolaire</option><option value="fete_culturelle">Fête culturelle</option><option value="autre_festivite">Autre célébration / festivité</option></select><label>Votre nom (auteur de la vidéo)</label><input id="payerName" class="field" maxlength="120" placeholder="Nom et prénom">
 <label>Votre code secret auteur (4 caractères)</label><input id="creatorAccessCode" class="field" maxlength="4" minlength="4" autocomplete="off" autocapitalize="characters" placeholder="Ex. A7K2"><p class="small muted">Choisissez un code facile à retenir. Gardez toujours le même pour toutes vos vidéos. Il sert à ouvrir votre boîte privée, même sur un autre téléphone.</p>
 <label>Titre ou description de la vidéo</label><textarea id="videoCaption" class="field" maxlength="1500" placeholder="Présentez votre vidéo…"></textarea>
@@ -86,11 +86,56 @@ body{background:#000;overflow:hidden}
 /* Commandes d’ajout disponibles immédiatement, même si Supabase met du temps à démarrer. */
 (function(){
   const byId=id=>document.getElementById(id);
+  // Mélodie d'anniversaire originale générée localement, sans chanson protégée.
+  let birthdayAudio=null,birthdayMusicTimer=null,birthdayMusicOn=false,birthdayStep=0;
+  const birthdayNotes=[523.25,659.25,783.99,659.25,587.33,698.46,783.99,698.46,523.25,587.33,659.25,523.25,440,523.25,659.25,587.33];
+  function playBirthdayNote(freq,when,duration){
+    if(!birthdayAudio)return;
+    const osc=birthdayAudio.createOscillator(),gain=birthdayAudio.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(freq,when);
+    gain.gain.setValueAtTime(0.0001,when);
+    gain.gain.exponentialRampToValueAtTime(0.035,when+0.12);
+    gain.gain.exponentialRampToValueAtTime(0.0001,when+duration);
+    osc.connect(gain);gain.connect(birthdayAudio.destination);
+    osc.start(when);osc.stop(when+duration+0.03);
+  }
+  function birthdayMusicPhrase(){
+    if(!birthdayAudio||!birthdayMusicOn)return;
+    const now=birthdayAudio.currentTime+0.08;
+    playBirthdayNote(birthdayNotes[birthdayStep%birthdayNotes.length],now,0.72);
+    playBirthdayNote(birthdayNotes[(birthdayStep+2)%birthdayNotes.length]*0.5,now,0.95);
+    if(birthdayStep%4===0)playBirthdayNote(261.63,now,1.05);
+    birthdayStep++;
+  }
+  window.startBirthdayMusic=async function(){
+    try{
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass)return;
+      if(!birthdayAudio)birthdayAudio=new AudioContextClass();
+      if(birthdayAudio.state==='suspended')await birthdayAudio.resume();
+      if(birthdayMusicOn)return;
+      birthdayMusicOn=true;birthdayMusicPhrase();
+      birthdayMusicTimer=setInterval(birthdayMusicPhrase,850);
+      const control=document.getElementById('birthdayMusicToggle');
+      if(control)control.textContent='♫ Musique activée';
+    }catch(error){console.info('Musique indisponible sur cet appareil',error)}
+  };
+  window.stopBirthdayMusic=function(){
+    birthdayMusicOn=false;
+    if(birthdayMusicTimer){clearInterval(birthdayMusicTimer);birthdayMusicTimer=null;}
+    const control=document.getElementById('birthdayMusicToggle');
+    if(control)control.textContent='♫ Musique en pause';
+  };
+  window.toggleBirthdayMusic=function(){
+    if(birthdayMusicOn)window.stopBirthdayMusic();else window.startBirthdayMusic();
+  };
+
   window.openSubmit=function(){
     const form=byId('submitCard');
     if(form){
       form.classList.remove('hidden');
       form.scrollIntoView({behavior:'smooth',block:'start'});
+      window.startBirthdayMusic?.();
     }
   };
   window.closeVideoSourceChooser=function(){};
@@ -282,7 +327,7 @@ function submitVideo(){
  const btn=$('submitBtn');if(btn.disabled)return;
  btn.disabled=true;btn.textContent='Soumission en cours…';
  // On ferme immédiatement le formulaire : le transfert continue pendant que l’utilisateur retrouve le fil vidéo.
- $('submitCard').classList.add('hidden');$('videoSourceChooser')?.classList.add('hidden');
+ $('submitCard').classList.add('hidden');$('videoSourceChooser')?.classList.add('hidden');window.stopBirthdayMusic?.();
  $('myVideosCard')?.classList.add('hidden');
  const feedSection=$('feed');if(feedSection)feedSection.scrollTop=0;
  showSubmitToast(file.size>6*1024*1024?'Préparation du transfert sécurisé…':'Envoi de votre vidéo en cours…');
@@ -315,7 +360,7 @@ function submitVideo(){
    showSubmitToast('Votre vidéo a été envoyée avec succès !');
   }catch(error){
    console.error('Soumission vidéo échouée :',error);
-   $('submitCard').classList.remove('hidden');
+   $('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
    showSubmitToast('Échec de l’envoi : '+(error.message||'Veuillez réessayer.'),true);
    showMsg('submitMsg','Votre vidéo n’a pas été envoyée. Vérifiez votre connexion puis réessayez. Détail : '+(error.message||'erreur inconnue'),true);
   }finally{btn.disabled=false;btn.textContent='Envoyer gratuitement ma vidéo'}
@@ -514,7 +559,7 @@ window.loadVisitorPrivateThread=async()=>{const box=$('privateVisitorThread');tr
 
 async function ensureVisitorSession(){let {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;if(session?.user?.is_anonymous===true)return session;if(session){const {error:outError}=await db.auth.signOut();if(outError)throw outError}const {data,error}=await db.auth.signInAnonymously();if(error)throw error;if(!data?.session?.user?.is_anonymous)throw new Error('Impossible de créer une session visiteur anonyme. Vérifiez le fournisseur Anonyme dans Supabase.');return data.session}
 async function checkAdmin(){const {data:{session}}=await db.auth.getSession();const u=session?.user;if(!u)return false;const {data,error}=await db.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();if(error||!data)return false;adminUser=u;return true}
-window.openSubmit=()=>{const form=$('submitCard');if(form){form.classList.remove('hidden');form.scrollIntoView({behavior:'smooth',block:'start'});}};
+window.openSubmit=()=>{const form=$('submitCard');if(form){form.classList.remove('hidden');form.scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}};
 window.closeVideoSourceChooser=()=>{};
 function openVideoSubmitForm(){$('submitCard').classList.remove('hidden');$('submitCard').scrollIntoView({behavior:'smooth',block:'start'});}
 window.chooseVideoSource=(mode)=>{const input=$(mode==='camera'?'cameraCaptureFile':'videoFile');if(!input){showMsg('submitMsg','Impossible d’ouvrir la caméra ou la galerie. Rechargez l’application.',true);return;}input.value='';try{input.click()}catch(e){showMsg('submitMsg','Impossible d’ouvrir le sélecteur vidéo : '+e.message,true)}};
