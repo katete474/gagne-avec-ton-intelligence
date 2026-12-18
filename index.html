@@ -393,6 +393,16 @@ function submitVideo(){
 }
 window.submitVideo=submitVideo;
 let feedOffset=0,feedPageSize=6,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=5000;
+// Filet de sécurité : déclenche le lot suivant pendant le défilement, sans attendre la dernière vidéo.
+let feedScrollLoadQueued=false;
+function checkFeedScrollForMore(){
+ const feed=$('feed');if(!feed||feedLoading||feedFinished||feedScrollLoadQueued)return;
+ const remaining=feed.scrollHeight-(feed.scrollTop+feed.clientHeight);
+ if(remaining<=feed.clientHeight*2.5){
+  feedScrollLoadQueued=true;
+  Promise.resolve(loadMoreFeed(false)).finally(()=>{feedScrollLoadQueued=false});
+ }
+}
 function showFeedStatus(message,isError=false,withRetry=false){
  const feed=$('feed');if(!feed)return;
  let box=$('feedStatus');
@@ -411,6 +421,7 @@ function scheduleFeedRetry(){
  feedRetryTimer=setTimeout(()=>{feedRetryTimer=null;if(!feedLoading&&!feedFinished&&feedOffset===0)loadMoreFeed(true)},feedRetryDelay);
  feedRetryDelay=Math.min(feedRetryDelay*1.7,20000);
 }
+$('feed')?.addEventListener('scroll',checkFeedScrollForMore,{passive:true});
 async function loadFeed(){
  const feed=$('feed');if(!feed)return;
  if(feedRetryTimer){clearTimeout(feedRetryTimer);feedRetryTimer=null}
@@ -502,7 +513,7 @@ async function loadMoreFeed(first=false){
   const more=document.createElement('div');more.id='feedMore';more.className='notice';more.textContent='Faites défiler pour découvrir les autres vidéos…';feed.appendChild(more);
   if('IntersectionObserver' in window){
    if(feedMoreObserver)feedMoreObserver.disconnect();
-   feedMoreObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))loadMoreFeed(false)},{root:feed,rootMargin:'450px 0px',threshold:0});
+   feedMoreObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))loadMoreFeed(false)},{root:feed,rootMargin:'1400px 0px',threshold:0});
    feedMoreObserver.observe(more);
   }
  }
@@ -556,7 +567,7 @@ function observeReelsVideos(){
  // Précharge uniquement les vidéos proches de l'écran, jamais tout le catalogue à la fois.
  const saveData=!!(navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||'')));
  if(!saveData){prefetchObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.preload='auto';prefetchObserver.unobserve(entry.target)}})},{root:feed,rootMargin:'850px 0px',threshold:0});videos.forEach(v=>prefetchObserver.observe(v));}
- reelsObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{const v=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=0.65){videos.forEach(other=>{if(other!==v)other.pause()});activateSound(v);const index=Array.prototype.indexOf.call(videos,v);const upcoming=videos[index+1];if(upcoming)upcoming.preload=saveData?'metadata':'auto';if(videos.length-index<=2&&!feedLoading&&!feedFinished)loadMoreFeed(false)}else v.pause()})},{root:feed,threshold:[0,0.65,1]});
+ reelsObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{const v=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=0.65){videos.forEach(other=>{if(other!==v)other.pause()});activateSound(v);const index=Array.prototype.indexOf.call(videos,v);const upcoming=videos[index+1];if(upcoming)upcoming.preload=saveData?'metadata':'auto';if(videos.length-index<=3&&!feedLoading&&!feedFinished)loadMoreFeed(false)}else v.pause()})},{root:feed,threshold:[0,0.65,1]});
  videos.forEach(v=>reelsObserver.observe(v));
  viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{const {data:{user}}=await db.auth.getUser();if(!user)continue;const {error}=await db.from('vues_videos').insert({video_id:id,visiteur_id:user.id});if(error){if(error.code!=='23505')console.warn('Vue non enregistrée',error.message)}else{const n=$('views-'+id);if(n)n.textContent=Number(n.textContent||0)+1}}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
 }
