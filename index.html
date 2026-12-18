@@ -211,7 +211,7 @@ function closePhoneCamera(hide=true){
 window.openPhoneCamera=openPhoneCamera;window.startCameraRecording=startCameraRecording;window.stopCameraRecording=stopCameraRecording;window.closePhoneCamera=closePhoneCamera;
 function validateSelectedVideo(){
 const f=selectedVideoFile;videoDuration=0;$('durationBox').classList.add('hidden');if(!f)return;
-if(f.size>45*1024*1024){showMsg('submitMsg','Cette vidéo pèse '+(f.size/1024/1024).toFixed(1)+' Mo. La limite actuelle de transfert est de 45 Mo. Réduisez la taille de la vidéo ou choisissez une version plus légère.',true);selectedVideoFile=null;$('videoFile').value='';$('cameraCaptureFile').value='';return}
+if(f.size>100*1024*1024){showMsg('submitMsg','La vidéo dépasse la capacité technique maximale actuelle de 100 Mo.',true);selectedVideoFile=null;$('videoFile').value='';$('cameraCaptureFile').value='';return}
 const mimeType=(f.type||'').toLowerCase().split(';')[0].trim();if(mimeType&&!['video/mp4','video/webm','video/quicktime'].includes(mimeType)){showMsg('submitMsg','Format non accepté. Utilisez MP4, WebM ou MOV.',true);selectedVideoFile=null;return}
 const url=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';
 v.onloadedmetadata=()=>{URL.revokeObjectURL(url);if(!Number.isFinite(v.duration)||v.duration<=0){showMsg('submitMsg','Impossible de lire la durée de cette vidéo.',true);selectedVideoFile=null;return}
@@ -274,7 +274,7 @@ function submitVideo(){
  if(!name||name.length<2)return showMsg('submitMsg','Veuillez indiquer votre nom.',true);
  if(!/^[A-Z0-9]{4}$/.test(creatorCode))return showMsg('submitMsg','Votre code secret doit contenir exactement 4 lettres ou chiffres.',true);
  if(!file||!duration)return showMsg('submitMsg','Choisissez une vidéo de moins de 3 minutes et attendez la vérification de sa durée.',true);
- if(file.size>45*1024*1024)return showMsg('submitMsg','Cette vidéo dépasse la limite actuelle de 45 Mo. Réduisez sa taille avant de la soumettre.',true);
+ if(file.size>100*1024*1024)return showMsg('submitMsg','La vidéo dépasse la capacité technique maximale actuelle de 100 Mo.',true);
  if(duration>=180)return showMsg('submitMsg','Vidéo refusée : 3 minutes ou plus. Réduisez-la à moins de 3 minutes.',true);
  const btn=$('submitBtn');if(btn.disabled)return;
  btn.disabled=true;btn.textContent='Soumission en cours…';
