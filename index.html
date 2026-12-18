@@ -394,10 +394,23 @@ function submitVideo(){
 window.submitVideo=submitVideo;
 let feedOffset=0,feedPageSize=6,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=5000;
 // Filet de sécurité : déclenche le lot suivant pendant le défilement, sans attendre la dernière vidéo.
-let feedScrollLoadQueued=false;
+let feedScrollLoadQueued=false,feedLoopJumping=false;
 function checkFeedScrollForMore(){
- const feed=$('feed');if(!feed||feedLoading||feedFinished||feedScrollLoadQueued)return;
+ const feed=$('feed');if(!feed)return;
  const remaining=feed.scrollHeight-(feed.scrollTop+feed.clientHeight);
+ // Quand le catalogue est entièrement chargé, le défilement manuel depuis la dernière vidéo
+ // ramène automatiquement le visiteur au début du fil, sans recharger les fichiers.
+ if(feedFinished&&!feedLoading&&!feedLoopJumping&&remaining<=Math.max(90,feed.clientHeight*.18)){
+  const firstCard=feed.querySelector('.video[data-video-id]');
+  if(firstCard){
+   feedLoopJumping=true;
+   const top=firstCard.getBoundingClientRect().top-feed.getBoundingClientRect().top+feed.scrollTop;
+   feed.scrollTo({top,behavior:'smooth'});
+   setTimeout(()=>{feedLoopJumping=false},1100);
+  }
+  return;
+ }
+ if(feedLoading||feedFinished||feedScrollLoadQueued)return;
  if(remaining<=feed.clientHeight*2.5){
   feedScrollLoadQueued=true;
   Promise.resolve(loadMoreFeed(false)).finally(()=>{feedScrollLoadQueued=false});
