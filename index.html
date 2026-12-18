@@ -254,8 +254,9 @@ function submitVideo(){
    if(ins.error)throw new Error('Fichier transféré, mais publication non enregistrée : '+ins.error.message);
    if(ins.data?.statut!=='publiee')throw new Error('La vidéo a été enregistrée mais son statut n’est pas publié.');
    // La messagerie reste facultative et ne bloque jamais la publication.
+   const previousCreatorCode=localStorage.getItem('albertka_creator_access_code')||'';
    localStorage.setItem('albertka_creator_access_code',creatorCode);
-   db.functions.invoke('albertka-private-messages',{body:{action:'register_code',code:creatorCode,old_code:localStorage.getItem('albertka_creator_access_code')||'',name}})
+   db.functions.invoke('albertka-private-messages',{body:{action:'register_code',code:creatorCode,old_code:previousCreatorCode,name}})
     .then(r=>{if(r.error)console.warn('Code auteur à rattacher plus tard :',r.error)})
     .catch(e=>console.warn('Enregistrement du code auteur facultatif :',e));
    db.functions.invoke('albertka-private-messages',{body:{action:'attach_video',code:creatorCode,video_id:videoId}})
@@ -485,7 +486,7 @@ function showNewPublishedNotice(){
  $('refreshPublishedFeed').addEventListener('click',()=>{notice.remove();loadFeed().catch(console.warn)});
 }
 // Filet de sécurité : récupère aussi les nouvelles publications si le temps réel est indisponible.
-setInterval(()=>{const feed=$('feed');if(feed&&!document.hidden&&feed.scrollTop<140&&!feedLoading)loadFeed().catch(e=>console.warn('Actualisation périodique',e))},12000);
+setInterval(async()=>{const feed=$('feed');if(!feed||document.hidden||feedLoading)return;try{const {data,error}=await db.from('videos').select('id').eq('statut','publiee').order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data)return;const first=feed.querySelector('.video[data-video-id]');if(first&&first.dataset.videoId!==data.id&&feed.scrollTop<140)loadFeed().catch(e=>console.warn('Actualisation périodique',e));else if(!first&&feed.scrollTop<140)loadFeed().catch(e=>console.warn('Actualisation périodique',e));}catch(e){console.warn('Vérification des nouvelles vidéos',e)}},12000);
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
 loadFeed().catch(e=>{console.warn('Démarrage du fil ALBERT-KA',e);scheduleFeedRetry()});
