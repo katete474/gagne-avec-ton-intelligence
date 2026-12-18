@@ -67,7 +67,7 @@ body{background:#000;overflow:hidden}
 <p class="small muted">Les publicités, annonces commerciales, promotions et vidéos sans lien avec une fête ne sont pas acceptées.</p><label>Type de célébration</label><select id="videoCategory" class="field" required><option value="">Choisir une catégorie</option><option value="anniversaire">Anniversaire</option><option value="mariage">Mariage</option><option value="fete_familiale">Fête familiale</option><option value="fete_scolaire">Fête scolaire</option><option value="fete_culturelle">Fête culturelle</option><option value="autre_festivite">Autre célébration / festivité</option></select><label>Votre nom (auteur de la vidéo)</label><input id="payerName" class="field" maxlength="120" placeholder="Nom et prénom">
 <label>Votre code secret auteur (4 caractères)</label><input id="creatorAccessCode" class="field" maxlength="4" minlength="4" autocomplete="off" autocapitalize="characters" placeholder="Ex. A7K2"><p class="small muted">Choisissez un code facile à retenir. Gardez toujours le même pour toutes vos vidéos. Il sert à ouvrir votre boîte privée, même sur un autre téléphone.</p>
 <label>Titre ou description de la vidéo</label><textarea id="videoCaption" class="field" maxlength="1500" placeholder="Présentez votre vidéo…"></textarea>
-<label>Choisir votre vidéo</label><p class="small muted">Après avoir rempli les informations ci-dessus, choisissez une vidéo dans votre téléphone ou enregistrez-en une nouvelle avec la caméra.</p><div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" id="formCameraButton" onclick="chooseVideoSource('camera')">📹 Ouvrir la caméra</button><button type="button" class="secondary" id="formGalleryButton" onclick="chooseVideoSource('gallery')">🖼️ Choisir dans la galerie</button></div><input id="videoFile" type="file" accept="video/*" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="cameraCaptureFile" type="file" accept="video/*" capture="environment" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><p class="small muted">La vidéo doit durer moins de 3 minutes et ne pas dépasser 100 Mo. L’envoi est gratuit au lancement.</p>
+<label>Choisir votre vidéo</label><p class="small muted">Après avoir rempli les informations ci-dessus, choisissez une vidéo dans votre téléphone ou enregistrez-en une nouvelle avec la caméra.</p><div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" id="formCameraButton" onclick="chooseVideoSource('camera')">📹 Ouvrir la caméra</button><button type="button" class="secondary" id="formGalleryButton" onclick="chooseVideoSource('gallery')">🖼️ Choisir dans la galerie</button></div><input id="videoFile" type="file" accept="video/*" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="cameraCaptureFile" type="file" accept="video/*" capture="environment" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><p class="small muted">La vidéo doit durer moins de 3 minutes et ne pas dépasser 100 Mo. Les fichiers volumineux sont envoyés par blocs avec reprise automatique en cas de coupure. L’envoi est gratuit au lancement.</p>
 <div id="durationBox" class="notice hidden">Durée : <b id="durationText">—</b><br><span class="small">Limite : moins de 3 minutes. Les vidéos de 3 minutes ou plus sont refusées.</span></div>
 <button id="submitBtn" onclick="submitVideo()">Envoyer gratuitement ma vidéo</button>
 <div id="submitMsg" class="notice hidden" aria-live="polite"></div><div id="creatorCodeBox" class="notice hidden"></div></section>
@@ -226,6 +226,43 @@ function showSubmitToast(message,isError=false){
  if(window.submitToastTimer)clearTimeout(window.submitToastTimer);
  window.submitToastTimer=setTimeout(()=>{toast.style.opacity='0';setTimeout(()=>toast.remove(),250)},isError?4500:2000);
 }
+
+async function uploadVideoReliably(file,filePath){
+ const contentType=file.type||'video/mp4';
+ if(file.size<=6*1024*1024){
+  const small=await db.storage.from('albertka-videos').upload(filePath,file,{upsert:false,contentType,cacheControl:'3600'});
+  if(small.error)throw new Error('Échec du transfert vidéo : '+small.error.message);
+  return small.data;
+ }
+ const {data:{session},error:sessionError}=await db.auth.getSession();
+ if(sessionError||!session?.access_token)throw new Error('Session visiteur expirée. Rechargez l’application puis réessayez.');
+ let tus;
+ try{tus=await import('https://esm.sh/tus-js-client@4?bundle');}
+ catch(e){throw new Error('Le module de transfert sécurisé ne se charge pas. Vérifiez Internet puis réessayez.');}
+ return await new Promise((resolve,reject)=>{
+  let settled=false;
+  const finish=(fn,value)=>{if(settled)return;settled=true;fn(value)};
+  const upload=new tus.Upload(file,{
+   endpoint:'https://gvuvtsbnxoqmbvjpfrjo.storage.supabase.co/storage/v1/upload/resumable',
+   retryDelays:[0,1500,3000,5000,10000,20000],
+   chunkSize:6*1024*1024,
+   headers:{authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY,'x-upsert':'false'},
+   uploadDataDuringCreation:true,
+   removeFingerprintOnSuccess:true,
+   metadata:{bucketName:'albertka-videos',objectName:filePath,contentType,cacheControl:'3600'},
+   onError:error=>finish(reject,new Error('Transfert interrompu : '+(error?.message||'connexion instable')+'. Gardez l’application ouverte et réessayez.')),
+   onProgress:(sent,total)=>{
+    const pct=Math.min(99,Math.round(sent/total*100));
+    const mb=(sent/1024/1024).toFixed(1),totalMb=(total/1024/1024).toFixed(1);
+    const btn=$('submitBtn');if(btn)btn.textContent='Envoi '+pct+' %';
+    showSubmitToast('Envoi de la vidéo : '+pct+' % ('+mb+' / '+totalMb+' Mo)…');
+   },
+   onSuccess:()=>finish(resolve,{path:filePath})
+  });
+  upload.start();
+ });
+}
+
 function submitVideo(){
  const category=$('videoCategory').value;
  if(!['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite'].includes(category))return showMsg('submitMsg','Cette plateforme accepte uniquement les vidéos de festivités : anniversaires, mariages, fêtes familiales, scolaires, culturelles et autres célébrations.',true);
@@ -240,7 +277,7 @@ function submitVideo(){
  $('submitCard').classList.add('hidden');$('videoSourceChooser')?.classList.add('hidden');
  $('myVideosCard')?.classList.add('hidden');
  const feedSection=$('feed');if(feedSection)feedSection.scrollTop=0;
- showSubmitToast('Envoi de votre vidéo en cours…');
+ showSubmitToast(file.size>6*1024*1024?'Préparation du transfert sécurisé…':'Envoi de votre vidéo en cours…');
  (async()=>{
   try{
    await ensureVisitorSession();
@@ -248,7 +285,7 @@ function submitVideo(){
    if(creatorAuthError||!creatorUser)throw creatorAuthError||new Error('Session visiteur introuvable.');
    // Publication directe : aucun appel de messagerie ne doit bloquer l'envoi.
    const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
-   const up=await db.storage.from('albertka-videos').upload(filePath,file,{upsert:false,contentType:file.type||'video/mp4'});
+   const up=await uploadVideoReliably(file,filePath);
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
    const ins=await db.from('videos').insert({id:videoId,createur_id:creatorUser.id,nom_createur:name,titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,statut:'publiee'}).select('id,statut,created_at').single();
    if(ins.error)throw new Error('Fichier transféré, mais publication non enregistrée : '+ins.error.message);
