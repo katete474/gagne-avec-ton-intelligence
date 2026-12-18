@@ -461,8 +461,8 @@ function startPublishedVideosSync(){
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'videos'},payload=>{
    if(payload.new?.statut!=='publiee')return;
    const feed=$('feed');if(!feed)return;
-   if(feed.scrollTop<140)loadFeed().catch(e=>console.warn('Actualisation après nouvelle publication',e));
-   else showNewPublishedNotice();
+   // Une nouvelle publication doit être visible immédiatement, même si le visiteur était plus bas dans le fil.
+   loadFeed().catch(e=>console.warn('Actualisation après nouvelle publication',e));
   })
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'videos',filter:'statut=eq.publiee'},payload=>{
    if(payload.new?.statut!=='publiee')return;
@@ -486,7 +486,7 @@ function showNewPublishedNotice(){
  $('refreshPublishedFeed').addEventListener('click',()=>{notice.remove();loadFeed().catch(console.warn)});
 }
 // Filet de sécurité : récupère aussi les nouvelles publications si le temps réel est indisponible.
-setInterval(async()=>{const feed=$('feed');if(!feed||document.hidden||feedLoading)return;try{const {data,error}=await db.from('videos').select('id').eq('statut','publiee').order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data)return;const first=feed.querySelector('.video[data-video-id]');if(first&&first.dataset.videoId!==data.id&&feed.scrollTop<140)loadFeed().catch(e=>console.warn('Actualisation périodique',e));else if(!first&&feed.scrollTop<140)loadFeed().catch(e=>console.warn('Actualisation périodique',e));}catch(e){console.warn('Vérification des nouvelles vidéos',e)}},12000);
+setInterval(async()=>{const feed=$('feed');if(!feed||document.hidden||feedLoading)return;try{const {data,error}=await db.from('videos').select('id').eq('statut','publiee').order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data)return;const first=feed.querySelector('.video[data-video-id]');if(!first||first.dataset.videoId!==data.id)loadFeed().catch(e=>console.warn('Actualisation périodique',e));}catch(e){console.warn('Vérification des nouvelles vidéos',e)}},8000);
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
 loadFeed().catch(e=>{console.warn('Démarrage du fil ALBERT-KA',e);scheduleFeedRetry()});
