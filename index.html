@@ -392,7 +392,7 @@ function submitVideo(){
  })();
 }
 window.submitVideo=submitVideo;
-let feedOffset=0,feedPageSize=12,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=5000;
+let feedOffset=0,feedPageSize=6,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=5000;
 function showFeedStatus(message,isError=false,withRetry=false){
  const feed=$('feed');if(!feed)return;
  let box=$('feedStatus');
@@ -482,7 +482,7 @@ async function loadMoreFeed(first=false){
  for(let i=0;i<data.length;i++){
   const v=data[i],url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   card.className='video';card.dataset.videoId=v.id;
-  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+(first&&i<4?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar">AK</div><div><b>'+esc(v.nom_createur||'ALBERT-KA')+'</b><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><input class="field" id="comment-name-'+v.id+'" placeholder="Votre nom" maxlength="80"><input class="field" id="comment-'+v.id+'" placeholder="Votre commentaire…" maxlength="1000"><button data-action="send-comment">Envoyer</button></div></div></div>';
+  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+(first&&i===0?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar">AK</div><div><b>'+esc(v.nom_createur||'ALBERT-KA')+'</b><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><input class="field" id="comment-name-'+v.id+'" placeholder="Votre nom" maxlength="80"><input class="field" id="comment-'+v.id+'" placeholder="Votre commentaire…" maxlength="1000"><button data-action="send-comment">Envoyer</button></div></div></div>';
   const likeButton=card.querySelector('[data-action="like"]'),commentsButton=card.querySelector('[data-action="comments"]'),sendButton=card.querySelector('[data-action="send-comment"]');
   likeButton.addEventListener('click',()=>reactVideo(v.id,likeButton));
   commentsButton.addEventListener('click',()=>toggleComments(v.id));
@@ -502,7 +502,7 @@ async function loadMoreFeed(first=false){
   const more=document.createElement('div');more.id='feedMore';more.className='notice';more.textContent='Faites défiler pour découvrir les autres vidéos…';feed.appendChild(more);
   if('IntersectionObserver' in window){
    if(feedMoreObserver)feedMoreObserver.disconnect();
-   feedMoreObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))loadMoreFeed(false)},{root:feed,rootMargin:'700px 0px',threshold:0});
+   feedMoreObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))loadMoreFeed(false)},{root:feed,rootMargin:'450px 0px',threshold:0});
    feedMoreObserver.observe(more);
   }
  }
@@ -552,11 +552,11 @@ function observeReelsVideos(){
  const feed=$('feed'),videos=feed.querySelectorAll('video');
  const activateSound=v=>{v.preload='auto';const hint=v.parentElement.querySelector('.sound-hint');v.muted=false;const attempt=v.play();if(attempt&&attempt.then)attempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{v.muted=true;const mutedAttempt=v.play();if(mutedAttempt&&mutedAttempt.then)mutedAttempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{if(hint)hint.classList.remove('sound-ready')});else if(hint)hint.classList.remove('sound-ready')})};
  videos.forEach(v=>{v.muted=false;v.addEventListener('click',()=>{activateSound(v);v.controls=true},{passive:true});v.addEventListener('playing',()=>{const h=v.parentElement.querySelector('.sound-hint');if(h)h.classList.add('sound-ready')})});
- if(!('IntersectionObserver' in window)){videos.forEach(activateSound);return}
+ if(!('IntersectionObserver' in window)){if(videos[0])activateSound(videos[0]);videos.forEach((v,i)=>{if(i>0)v.preload='metadata'});return}
  // Précharge uniquement les vidéos proches de l'écran, jamais tout le catalogue à la fois.
- prefetchObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.preload='auto';prefetchObserver.unobserve(entry.target)}})},{root:feed,rootMargin:'2200px 0px',threshold:0});
+ prefetchObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.preload='auto';prefetchObserver.unobserve(entry.target)}})},{root:feed,rootMargin:'850px 0px',threshold:0});
  videos.forEach(v=>prefetchObserver.observe(v));
- reelsObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{const v=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=0.65){videos.forEach(other=>{if(other!==v)other.pause()});activateSound(v);const index=Array.prototype.indexOf.call(videos,v);for(let ahead=1;ahead<=4;ahead++){const upcoming=videos[index+ahead];if(upcoming)upcoming.preload='auto'}if(videos.length-index<=5&&!feedLoading&&!feedFinished)loadMoreFeed(false)}else v.pause()})},{root:feed,threshold:[0,0.65,1]});
+ reelsObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{const v=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=0.65){videos.forEach(other=>{if(other!==v)other.pause()});activateSound(v);const index=Array.prototype.indexOf.call(videos,v);const saveData=!!(navigator.connection&&navigator.connection.saveData);const upcoming=videos[index+1];if(upcoming)upcoming.preload=saveData?'metadata':'auto';if(videos.length-index<=2&&!feedLoading&&!feedFinished)loadMoreFeed(false)}else v.pause()})},{root:feed,threshold:[0,0.65,1]});
  videos.forEach(v=>reelsObserver.observe(v));
  viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{const {data:{user}}=await db.auth.getUser();if(!user)continue;const {error}=await db.from('vues_videos').insert({video_id:id,visiteur_id:user.id});if(error){if(error.code!=='23505')console.warn('Vue non enregistrée',error.message)}else{const n=$('views-'+id);if(n)n.textContent=Number(n.textContent||0)+1}}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
 }
@@ -652,12 +652,15 @@ function showNewPublishedNotice(){
  $('refreshPublishedFeed').addEventListener('click',()=>{notice.remove();loadFeed().catch(console.warn)});
 }
 // Filet de sécurité : récupère aussi les nouvelles publications si le temps réel est indisponible.
-setInterval(async()=>{const feed=$('feed');if(!feed||document.hidden||feedLoading)return;try{const {data,error}=await db.from('videos').select('id').eq('statut','publiee').order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data)return;const first=feed.querySelector('.video[data-video-id]');if(!first||first.dataset.videoId!==data.id)loadFeed().catch(e=>console.warn('Actualisation périodique',e));}catch(e){console.warn('Vérification des nouvelles vidéos',e)}},8000);
+setInterval(async()=>{const feed=$('feed');const connection=navigator.connection;if(!feed||document.hidden||!navigator.onLine||feedLoading||connection?.saveData)return;try{const {data,error}=await db.from('videos').select('id').eq('statut','publiee').order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data)return;const first=feed.querySelector('.video[data-video-id]');if(!first||first.dataset.videoId!==data.id){if(feed.scrollTop<120)loadFeed().catch(e=>console.warn('Actualisation périodique',e));else showNewPublishedNotice()}}catch(e){console.warn('Vérification périodique des vidéos',e)}},60000);
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
 loadFeed().catch(e=>{console.warn('Démarrage du fil ALBERT-KA',e);scheduleFeedRetry()});
-startPublishedVideosSync();
+// Synchronisation légère : une vérification espacée remplace le flux temps réel permanent.
+// Elle est suspendue lorsque l'application est masquée, hors ligne ou en mode économie de données.
+
 ensureVisitorSession().catch(e=>console.warn('Session visiteur indisponible',e));
 loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
+window.addEventListener('online',()=>{if(!feedLoading&&!feedFinished&&feedOffset===0)scheduleFeedRetry()});
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
 </script></body></html>
