@@ -246,20 +246,21 @@ function submitVideo(){
    await ensureVisitorSession();
    const {data:{user:creatorUser},error:creatorAuthError}=await db.auth.getUser();
    if(creatorAuthError||!creatorUser)throw creatorAuthError||new Error('Session visiteur introuvable.');
-   const previousCreatorCode=localStorage.getItem('albertka_creator_access_code')||'';
-   const registration=await db.functions.invoke('albertka-private-messages',{body:{action:'register_code',code:creatorCode,old_code:previousCreatorCode,name}});
-   if(registration.error)throw new Error(registration.data?.error||registration.error.message||'Impossible d’enregistrer votre code secret.');
-   localStorage.setItem('albertka_creator_access_code',creatorCode);
+   // Publication directe : aucun appel de messagerie ne doit bloquer l'envoi.
    const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await db.storage.from('albertka-videos').upload(filePath,file,{upsert:false,contentType:file.type||'video/mp4'});
-   if(up.error)throw up.error;
-   const ins=await db.from('videos').insert({id:videoId,createur_id:creatorUser.id,nom_createur:name,titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,statut:'publiee'});
-   if(ins.error)throw ins.error;
-   // La messagerie est complémentaire : une erreur ici ne doit pas annuler la publication déjà réussie.
-   try{
-    const attach=await db.functions.invoke('albertka-private-messages',{body:{action:'attach_video',code:creatorCode,video_id:videoId}});
-    if(attach.error)console.warn('Vidéo publiée, rattachement messagerie à réessayer :',attach.error);
-   }catch(attachError){console.warn('Vidéo publiée, rattachement messagerie à réessayer :',attachError)}
+   if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
+   const ins=await db.from('videos').insert({id:videoId,createur_id:creatorUser.id,nom_createur:name,titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,statut:'publiee'}).select('id,statut,created_at').single();
+   if(ins.error)throw new Error('Fichier transféré, mais publication non enregistrée : '+ins.error.message);
+   if(ins.data?.statut!=='publiee')throw new Error('La vidéo a été enregistrée mais son statut n’est pas publié.');
+   // La messagerie reste facultative et ne bloque jamais la publication.
+   localStorage.setItem('albertka_creator_access_code',creatorCode);
+   db.functions.invoke('albertka-private-messages',{body:{action:'register_code',code:creatorCode,old_code:localStorage.getItem('albertka_creator_access_code')||'',name}})
+    .then(r=>{if(r.error)console.warn('Code auteur à rattacher plus tard :',r.error)})
+    .catch(e=>console.warn('Enregistrement du code auteur facultatif :',e));
+   db.functions.invoke('albertka-private-messages',{body:{action:'attach_video',code:creatorCode,video_id:videoId}})
+    .then(r=>{if(r.error)console.warn('Messagerie facultative :',r.error)})
+    .catch(e=>console.warn('Messagerie facultative :',e));
    $('videoCaption').value='';$('videoFile').value='';$('cameraCaptureFile').value='';
    selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
    $('submitMsg').classList.add('hidden');
@@ -456,6 +457,12 @@ let publishedVideosChannel=null;
 function startPublishedVideosSync(){
  if(publishedVideosChannel)db.removeChannel(publishedVideosChannel);
  publishedVideosChannel=db.channel('albertka-published-videos')
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'videos'},payload=>{
+   if(payload.new?.statut!=='publiee')return;
+   const feed=$('feed');if(!feed)return;
+   if(feed.scrollTop<140)loadFeed().catch(e=>console.warn('Actualisation après nouvelle publication',e));
+   else showNewPublishedNotice();
+  })
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'videos',filter:'statut=eq.publiee'},payload=>{
    if(payload.new?.statut!=='publiee')return;
    const feed=$('feed');if(!feed)return;
@@ -469,6 +476,16 @@ function startPublishedVideosSync(){
   })
   .subscribe(status=>console.info('Synchronisation des publications ALBERT-KA :',status));
 }
+function showNewPublishedNotice(){
+ const feed=$('feed');if(!feed||$('newPublishedNotice'))return;
+ const notice=document.createElement('div');notice.id='newPublishedNotice';notice.className='notice';
+ notice.style.cssText='position:sticky;top:8px;z-index:8;text-align:center;margin:8px';
+ notice.innerHTML='<button type="button" id="refreshPublishedFeed">Nouvelles vidéos publiées · Actualiser</button>';
+ feed.prepend(notice);
+ $('refreshPublishedFeed').addEventListener('click',()=>{notice.remove();loadFeed().catch(console.warn)});
+}
+// Filet de sécurité : récupère aussi les nouvelles publications si le temps réel est indisponible.
+setInterval(()=>{const feed=$('feed');if(feed&&!document.hidden&&feed.scrollTop<140&&!feedLoading)loadFeed().catch(e=>console.warn('Actualisation périodique',e))},12000);
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
 loadFeed().catch(e=>{console.warn('Démarrage du fil ALBERT-KA',e);scheduleFeedRetry()});
