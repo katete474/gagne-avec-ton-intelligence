@@ -17,6 +17,14 @@ body{background:#000;overflow:hidden}
 .app-header .brand strong{font-size:15px}
 .app-header .brand small{font-size:10px}
 .app-header{gap:10px;overflow:hidden}
+.install-notice{height:38px;min-height:38px;flex:0 0 38px;display:flex;align-items:center;gap:7px;padding:3px 9px;background:#172844;border-bottom:1px solid #3b5274;color:#f4f7ff;font-size:11px;line-height:1.15;z-index:4}
+.install-notice.hidden{display:none!important}
+.install-notice-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.install-notice button{flex:0 0 auto;border-radius:16px;padding:6px 11px;font-size:11px;line-height:1}
+.install-notice-action{background:var(--gold);color:#182238}
+.install-notice-close{width:27px;height:27px;padding:0!important;background:#263754;color:#fff;font-size:19px!important}
+body.install-notice-visible .video{height:calc(100dvh - 96px)}
+
 .app-header .brand{flex:0 0 auto;min-width:0;cursor:default;touch-action:manipulation}
 .head-actions{display:flex;flex:1 1 auto;min-width:0;max-width:100%;gap:6px;align-items:center;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#60718d transparent;touch-action:pan-x}
 .head-actions button{flex:0 0 auto;white-space:nowrap;padding:8px 10px;font-size:12px}
@@ -117,7 +125,8 @@ body{background:#000;overflow:hidden}
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Le plaisir de partager vos moments heureux !</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;window.setTimeout(function(){splash.classList.add("ak-splash-hide");window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);},550);},1800);})();</script><main class="wrap reels-app">
-<header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button><button class="secondary" id="installBtn" onclick="installApp()" style="display:none">Installer</button></div></header>
+<header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button></div></header>
+<div id="installNotice" class="install-notice hidden" role="status" aria-live="polite"><span class="install-notice-text">Installer ALBERT-KA sur ce téléphone</span><button type="button" class="install-notice-action" onclick="installApp()">Installer</button><button type="button" class="install-notice-close" aria-label="Fermer" onclick="dismissInstallNotice()">×</button></div>
 <section id="submitCard" class="card hidden submit-compact">
 <div class="submit-heading"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Soumettre une vidéo</h2><button type="button" class="secondary" id="birthdayMusicToggle" onclick="toggleBirthdayMusic()">♫ Musique</button></div><button type="button" class="secondary submit-back" onclick="closeSubmitForm()">← Retour aux vidéos</button></div>
 <div class="submit-brand" aria-label="Logo AK Albert KA"><div class="logo"><span>AK</span><small>ALBERT KA</small></div></div>
@@ -694,7 +703,25 @@ function openVideoSubmitForm(){pauseFeedForSubmit();$('submitCard').classList.re
 window.chooseVideoSource=(mode)=>{const input=$(mode==='camera'?'cameraCaptureFile':'videoFile');if(!input){showMsg('submitMsg','Impossible d’ouvrir la caméra ou la galerie. Rechargez l’application.',true);return;}input.value='';try{input.click()}catch(e){showMsg('submitMsg','Impossible d’ouvrir le sélecteur vidéo : '+e.message,true)}};
 // Les boutons du sélecteur utilisent leurs gestionnaires HTML uniques (pas de double ouverture).
 let myVideosSearchTimer=null;window.openMyVideos=()=>{$('myVideosCard').classList.remove('hidden');$('myVideosName').value='';$('myVideosResults').innerHTML='Tapez au moins 2 lettres : la recherche démarrera automatiquement.'};$('myVideosName').addEventListener('input',()=>{clearTimeout(myVideosSearchTimer);const q=$('myVideosName').value.trim();if(q.length<2){$('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';return}myVideosSearchTimer=setTimeout(()=>window.findMyVideos(),350)});window.closeMyVideos=()=>{$('myVideosCard').classList.add('hidden')};window.findMyVideos=async()=>{const name=$('myVideosName').value.trim();if(name.length<2)return $('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';const box=$('myVideosResults');box.textContent='Recherche des vidéos…';const pattern=name.replace(/[%_]/g,'');const {data,error}=await db.from('videos').select('id,titre,description,fichier_path,statut,created_at').eq('statut','publiee').ilike('nom_createur','%'+pattern+'%').order('created_at',{ascending:false}).limit(50);if(error){box.textContent=error.message;return}box.innerHTML=data.length?data.map(v=>'<div class="item"><b>'+esc(v.titre)+'</b><p class="small">'+esc(v.statut)+' · '+new Date(v.created_at).toLocaleDateString('fr-FR')+'</p><video controls playsinline style="width:100%;max-height:220px" src="'+esc(db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl)+'"></video></div>').join(''):'Aucune vidéo publiée trouvée pour ce nom.'};
-let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').style.display='inline-block'});window.installApp=async()=>{if(!installPrompt){alert('Sur Android, ouvrez le menu ⋮ de Chrome puis choisissez Installer l’application ou Ajouter à l’écran d’accueil.');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').style.display='none'};
+let installPrompt=null;
+const installNoticeDismissKey='albertka-install-notice-dismissed';
+function hideInstallNotice(){ $('installNotice')?.classList.add('hidden'); document.body.classList.remove('install-notice-visible'); }
+window.dismissInstallNotice=()=>{try{sessionStorage.setItem(installNoticeDismissKey,'1')}catch(_){}hideInstallNotice()};
+function showInstallNotice(){
+ if(!installPrompt || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone)return;
+ try{if(sessionStorage.getItem(installNoticeDismissKey)==='1')return}catch(_){}
+ $('installNotice')?.classList.remove('hidden');document.body.classList.add('install-notice-visible');
+}
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault();installPrompt=e;showInstallNotice();
+});
+window.installApp=async()=>{
+ if(!installPrompt)return;
+ const promptEvent=installPrompt;installPrompt=null;hideInstallNotice();
+ try{promptEvent.prompt();await promptEvent.userChoice;}catch(error){console.info('Proposition d’installation indisponible',error);}
+};
+window.addEventListener('appinstalled',()=>{installPrompt=null;hideInstallNotice();try{sessionStorage.setItem(installNoticeDismissKey,'1')}catch(_){}});
+
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 // Accès discret : dix pressions rapides sur le logo ALBERT-KA ouvrent l’administration.
 let adminLogoTapCount=0,adminLogoTapTimer=null;
