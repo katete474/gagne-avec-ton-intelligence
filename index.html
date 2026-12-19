@@ -389,18 +389,17 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
 #submitCard.submit-compact #newProfileNameBox p,#submitCard.submit-compact #submitCreatorCodeBox p{margin:5px 0 0;line-height:1.35}
 #submitCard.submit-compact .submit-fields{margin-top:5px}
 
-/* Seuls les noms des créateurs changent rapidement de couleur. La description reste blanche et parfaitement stable pour la lecture. */
+/* Le nom change rapidement de couleur unie, avec contour sombre pour rester lisible sur toute vidéo. La description reste blanche. */
 .video.is-playing .video-body .creator-name-link{
- background-image:linear-gradient(90deg,#ff2020 0%,#ff8a00 12%,#fff000 24%,#35ed45 36%,#00e5ff 48%,#2875ff 60%,#b52cff 72%,#ff35b8 84%,#ff2020 100%)!important;
- background-size:400% 100%!important;background-position:0% 50%;
- -webkit-background-clip:text!important;background-clip:text!important;
- -webkit-text-fill-color:transparent!important;color:#fff!important;
- animation:akNameColors .72s linear infinite!important;
- -webkit-text-stroke:.7px #000;
- paint-order:stroke fill;
+ background:none!important;background-image:none!important;
+ -webkit-background-clip:border-box!important;background-clip:border-box!important;
+ color:#ff3030!important;-webkit-text-fill-color:currentColor!important;
+ -webkit-text-stroke:1.25px #000!important;paint-order:stroke fill;
+ text-shadow:0 1px 2px #000,1px 0 2px #000,-1px 0 2px #000,0 -1px 2px #000!important;
+ animation:akNameColors 1.05s steps(1,end) infinite!important;
  filter:drop-shadow(0 1px 2px #000)!important;
 }
-.video.is-playing .video-body .creator-name-link{font-size:13px!important;font-weight:950!important;letter-spacing:.15px!important}
+.video.is-playing .video-body .creator-name-link{font-size:14px!important;font-weight:1000!important;letter-spacing:.2px!important}
 .video.is-playing .video-body .caption{
  color:#fff!important;background:none!important;background-image:none!important;
  -webkit-background-clip:border-box!important;background-clip:border-box!important;
@@ -409,8 +408,18 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
  font-weight:850!important;line-height:1.35!important;
  text-shadow:0 1px 3px #000,0 0 5px #000!important;
 }
-@keyframes akNameColors{0%{background-position:0% 50%}100%{background-position:400% 50%}}
-@media(prefers-reduced-motion:reduce){.video.is-playing .video-body .creator-name-link{animation:none!important;background-position:50% 50%!important;-webkit-text-fill-color:#fff!important;color:#fff!important;-webkit-text-stroke:.7px #000!important}}
+@keyframes akNameColors{
+ 0%{color:#ff3030;-webkit-text-fill-color:#ff3030}
+ 12.5%{color:#ff8a00;-webkit-text-fill-color:#ff8a00}
+ 25%{color:#fff000;-webkit-text-fill-color:#fff000}
+ 37.5%{color:#36f04b;-webkit-text-fill-color:#36f04b}
+ 50%{color:#00e5ff;-webkit-text-fill-color:#00e5ff}
+ 62.5%{color:#397bff;-webkit-text-fill-color:#397bff}
+ 75%{color:#bd45ff;-webkit-text-fill-color:#bd45ff}
+ 87.5%{color:#ff42b8;-webkit-text-fill-color:#ff42b8}
+ 100%{color:#ff3030;-webkit-text-fill-color:#ff3030}
+}
+@media(prefers-reduced-motion:reduce){.video.is-playing .video-body .creator-name-link{animation:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;-webkit-text-stroke:1.25px #000!important}}
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false;window.hideAkSplash=function(){if(done)return;done=true;if(splash.parentNode)splash.parentNode.removeChild(splash)};window.setTimeout(window.hideAkSplash,4000)})();</script><main class="wrap reels-app">
