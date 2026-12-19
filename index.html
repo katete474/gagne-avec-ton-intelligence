@@ -711,8 +711,6 @@ async function loadMoreFeed(first=false){
   const creatorNameButton=card.querySelector('.creator-name-link');if(creatorNameButton&&v.createur_id)creatorNameButton.addEventListener('click',()=>openCreatorProfile(v.createur_id));
   const reelVideo=card.querySelector('video');
   reelVideo.addEventListener('ended',()=>advanceReel(reelVideo));
-  card.querySelector('.reel-nav-up').addEventListener('click',e=>{e.stopPropagation();navigateReel(-1,card)});
-  card.querySelector('.reel-nav-down').addEventListener('click',e=>{e.stopPropagation();navigateReel(1,card)});
   feed.appendChild(card);
  }
  // Charger les vraies photos de profil des auteurs sans retarder l’affichage des vidéos.
