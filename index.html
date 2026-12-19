@@ -420,7 +420,9 @@ function submitVideo(){
  const mode=$('submitCard').dataset.creatorMode||'',name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,creatorCode=$('creatorAccessCode').value.trim().toUpperCase(),duration=videoDuration,chosenProfile=window.selectedExistingCreatorProfile||null,newAvatarFile=$('newCreatorAvatarFile')?.files?.[0];
  if(!['existing','new'].includes(mode))return showMsg('submitMsg','Choisissez d’abord si vous avez déjà un profil ou si vous voulez en créer un.',true);
  if(mode==='new'&&name.length<2)return showMsg('submitMsg','Pour créer votre profil, indiquez votre nom complet.',true);
- if(mode==='new'&&!/^\d{4}$/.test(creatorCode))return showMsg('submitMsg','Créez un code secret composé exactement de 4 chiffres.',true);\n if(mode==='new'&&!newAvatarFile)return showMsg('submitMsg','Ajoutez obligatoirement une photo de profil pour créer votre profil.',true);\n if(mode==='new'&&newAvatarFile&&!['image/jpeg','image/png','image/webp'].includes(newAvatarFile.type))return showMsg('submitMsg','La photo doit être au format JPG, PNG ou WebP.',true);
+ if(mode==='new'&&!/^\d{4}$/.test(creatorCode))return showMsg('submitMsg','Créez un code secret composé exactement de 4 chiffres.',true);
+ if(mode==='new'&&!newAvatarFile)return showMsg('submitMsg','Ajoutez obligatoirement une photo de profil pour créer votre profil.',true);
+ if(mode==='new'&&newAvatarFile&&!['image/jpeg','image/png','image/webp'].includes(newAvatarFile.type))return showMsg('submitMsg','La photo doit être au format JPG, PNG ou WebP.',true);
  if(mode==='existing'&&!chosenProfile)return showMsg('submitMsg','Recherchez puis sélectionnez votre profil par code secret ou par nom.',true);
  if(!caption)return showMsg('submitMsg','Le titre ou la description de la vidéo est obligatoire.',true);
  if(!file||!duration)return showMsg('submitMsg','Choisissez une vidéo de moins de 3 minutes et attendez la vérification de sa durée.',true);
@@ -441,7 +443,8 @@ function submitVideo(){
    let creatorProfile, targetCreatorId;
    if(mode==='new'){
     const previousCreatorCode=localStorage.getItem('albertka_creator_access_code')||'';
-    const avatarPayload=await compressCreatorAvatar(newAvatarFile);\n    const registration=await db.functions.invoke('albertka-creator-space',{body:{action:'register_profile',mode,code:creatorCode,old_code:previousCreatorCode,nom_affiche:name,...avatarPayload}});
+    const avatarPayload=await compressCreatorAvatar(newAvatarFile);
+    const registration=await db.functions.invoke('albertka-creator-space',{body:{action:'register_profile',mode,code:creatorCode,old_code:previousCreatorCode,nom_affiche:name,...avatarPayload}});
     if(registration.error)throw new Error(registration.data?.error||registration.error.message||'Impossible d’enregistrer votre profil créateur.');
     if(!registration.data?.owner_id||!registration.data?.profile)throw new Error('Le profil créateur n’a pas pu être confirmé.');
     creatorProfile=registration.data.profile;targetCreatorId=registration.data.owner_id;
