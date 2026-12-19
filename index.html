@@ -732,7 +732,7 @@ function submitVideo(){
    $('submitMsg').classList.add('hidden');
    // Actualise le fil sans retarder le message de réussite.
    loadFeed().catch(error=>console.warn('Actualisation du fil après publication :',error));
-   showSubmitToast(profileAttachFailed?'Votre vidéo est publiée. Le rattachement à votre profil doit être vérifié.':'Votre vidéo a été envoyée avec succès !',profileAttachFailed);
+   showSubmitToast('Votre vidéo a été envoyée avec succès !');
   }catch(error){
    console.error('Soumission vidéo échouée :',error);
    document.body.classList.add('ak-submit-open');pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
