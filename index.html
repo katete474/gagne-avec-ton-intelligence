@@ -339,7 +339,7 @@ img,video,canvas,svg{max-width:100%}
 }
 </style>
 </head>
-<body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false;function hide(){if(done)return;done=true;if(splash.parentNode)splash.parentNode.removeChild(splash)}window.setTimeout(hide,10000);})();</script><main class="wrap reels-app">
+<body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false;window.hideAkSplash=function(){if(done)return;done=true;if(splash.parentNode)splash.parentNode.removeChild(splash)};window.setTimeout(window.hideAkSplash,4000)})();</script><main class="wrap reels-app">
 <header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary creator-space-dot" type="button" onclick="openCreatorSpace()" title="Mon espace" aria-label="Mon espace">●</button><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" type="button" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button></div></header>
 <div id="installNotice" class="install-notice hidden" role="status" aria-live="polite"><span class="install-notice-text">Installer ALBERT-KA sur ce téléphone</span><button type="button" class="install-notice-action" onclick="installApp()">Installer</button><button type="button" class="install-notice-close" aria-label="Fermer" onclick="dismissInstallNotice()">×</button></div>
 <section id="submitCard" class="card hidden submit-compact">
@@ -440,11 +440,15 @@ img,video,canvas,svg{max-width:100%}
 let createClient;
 try{
  const timeout=(ms)=>new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai dépassé')),ms));
- try{
-  ({createClient}=await Promise.race([import('https://esm.sh/@supabase/supabase-js@2'),timeout(12000)]));
- }catch(primaryError){
-  ({createClient}=await Promise.race([import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'),timeout(12000)]));
- }
+ // Les deux CDN sont essayés en parallèle : on utilise le premier disponible.
+ const loaded=await Promise.race([
+  Promise.any([
+   import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'),
+   import('https://esm.sh/@supabase/supabase-js@2')
+  ]),
+  timeout(8000)
+ ]);
+ ({createClient}=loaded);
 }catch(e){
  const feed=document.getElementById('feed');
  if(feed)feed.innerHTML='<div class="feed-status feed-error">Le module vidéo ne peut pas démarrer. Vérifiez Internet puis rechargez l’application.<button type="button" onclick="location.reload()">Recharger l’application</button></div>';
@@ -819,12 +823,14 @@ async function loadMoreFeed(first=false){
   }catch(sharedError){console.warn('Vidéo partagée momentanément introuvable',sharedError)}
  }
  if(error){
+  window.hideAkSplash?.();
   feedLoading=false;console.warn('Erreur de lecture des vidéos',error);
   if(feedOffset===0){showFeedStatus('Erreur de chargement : '+(error.message||'lecture impossible')+'. Réessayez.',true,true);scheduleFeedRetry()}
   else showFeedStatus('Impossible de charger les vidéos suivantes. Réessayez.',true,true);
   return;
  }
  if(!data||!data.length){
+  window.hideAkSplash?.();
   feedLoading=false;feedFinished=true;
   if(feedOffset===0)showFeedStatus('Aucune vidéo publiée ne peut être affichée pour le moment. Revenez dans quelques instants.',false,true);
   else{clearFeedStatus();const end=document.createElement('div');end.className='notice';end.textContent='Vous êtes à jour : toutes les vidéos disponibles ont été affichées.';feed.appendChild(end)}
@@ -847,7 +853,18 @@ async function loadMoreFeed(first=false){
   }
   data.splice(0,data.length,...freshnessGroups.flat());
   if(first&&sharedVideoId){const sharedIndex=data.findIndex(item=>String(item.id)===String(sharedVideoId));if(sharedIndex>0){const sharedItem=data.splice(sharedIndex,1)[0];data.unshift(sharedItem)}}
- for(let i=0;i<data.length;i++)feed.appendChild(createVideoCard(data[i],first&&i===0?'auto':'metadata'));
+ // Afficher et démarrer la première vidéo immédiatement, sans attendre les autres cartes.
+ const firstCard=createVideoCard(data[0],'auto');
+ const firstPlayer=firstCard.querySelector('video');
+ if(firstPlayer){firstPlayer.muted=true;firstPlayer.setAttribute('fetchpriority','high')}
+ feed.appendChild(firstCard);
+ window.hideAkSplash?.();
+ if(firstPlayer){const start=firstPlayer.play();if(start?.catch)start.catch(()=>{})}
+ // Les autres cartes arrivent juste après le premier affichage, sans retarder la lecture.
+ if(data.length>1){
+  const appendRemaining=()=>{for(let i=1;i<data.length;i++)feed.appendChild(createVideoCard(data[i],'metadata'))};
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(appendRemaining);else setTimeout(appendRemaining,0);
+ }
  // Charger les vraies photos de profil des auteurs sans retarder l’affichage des vidéos.
  const creatorIds=[...new Set(data.map(x=>x.createur_id).filter(Boolean))];
  Promise.all(creatorIds.map(async id=>{
