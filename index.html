@@ -389,14 +389,14 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
 #submitCard.submit-compact #newProfileNameBox p,#submitCard.submit-compact #submitCreatorCodeBox p{margin:5px 0 0;line-height:1.35}
 #submitCard.submit-compact .submit-fields{margin-top:5px}
 
-/* Nom du createur : texte simple, legerement agrandi, une couleur unie differente chaque seconde. */
+/* Nom du createur : une couleur unie nouvelle a chaque seconde, sans gras ni effet. */
 .video.is-playing .video-body .creator-name-link{
- background:none!important;background-image:none!important;
+ background:transparent!important;background-image:none!important;
  -webkit-background-clip:border-box!important;background-clip:border-box!important;
  font-size:16px!important;font-weight:400!important;letter-spacing:normal!important;
  color:#ff0000!important;-webkit-text-fill-color:#ff0000!important;
  -webkit-text-stroke:0!important;text-shadow:none!important;filter:none!important;
- animation:akNameColors 8s steps(1,end) infinite!important;
+ animation:akNameColors 8s steps(8,end) infinite!important;
 }
 .video.is-playing .video-body .caption{
  color:#fff!important;background:none!important;background-image:none!important;
