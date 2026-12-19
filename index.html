@@ -740,6 +740,8 @@ async function loadFeed(){
  feed.innerHTML='';
  showFeedStatus('Chargement des vidéos publiées…');
  await loadMoreFeed(true);
+ seedVideoSyncCursor();
+ scheduleSilentVideoSync();
 }
 async function loadMoreFeed(first=false){
  if(feedLoading||feedFinished)return;
@@ -807,10 +809,10 @@ async function loadMoreFeed(first=false){
   }
   data.splice(0,data.length,...freshnessGroups.flat());
   if(first&&sharedVideoId){const sharedIndex=data.findIndex(item=>String(item.id)===String(sharedVideoId));if(sharedIndex>0){const sharedItem=data.splice(sharedIndex,1)[0];data.unshift(sharedItem)}}
- for(let i=0;i<data.length;i++){
-  const v=data[i],url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
-  card.className='video';card.dataset.videoId=v.id;
-  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+(first&&i===0?'auto':'metadata')+'" src="'+esc(url)+'"></video><input class="video-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Avancer ou reculer dans cette vidéo" title="Avancer ou reculer dans cette vidéo"><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'">AK</div><div><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
+ function createVideoCard(v,preload='metadata'){
+  const url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
+  card.className='video';card.dataset.videoId=v.id;card.dataset.createdAt=v.created_at||'';
+  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+preload+'" src="'+esc(url)+'"></video><input class="video-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Avancer ou reculer dans cette vidéo" title="Avancer ou reculer dans cette vidéo"><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'">AK</div><div><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
   const reelVideo=card.querySelector('video'),progress=card.querySelector('.video-progress');
   const updateProgress=()=>{
    if(!reelVideo||!progress)return;
@@ -842,8 +844,9 @@ async function loadMoreFeed(first=false){
   const creatorNameButton=card.querySelector('.creator-name-link');if(creatorNameButton&&v.createur_id)creatorNameButton.addEventListener('click',()=>openCreatorProfile(v.createur_id));
   const reelVideo=card.querySelector('video');
   reelVideo.addEventListener('ended',()=>advanceReel(reelVideo));
-  feed.appendChild(card);
+  return card;
  }
+ for(let i=0;i<data.length;i++)feed.appendChild(createVideoCard(data[i],first&&i===0?'auto':'metadata'));
  // Charger les vraies photos de profil des auteurs sans retarder l’affichage des vidéos.
  const creatorIds=[...new Set(data.map(x=>x.createur_id).filter(Boolean))];
  Promise.all(creatorIds.map(async id=>{
@@ -953,6 +956,59 @@ async function advanceReel(endedVideo){
  finally{setTimeout(()=>{reelAdvanceLock=false},800)}
 }
 let reelsObserver=null,viewObserver=null,prefetchObserver=null,countedViews=new Set();
+/* Synchronisation silencieuse des nouvelles publications : ajout en bas du fil,
+   sans déplacer la vidéo actuellement regardée ni réinitialiser sa lecture. */
+let silentVideoSyncBusy=false;
+let silentVideoSyncTimer=null;
+let lastVideoSyncAt='';
+function seedVideoSyncCursor(){
+ const dates=[...$('feed').querySelectorAll('.video[data-created-at]')].map(card=>card.dataset.createdAt).filter(Boolean).sort();
+ if(dates.length)lastVideoSyncAt=dates[dates.length-1];
+}
+async function syncNewPublishedVideosSilently(){
+ if(silentVideoSyncBusy||document.visibilityState!=='visible'||!navigator.onLine)return;
+ const feed=$('feed');if(!feed)return;
+ if(!lastVideoSyncAt){seedVideoSyncCursor();if(!lastVideoSyncAt)return}
+ silentVideoSyncBusy=true;
+ try{
+  const {data,error}=await db.from('videos')
+   .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
+   .eq('statut','publiee').gt('created_at',lastVideoSyncAt)
+   .order('created_at',{ascending:true}).limit(100);
+  if(error)throw error;
+  if(!Array.isArray(data)||!data.length)return;
+  let added=0;
+  for(const item of data){
+   if(feed.querySelector('.video[data-video-id="'+CSS.escape(String(item.id))+'"]'))continue;
+   const card=createVideoCard(item,'metadata');
+   const sentinel=$('feedMore');
+   const endNotice=[...feed.children].find(el=>el.classList.contains('notice')&&!el.id);
+   if(sentinel)feed.insertBefore(card,sentinel);
+   else if(endNotice)feed.insertBefore(card,endNotice);
+   else feed.appendChild(card);
+   added++;
+   if(item.created_at>lastVideoSyncAt)lastVideoSyncAt=item.created_at;
+  }
+  if(added){
+   feedOffset+=added;
+   const count=$('feedCount');if(count)count.textContent=feedOffset+' vidéo(s) chargée(s)';
+   observeReelsVideos();
+  }
+ }catch(error){console.info('Synchronisation silencieuse différée',error)}
+ finally{silentVideoSyncBusy=false}
+}
+function scheduleSilentVideoSync(){
+ if(silentVideoSyncTimer)clearInterval(silentVideoSyncTimer);
+ silentVideoSyncTimer=setInterval(syncNewPublishedVideosSilently,60000);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'){
+  syncNewPublishedVideosSilently();
+  if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{});
+ }
+});
+window.addEventListener('online',()=>syncNewPublishedVideosSilently());
+
 function observeReelsVideos(){
  if(reelsObserver)reelsObserver.disconnect();if(viewObserver)viewObserver.disconnect();if(prefetchObserver)prefetchObserver.disconnect();
  const feed=$('feed'),videos=feed.querySelectorAll('video');
