@@ -724,12 +724,9 @@ function submitVideo(){
    const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await uploadVideoReliably(file,filePath);
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
-   const ins=await db.from('videos').insert({id:videoId,createur_id:creatorUser.id,nom_createur:creatorProfile.nom_affiche||name,titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,statut:'publiee'}).select('id,statut,created_at').single();
-   if(ins.error)throw new Error('Fichier transféré, mais publication non enregistrée : '+ins.error.message);
-   if(ins.data?.statut!=='publiee')throw new Error('La vidéo a été enregistrée mais son statut n’est pas publié.');
-   const attached=await db.functions.invoke('albertka-creator-space',{body:{action:'attach_video',code:creatorCode||window.selectedExistingCreatorCode,video_id:videoId,target_creator_id:targetCreatorId,lookup_method:window.selectedExistingCreatorMethod||'code'}});
-   const profileAttachFailed=!!attached.error||!!attached.data?.error;
-   if(profileAttachFailed)console.warn('Vidéo publiée, rattachement au profil à vérifier :',attached.data?.error||attached.error);
+   const publication=await db.functions.invoke('albertka-creator-space',{body:{action:'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration}});
+   if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
+   if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
    $('videoCaption').value='';$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';resetCreatorSubmitMode();
    selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
    $('submitMsg').classList.add('hidden');
