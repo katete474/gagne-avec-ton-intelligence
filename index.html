@@ -333,8 +333,7 @@ body.ak-interaction-open .reels-section .video .comments{pointer-events:auto!imp
     birthdayAudio.pause();
     try{birthdayAudio.currentTime=0;}catch(_){}
     birthdayMusicOn=false;
-    const control=document.getElementById('birthdayMusicToggle');
-    if(control)control.textContent='♫ Musique en pause';document.querySelectorAll('.comment-music-toggle,.private-music-toggle').forEach(b=>b.textContent='♫ Écouter la musique');
+    document.querySelectorAll('[data-music-toggle],.comment-music-toggle,.private-music-toggle').forEach(b=>b.textContent='♫ Écouter la musique');
   };
   window.toggleBirthdayMusic=function(){
     if(!birthdayAudio.paused)window.pauseBirthdayMusic();
