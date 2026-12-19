@@ -128,83 +128,96 @@ body.install-notice-visible .video{height:calc(100dvh - 96px)}
 .reels-section>#plusBtn:active{filter:brightness(.94)}
 #submitCard:not(.hidden) ~ .reels-section>#plusBtn{display:none!important}
 
-/* Identité visuelle ALBERT-KA : vidéo dégagée, commandes compactes et navigation basse */
-.video-body{
-  bottom:0!important;
-  padding:0 62px calc(14px + env(safe-area-inset-bottom)) 12px!important;
-  background:linear-gradient(transparent,rgba(3,8,18,.58))!important;
+/* Interface ALBERT-KA : identité propre, métadonnées discrètes et commandes nettes */
+.app-header{
+  position:sticky!important;top:0!important;left:0!important;right:0!important;
+  z-index:80!important;flex:0 0 58px!important;min-height:58px!important;
+  width:100%!important;background:rgba(8,13,27,.98)!important;
+  box-shadow:0 2px 12px #0008!important;overflow:hidden!important;
 }
-.video-body .creator,
-.video-body .caption{display:none!important}
+.reels-section{flex:1 1 auto!important;min-height:0!important}
+.video{height:calc(100dvh - 58px)!important;min-height:360px!important}
+.video-body{
+  bottom:0!important;left:0!important;right:0!important;
+  padding:58px 64px calc(12px + env(safe-area-inset-bottom)) 12px!important;
+  background:linear-gradient(transparent,rgba(3,8,18,.68))!important;
+  pointer-events:none!important;
+}
+.video-body .creator{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  margin:0 0 5px!important;min-width:0!important;
+}
+.video-body .avatar{
+  width:35px!important;height:35px!important;min-width:35px!important;
+  border:1.5px solid #ffd166!important;overflow:hidden!important;
+  background:#263754!important;box-shadow:0 2px 8px #0008!important;
+}
+.video-body .avatar img{
+  display:block!important;width:100%!important;height:100%!important;
+  object-fit:cover!important;border-radius:50%!important;
+}
+.video-body .creator-name-link{
+  display:block!important;max-width:190px!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;
+  color:#fff!important;font-size:12px!important;font-weight:850!important;
+  text-shadow:0 1px 4px #000!important;
+}
+.video-body .creator small{
+  display:block!important;color:#f0f3f9!important;font-size:10px!important;
+  line-height:1.25!important;text-shadow:0 1px 4px #000!important;
+}
+.video-body .caption{
+  display:-webkit-box!important;-webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;overflow:hidden!important;
+  max-width:calc(100% - 4px)!important;margin:2px 0 6px!important;
+  color:#fff!important;font-size:11px!important;line-height:1.3!important;
+  text-shadow:0 1px 5px #000,0 0 3px #000!important;
+  overflow-wrap:anywhere!important;
+}
 .video-body .actions{
-  display:flex!important;
-  width:100%!important;
-  max-width:none!important;
-  margin:0!important;
-  padding:5px 0 2px!important;
-  gap:5px!important;
-  overflow-x:auto!important;
-  overflow-y:hidden!important;
-  scrollbar-width:none!important;
+  display:flex!important;width:100%!important;max-width:none!important;
+  margin:0!important;padding:4px 0 1px!important;gap:5px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  scrollbar-width:none!important;pointer-events:auto!important;
 }
 .video-body .actions::-webkit-scrollbar{display:none!important}
 .video-body .actions button{
-  min-height:31px!important;
-  padding:6px 9px!important;
-  border-radius:10px!important;
-  background:rgba(17,29,49,.88)!important;
-  border:1px solid rgba(255,209,102,.42)!important;
-  color:#f7f3e8!important;
-  font-size:10px!important;
-  font-weight:750!important;
-  backdrop-filter:blur(5px)!important;
+  min-height:30px!important;padding:6px 8px!important;
+  border-radius:10px!important;background:rgba(17,29,49,.9)!important;
+  border:1px solid rgba(255,209,102,.45)!important;color:#f7f3e8!important;
+  font-size:9px!important;font-weight:750!important;backdrop-filter:blur(5px)!important;
 }
-.video-body .actions button.liked{
-  color:#ffd166!important;
-  border-color:#ffd166!important;
-}
+.video-body .actions button.liked{color:#ffd166!important;border-color:#ffd166!important}
 .sound-hint,.feed-count{display:none!important}
 .reel-nav-controls{
-  top:auto!important;
-  right:16px!important;
-  bottom:calc(62px + env(safe-area-inset-bottom))!important;
-  gap:8px!important;
+  top:auto!important;right:15px!important;
+  bottom:calc(62px + env(safe-area-inset-bottom))!important;gap:8px!important;
 }
 .reel-nav-controls button{
-  width:34px!important;
-  height:34px!important;
-  min-width:34px!important;
-  border-radius:10px!important;
-  padding:0!important;
-  background:rgba(11,23,41,.9)!important;
-  border:1px solid rgba(255,209,102,.62)!important;
-  color:#ffd166!important;
-  font-size:19px!important;
-  box-shadow:0 2px 8px #0008!important;
-  backdrop-filter:blur(5px)!important;
+  width:33px!important;height:33px!important;min-width:33px!important;
+  border-radius:10px!important;padding:0!important;
+  background:rgba(11,23,41,.92)!important;border:1px solid rgba(255,209,102,.62)!important;
+  color:#ffd166!important;font-size:18px!important;box-shadow:0 2px 8px #0008!important;
 }
 .reels-section>#plusBtn{
-  right:14px!important;
-  bottom:calc(14px + env(safe-area-inset-bottom))!important;
-  min-width:112px!important;
-  width:112px!important;
-  height:38px!important;
-  padding:0 10px!important;
-  gap:5px!important;
-  border:1px solid #ffe08a!important;
-  border-radius:13px!important;
+  right:14px!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;
+  min-width:108px!important;width:108px!important;height:36px!important;
+  padding:0 9px!important;border:1px solid #ffe08a!important;border-radius:12px!important;
   background:linear-gradient(135deg,#ffe18c,#f4b83f)!important;
-  color:#172238!important;
-  font-size:12px!important;
-  box-shadow:0 3px 12px #0009!important;
+  color:#172238!important;font-size:11px!important;box-shadow:0 3px 12px #0009!important;
 }
-.reels-section>#plusBtn span[aria-hidden="true"]{font-size:16px!important}
 @media(max-width:380px){
-  .video-body{padding-left:9px!important;padding-right:56px!important}
+  .app-header{padding-left:7px!important;padding-right:7px!important}
+  .app-header .brand strong{font-size:13px!important}
+  .app-header .brand small{font-size:9px!important}
+  .app-header .logo{width:98px!important;height:39px!important}
+  .head-actions{gap:4px!important}
+  .head-actions button{padding:6px 7px!important;font-size:10px!important}
+  .video-body{padding-left:9px!important;padding-right:55px!important}
   .video-body .actions{gap:4px!important}
   .video-body .actions button{padding:6px 7px!important;font-size:9px!important}
-  .reel-nav-controls{right:12px!important}
-  .reels-section>#plusBtn{right:10px!important;min-width:104px!important;width:104px!important}
+  .reel-nav-controls{right:11px!important}
+  .reels-section>#plusBtn{right:9px!important;min-width:100px!important;width:100px!important}
 }
 
 </style>
@@ -675,7 +688,7 @@ async function loadMoreFeed(first=false){
  for(let i=0;i<data.length;i++){
   const v=data[i],url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   card.className='video';card.dataset.videoId=v.id;
-  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+(first&&i===0?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="reel-nav-controls" aria-label="Navigation entre les vidéos"><button type="button" class="reel-nav-up" aria-label="Vidéo précédente" title="Vidéo précédente">↑</button><button type="button" class="reel-nav-down" aria-label="Vidéo suivante" title="Vidéo suivante">↓</button></div><div class="video-body"><div class="creator"><div class="avatar">AK</div><div><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><input class="field" id="comment-name-'+v.id+'" placeholder="Votre nom" maxlength="80"><input class="field" id="comment-'+v.id+'" placeholder="Votre commentaire…" maxlength="1000"><button data-action="send-comment">Envoyer</button></div></div></div>';
+  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+(first&&i===0?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="reel-nav-controls" aria-label="Navigation entre les vidéos"><button type="button" class="reel-nav-up" aria-label="Vidéo précédente" title="Vidéo précédente">↑</button><button type="button" class="reel-nav-down" aria-label="Vidéo suivante" title="Vidéo suivante">↓</button></div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'">AK</div><div><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><input class="field" id="comment-name-'+v.id+'" placeholder="Votre nom" maxlength="80"><input class="field" id="comment-'+v.id+'" placeholder="Votre commentaire…" maxlength="1000"><button data-action="send-comment">Envoyer</button></div></div></div>';
   const likeButton=card.querySelector('[data-action="like"]'),commentsButton=card.querySelector('[data-action="comments"]'),sendButton=card.querySelector('[data-action="send-comment"]');
   likeButton.addEventListener('click',()=>reactVideo(v.id,likeButton));
   commentsButton.addEventListener('click',()=>toggleComments(v.id));
@@ -690,6 +703,24 @@ async function loadMoreFeed(first=false){
   card.querySelector('.reel-nav-down').addEventListener('click',e=>{e.stopPropagation();navigateReel(1,card)});
   feed.appendChild(card);
  }
+ // Charger les vraies photos de profil des auteurs sans retarder l’affichage des vidéos.
+ const creatorIds=[...new Set(data.map(x=>x.createur_id).filter(Boolean))];
+ Promise.all(creatorIds.map(async id=>{
+  try{
+   const profile=await creatorSpaceApi("public_profile",{creator_id:id});
+   const p=profile?.profile;
+   if(!p)return;
+   document.querySelectorAll('.video .avatar[data-avatar-for="'+CSS.escape(id)+'"]').forEach(el=>{
+    if(p.avatar_url){
+     const img=document.createElement('img');img.src=p.avatar_url;img.alt="Photo de profil";
+     img.loading="lazy";img.onerror=()=>{img.remove();el.textContent="AK"};el.textContent="";el.appendChild(img);
+    }
+   });
+   document.querySelectorAll('.video .creator-name-link[data-creator-id="'+CSS.escape(id)+'"]').forEach(el=>{
+    if(p.nom_affiche)el.textContent=p.nom_affiche;
+   });
+  }catch(error){console.info("Photo de profil temporairement indisponible",error)}
+ }));
  feedOffset+=data.length;
  const count=$('feedCount');if(count)count.textContent=feedOffset+' vidéo(s) chargée(s)';
  feedLoading=false;feedRetryDelay=5000;
@@ -952,26 +983,3 @@ loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
 window.addEventListener('online',()=>{if(!feedLoading&&!feedFinished&&feedOffset===0)scheduleFeedRetry()});
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
 </script></body></html>
-/* Formulaire de soumission : disposition verticale sans chevauchement sur mobile */
-#submitCard.submit-compact>*{flex-shrink:0;min-width:0}
-#submitCard.submit-compact .submit-heading{flex-shrink:0}
-#submitCard.submit-compact .notice,#submitCard.submit-compact .creator-search-panel{width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere}
-#submitCard.submit-compact .creator-search-panel{max-height:42vh!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#submitCard.submit-compact #existingProfileResults{max-height:180px!important;overflow-y:auto!important;display:flex!important;flex-direction:column!important;gap:8px!important}
-#submitCard.submit-compact .submit-pick{width:100%;min-width:0;flex-wrap:wrap;align-items:stretch}
-#submitCard.submit-compact .submit-pick>.row{width:100%;flex-wrap:wrap!important}
-#submitCard.submit-compact .submit-pick button{min-width:0;min-height:42px}
-#submitCard.submit-compact #videoCategory,#submitCard.submit-compact #videoCaption{width:100%;max-width:100%}
-#creatorResultsModal:not(.hidden){display:flex!important}
-#creatorResultsModal .modal-card{width:min(100%,420px);max-height:78dvh;min-height:0}
-#creatorResultsModal #creatorResultsList{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-@media(max-height:700px){#submitCard.submit-compact{gap:7px}#submitCard.submit-compact .submit-brand{display:none}#submitCard.submit-compact .submit-brief{font-size:10px}#submitCard.submit-compact .field{padding:8px;min-height:36px}#submitCard.submit-compact textarea.field{min-height:76px;height:76px}}
-
-/* Résultats de recherche de profil : ouverture immédiate, cartes visibles et faciles à choisir */
-#creatorResultsModal .modal-card{max-height:76dvh!important;width:min(100%,440px)!important;padding:12px!important}
-#creatorResultsModal #creatorResultsList{max-height:58dvh!important;gap:8px!important;padding:2px}
-#creatorResultsModal .creator-search-result{min-height:64px!important;padding:10px 12px!important;justify-content:flex-start!important}
-#creatorResultsModal .creator-search-result img,#creatorResultsModal .creator-search-result>span:first-child{width:52px!important;height:52px!important;flex-basis:52px!important}
-#creatorResultsModal .creator-search-result b{font-size:15px!important}
-#creatorResultsModal .creator-search-result small{font-size:12px!important}
-#submitCard #newCreatorAvatarFile{min-height:44px}
