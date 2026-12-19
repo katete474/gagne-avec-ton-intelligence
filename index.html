@@ -127,6 +127,86 @@ body.install-notice-visible .video{height:calc(100dvh - 96px)}
 .reels-section>#plusBtn{position:absolute!important;right:14px!important;bottom:calc(18px + env(safe-area-inset-bottom))!important;z-index:30!important;display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-width:132px!important;height:48px!important;padding:0 15px!important;border:2px solid #ffe08a!important;border-radius:28px!important;background:#ffd166!important;color:#101a2d!important;font-size:14px!important;font-weight:950!important;box-shadow:0 6px 22px #000c!important;white-space:nowrap!important;touch-action:manipulation!important}
 .reels-section>#plusBtn:active{filter:brightness(.94)}
 #submitCard:not(.hidden) ~ .reels-section>#plusBtn{display:none!important}
+
+/* Identité visuelle ALBERT-KA : vidéo dégagée, commandes compactes et navigation basse */
+.video-body{
+  bottom:0!important;
+  padding:0 62px calc(14px + env(safe-area-inset-bottom)) 12px!important;
+  background:linear-gradient(transparent,rgba(3,8,18,.58))!important;
+}
+.video-body .creator,
+.video-body .caption{display:none!important}
+.video-body .actions{
+  display:flex!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:5px 0 2px!important;
+  gap:5px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  scrollbar-width:none!important;
+}
+.video-body .actions::-webkit-scrollbar{display:none!important}
+.video-body .actions button{
+  min-height:31px!important;
+  padding:6px 9px!important;
+  border-radius:10px!important;
+  background:rgba(17,29,49,.88)!important;
+  border:1px solid rgba(255,209,102,.42)!important;
+  color:#f7f3e8!important;
+  font-size:10px!important;
+  font-weight:750!important;
+  backdrop-filter:blur(5px)!important;
+}
+.video-body .actions button.liked{
+  color:#ffd166!important;
+  border-color:#ffd166!important;
+}
+.sound-hint,.feed-count{display:none!important}
+.reel-nav-controls{
+  top:auto!important;
+  right:16px!important;
+  bottom:calc(62px + env(safe-area-inset-bottom))!important;
+  gap:8px!important;
+}
+.reel-nav-controls button{
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+  border-radius:10px!important;
+  padding:0!important;
+  background:rgba(11,23,41,.9)!important;
+  border:1px solid rgba(255,209,102,.62)!important;
+  color:#ffd166!important;
+  font-size:19px!important;
+  box-shadow:0 2px 8px #0008!important;
+  backdrop-filter:blur(5px)!important;
+}
+.reels-section>#plusBtn{
+  right:14px!important;
+  bottom:calc(14px + env(safe-area-inset-bottom))!important;
+  min-width:112px!important;
+  width:112px!important;
+  height:38px!important;
+  padding:0 10px!important;
+  gap:5px!important;
+  border:1px solid #ffe08a!important;
+  border-radius:13px!important;
+  background:linear-gradient(135deg,#ffe18c,#f4b83f)!important;
+  color:#172238!important;
+  font-size:12px!important;
+  box-shadow:0 3px 12px #0009!important;
+}
+.reels-section>#plusBtn span[aria-hidden="true"]{font-size:16px!important}
+@media(max-width:380px){
+  .video-body{padding-left:9px!important;padding-right:56px!important}
+  .video-body .actions{gap:4px!important}
+  .video-body .actions button{padding:6px 7px!important;font-size:9px!important}
+  .reel-nav-controls{right:12px!important}
+  .reels-section>#plusBtn{right:10px!important;min-width:104px!important;width:104px!important}
+}
+
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Le plaisir de partager vos moments heureux !</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);},1800);})();</script><main class="wrap reels-app">
