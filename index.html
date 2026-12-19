@@ -1098,7 +1098,7 @@ loadFeed().catch(e=>{console.warn('Démarrage du fil ALBERT-KA',e);scheduleFeedR
 
 async function recordDailyAppOpen(){try{const {data:{session}}=await db.auth.getSession();const user=session?.user;if(!user?.is_anonymous)return;const {error}=await db.from('ouvertures_quotidiennes').insert({visitor_id:user.id,jour:localDayKey()});if(error&&error.code!=='23505')console.warn('Ouverture quotidienne non enregistrée',error.message)}catch(e){console.warn('Comptage quotidien indisponible',e)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)recordDailyAppOpen()});
-ensureVisitorSession().then(()=>recordDailyAppOpen()).catch(e=>console.warn('Session visiteur indisponible',e));
+ensureVisitorSession().then(async()=>{await recordDailyAppOpen();if(!getActiveCreatorProfile()){const savedCode=localStorage.getItem('albertka_creator_access_code')||'';if(/^[A-Z0-9]{4}$/i.test(savedCode)){try{const {data,error}=await db.functions.invoke('albertka-creator-space',{body:{action:'lookup_profiles',method:'code',code:savedCode.toUpperCase()}});const profile=data?.profiles?.[0];if(!error&&profile?.id)setActiveCreatorProfile(profile,savedCode.toUpperCase(),'code')}catch(e){console.info('Restauration du profil actif différée',e)}}}}).catch(e=>console.warn('Session visiteur indisponible',e));
 loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
 window.addEventListener('online',()=>{if(!feedLoading&&!feedFinished&&feedOffset===0)scheduleFeedRetry()});
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
