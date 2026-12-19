@@ -874,6 +874,41 @@ window.shareApp=async function(){const shareData={title:'ALBERT-KA',text:'Décou
 window.downloadVideo=(btn)=>{try{const raw=btn.dataset.videoUrl;if(!raw)throw new Error('Adresse de la vidéo introuvable.');const u=new URL(raw);let name=(btn.dataset.videoName||'video.mp4').replace(/[^a-zA-Z0-9._-]/g,'_');const dot=name.lastIndexOf('.');const base=dot>0?name.slice(0,dot):name;const ext=dot>0?name.slice(dot):'.mp4';name=(base.replace(/_ALBERT-KA$/i,'')+'_ALBERT-KA'+ext);u.searchParams.set('download',name);const a=document.createElement('a');a.href=u.toString();a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();}catch(e){alert('Téléchargement impossible : '+e.message)}};
 window.loadFeed=loadFeed;
 const pendingLikeSync=new Map();
+async function syncPendingLike(id,btn,state){
+ if(state.running)return;
+ state.running=true;
+ try{
+  const {data:{user},error:userError}=await db.auth.getUser();
+  if(userError||!user)throw userError||new Error('Session utilisateur introuvable.');
+  const {data:existing,error:readError}=await db.from('reactions').select('id').eq('video_id',id).eq('utilisateur_id',user.id).eq('type','jaime').limit(1).maybeSingle();
+  if(readError)throw readError;
+  let row=existing||null,serverLiked=!!row;
+  state.serverLiked=serverLiked;
+  while(state.liked!==serverLiked){
+   const target=state.liked;
+   if(target){
+    if(!row){const {data,error}=await db.from('reactions').insert({video_id:id,utilisateur_id:user.id,type:'jaime'}).select('id').single();if(error)throw error;row=data}
+   }else if(row){
+    const {error}=await db.from('reactions').delete().eq('id',row.id);if(error)throw error;row=null;
+   }
+   serverLiked=target;state.serverLiked=serverLiked;
+  }
+  await refreshVideoCounters(id);
+ }catch(e){
+  const count=$('likes-'+id),displayed=Math.max(0,Number(count?.textContent)||0);
+  if(state.liked!==state.serverLiked&&count)count.textContent=Math.max(0,displayed+(state.serverLiked?1:-1));
+  state.liked=state.serverLiked;
+  console.warn('Synchronisation du J’aime impossible :',e.message||e);
+ }finally{
+  state.running=false;
+  const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');
+  const like=card?.querySelector('[data-action="like"]');
+  if(like){like.classList.toggle('liked',state.liked);like.setAttribute('aria-pressed',String(state.liked));like.firstChild.textContent=state.liked?'♥ ':'♡ '}
+  syncReelActionDock(getVisibleReelCard());
+  if(state.liked!==state.serverLiked)syncPendingLike(id,btn,state);
+  else pendingLikeSync.delete(id);
+ }
+}
 window.reactVideo=(id,btn)=>{
  const count=$('likes-'+id),card=btn.closest('.video[data-video-id]');
  let state=pendingLikeSync.get(id);
@@ -883,42 +918,7 @@ window.reactVideo=(id,btn)=>{
  btn.classList.toggle('liked',next);btn.setAttribute('aria-pressed',String(next));btn.firstChild.textContent=next?'♥ ':'♡ ';
  if(count)count.textContent=Math.max(0,shown+(next?1:-1));
  syncReelActionDock(card);
- if(state.running)return;
- state.running=true;
- (async()=>{
-  try{
-   const {data:{user},error:userError}=await db.auth.getUser();
-   if(userError||!user)throw userError||new Error('Session utilisateur introuvable.');
-   const {data:existing,error:readError}=await db.from('reactions').select('id').eq('video_id',id).eq('utilisateur_id',user.id).eq('type','jaime').limit(1).maybeSingle();
-   if(readError)throw readError;
-   let row=existing||null,serverLiked=!!row;
-   state.serverLiked=serverLiked;
-   while(state.liked!==serverLiked){
-    const target=state.liked;
-    if(target){
-     if(!row){const {data,error}=await db.from('reactions').insert({video_id:id,utilisateur_id:user.id,type:'jaime'}).select('id').single();if(error)throw error;row=data}
-    }else if(row){
-     const {error}=await db.from('reactions').delete().eq('id',row.id);if(error)throw error;row=null;
-    }
-    serverLiked=target;state.serverLiked=serverLiked;
-   }
-   await refreshVideoCounters(id);
-   const current=btn.classList.contains('liked');
-   if(current!==state.liked){btn.classList.toggle('liked',state.liked);btn.setAttribute('aria-pressed',String(state.liked));btn.firstChild.textContent=state.liked?'♥ ':'♡ '}
-   syncReelActionDock(getVisibleReelCard());
-  }catch(e){
-   const displayed=Math.max(0,Number(count?.textContent)||0);
-   if(state.liked!==state.serverLiked&&count)count.textContent=Math.max(0,displayed+(state.serverLiked?1:-1));
-   state.liked=state.serverLiked;
-   btn.classList.toggle('liked',state.liked);btn.setAttribute('aria-pressed',String(state.liked));btn.firstChild.textContent=state.liked?'♥ ':'♡ ';
-   syncReelActionDock(getVisibleReelCard());
-   console.warn('Synchronisation du J’aime impossible :',e.message||e);
-  }finally{
-   state.running=false;
-   if(state.liked!==state.serverLiked)window.reactVideo(id,btn);
-   else if(!state.running)pendingLikeSync.delete(id);
-  }
- })();
+ if(!state.running)syncPendingLike(id,btn,state);
 };
 let reelInteractionVideo=null,reelInteractionWasPlaying=false,reelInteractionMode='';
 function beginReelInteraction(mode,id){
