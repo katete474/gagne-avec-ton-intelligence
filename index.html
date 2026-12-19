@@ -264,7 +264,70 @@ body.ak-interaction-open #privateMessageCard{display:block!important}
 body.ak-interaction-open .reels-section .video .video-body{pointer-events:none!important}
 body.ak-interaction-open .reels-section .video .comments{pointer-events:auto!important}
 
-.panel-backbar{position:sticky;top:-14px;z-index:8;background:#080d1b;padding:8px 0}.comment-panel-close{position:sticky;top:0;z-index:3;width:100%;margin:4px 0 10px;padding:10px;background:#354b6b;color:#fff;border:1px solid #60718d}\n</style>
+.panel-backbar{position:sticky;top:-14px;z-index:8;background:#080d1b;padding:8px 0}.comment-panel-close{position:sticky;top:0;z-index:3;width:100%;margin:4px 0 10px;padding:10px;background:#354b6b;color:#fff;border:1px solid #60718d}\n
+/* Compatibilité multi-écrans : téléphones, tablettes, ordinateurs et anciens navigateurs */
+html{min-height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh}
+button,a,input,textarea,select{touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #63d8df;outline-offset:3px}
+img,video,canvas,svg{max-width:100%}
+.video video{object-fit:contain;object-position:center}
+@supports not (height:100dvh){
+ .reels-app{height:100vh}
+ .video{height:calc(100vh - 58px)}
+ body.install-notice-visible .video{height:calc(100vh - 96px)}
+}
+@media (min-width:761px){
+ .reels-app{width:100%;max-width:1180px;height:100vh;height:100dvh;margin:0 auto}
+ .app-header{height:auto;min-height:68px;padding:10px 22px;gap:20px;overflow:visible}
+ .app-header .brand{gap:14px}
+ .app-header .brand strong{font-size:18px}
+ .app-header .brand small{font-size:12px}
+ .app-header .logo{width:140px;height:48px}
+ .head-actions{justify-content:flex-end;overflow-x:auto;flex-wrap:nowrap;gap:9px}
+ .head-actions button{font-size:12px;padding:9px 12px}
+ .reels-section{width:100%;min-width:0}
+ .reels-feed{scroll-snap-type:y mandatory}
+ .video{height:calc(100dvh - 68px);min-height:480px}
+ .video video{width:min(100%,760px);margin:0 auto}
+ .video-body{left:50%;right:auto;width:min(100%,760px);transform:translateX(-50%);padding-left:24px;padding-right:24px}
+ .reel-action-dock{left:50%!important;right:auto!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;transform:translateX(-50%);width:min(94%,740px);max-width:740px!important;justify-content:center;flex-wrap:wrap;overflow-x:auto!important}
+ .reel-nav-controls{right:max(18px,calc((100% - 760px)/2 - 46px))!important}
+ #plusBtn{right:max(18px,calc((100vw - 1180px)/2 + 18px))!important}
+ #submitCard{max-width:760px}
+}
+@media (min-width:761px) and (orientation:landscape){
+ .video{height:calc(100dvh - 68px)}
+ .video video{max-height:calc(100dvh - 76px)}
+ .video-body{padding-bottom:105px}
+ .reel-action-dock{max-width:min(94%,740px)!important}
+}
+@media (max-width:760px){
+ .reels-app{width:100%;max-width:100%;height:100vh;height:100dvh}
+ .app-header{max-width:100%;min-width:0}
+ .head-actions{min-width:0}
+ .video{width:100%;height:calc(100vh - 58px);height:calc(100dvh - 58px)}
+ body.install-notice-visible .video{height:calc(100vh - 96px);height:calc(100dvh - 96px)}
+ #submitCard{max-width:calc(100vw - 16px)}
+}
+@media (max-width:420px){
+ .app-header .brand{gap:6px}
+ .app-header .brand strong{font-size:12px}
+ .app-header .brand small{font-size:8px}
+ .head-actions button{font-size:10px;padding:6px 7px}
+ .video-body{padding-left:10px;padding-right:48px}
+}
+@media (max-height:430px) and (orientation:landscape){
+ .app-header{height:48px;min-height:48px;padding-top:4px;padding-bottom:4px}
+ .video{height:calc(100vh - 48px);height:calc(100dvh - 48px);min-height:0}
+ .video-body{padding-top:24px;padding-bottom:86px}
+ .reel-action-dock{bottom:4px!important}
+ #submitCard{top:52px;bottom:4px}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false;function hide(){if(done)return;done=true;if(splash.parentNode)splash.parentNode.removeChild(splash)}window.setTimeout(hide,10000);})();</script><main class="wrap reels-app">
 <header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary creator-space-dot" type="button" onclick="openCreatorSpace()" title="Mon espace" aria-label="Mon espace">●</button><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" type="button" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button></div></header>
