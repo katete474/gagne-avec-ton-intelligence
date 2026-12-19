@@ -443,15 +443,18 @@ function submitVideo(){
    const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await uploadVideoReliably(file,filePath);
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
-   const ins=await db.from('videos').insert({id:videoId,createur_id:registration.data.owner_id,nom_createur:creatorProfile.nom_affiche||name,titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,statut:'publiee'}).select('id,statut,created_at').single();
+   const ins=await db.from('videos').insert({id:videoId,createur_id:creatorUser.id,nom_createur:creatorProfile.nom_affiche||name,titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,statut:'publiee'}).select('id,statut,created_at').single();
    if(ins.error)throw new Error('Fichier transféré, mais publication non enregistrée : '+ins.error.message);
    if(ins.data?.statut!=='publiee')throw new Error('La vidéo a été enregistrée mais son statut n’est pas publié.');
+   const attached=await db.functions.invoke('albertka-creator-space',{body:{action:'attach_video',code:creatorCode,video_id:videoId}});
+   const profileAttachFailed=!!attached.error||!!attached.data?.error;
+   if(profileAttachFailed)console.warn('Vidéo publiée, rattachement au profil à vérifier :',attached.data?.error||attached.error);
    $('videoCaption').value='';$('videoFile').value='';$('cameraCaptureFile').value='';
    selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
    $('submitMsg').classList.add('hidden');
    // Actualise le fil sans retarder le message de réussite.
    loadFeed().catch(error=>console.warn('Actualisation du fil après publication :',error));
-   showSubmitToast('Votre vidéo a été envoyée avec succès !');
+   showSubmitToast(profileAttachFailed?'Votre vidéo est publiée. Le rattachement à votre profil doit être vérifié.':'Votre vidéo a été envoyée avec succès !',profileAttachFailed);
   }catch(error){
    console.error('Soumission vidéo échouée :',error);
    pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
