@@ -348,6 +348,28 @@ img,video,canvas,svg{max-width:100%}
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Correctif interactions : panneaux compacts, vidéo réellement immobilisée et fermeture propre. */
+body.ak-interaction-open .reels-section .video .comments:not(.hidden){
+ position:fixed!important;inset:5dvh 12px auto!important;bottom:5dvh!important;
+ width:calc(100% - 24px)!important;max-width:560px!important;max-height:90dvh!important;
+ height:auto!important;margin:auto!important;z-index:70!important;overflow-y:auto!important;
+ border:1px solid #7890b3!important;border-radius:18px!important;
+ background:#08111ff7!important;box-shadow:0 0 0 100vmax #000c!important;
+ padding:16px!important;pointer-events:auto!important;
+}
+body.ak-interaction-open #privateMessageCard{
+ position:fixed!important;inset:5dvh 12px!important;bottom:5dvh!important;
+ width:calc(100% - 24px)!important;max-width:560px!important;height:auto!important;
+ max-height:90dvh!important;margin:auto!important;z-index:75!important;
+ overflow-y:auto!important;border:1px solid #7890b3!important;
+ border-radius:18px!important;background:#08111ff7!important;
+ box-shadow:0 0 0 100vmax #000c!important;padding:16px!important;
+}
+body.ak-interaction-open #privateMessageCard.hidden{display:none!important}
+body.ak-interaction-open .reels-section .video video{pointer-events:none!important}
+.comment-send-status{display:block;margin:8px 0;padding:9px;border-radius:9px;background:#172943;color:#fff}
+
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false;window.hideAkSplash=function(){if(done)return;done=true;if(splash.parentNode)splash.parentNode.removeChild(splash)};window.setTimeout(window.hideAkSplash,4000)})();</script><main class="wrap reels-app">
@@ -830,7 +852,7 @@ function createVideoCard(v,preload='metadata'){
   const privateButton=document.createElement('button');privateButton.type='button';privateButton.textContent='✉ Message privé';privateButton.addEventListener('click',()=>openPrivateMessage(v.id));actionsBar.insertBefore(privateButton,card.querySelector('.download-video'));
   const addVideoButton=document.createElement('button');addVideoButton.type='button';addVideoButton.dataset.openSubmit='1';addVideoButton.textContent='＋ Ajouter une vidéo';actionsBar.appendChild(addVideoButton);
   const creatorNameButton=card.querySelector('.creator-name-link');if(creatorNameButton&&v.createur_id)creatorNameButton.addEventListener('click',()=>openCreatorProfile(v.createur_id));
-  reelVideo.addEventListener('ended',()=>advanceReel(reelVideo));
+  reelVideo.addEventListener('ended',()=>{if(document.body.classList.contains('ak-interaction-open')){reelVideo.pause();return}advanceReel(reelVideo)});
   return card;
  }
 
@@ -1148,12 +1170,13 @@ window.reactVideo=(id,btn)=>{
 let reelInteractionVideo=null,reelInteractionWasPlaying=false,reelInteractionMode='';
 function beginReelInteraction(mode,id){
  const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');
- const video=card?.querySelector('video');
+ if(!card)return null;
+ const video=card.querySelector('video');
  if(!document.body.classList.contains('ak-interaction-open')){
   reelInteractionVideo=video||null;reelInteractionWasPlaying=!!video&&!video.paused&&!video.ended;
  }
- document.querySelectorAll('#feed video').forEach(v=>v.pause());
  reelInteractionMode=mode;document.body.classList.add('ak-interaction-open');
+ document.querySelectorAll('#feed video').forEach(v=>{v.pause();});
  return card;
 }
 function endReelInteraction(){
@@ -1166,6 +1189,8 @@ function endReelInteraction(){
 window.toggleComments=async id=>{
  const box=$('comments-'+id);if(!box)return;
  if(!box.classList.contains('hidden')){box.classList.add('hidden');window.stopBirthdayMusic?.();endReelInteraction();return}
+ $('privateMessageCard')?.classList.add('hidden');if($('privateMessageCard'))$('privateMessageCard').dataset.videoId='';activePrivateVideoId=null;
+ document.querySelectorAll('.reels-section .video .comments').forEach(other=>{if(other!==box)other.classList.add('hidden')});
  const card=beginReelInteraction('comments',id);if(!card)return;
  box.classList.remove('hidden');window.startBirthdayMusic?.();
  let identity=box.querySelector('.comment-identity');if(!identity){identity=document.createElement('div');identity.className='comment-identity small muted';identity.style.cssText='margin:4px 0 10px;color:#ffd166;font-weight:800';box.insertBefore(identity,box.firstChild)}identity.textContent='Commentaire envoyé en tant que : '+(getActiveCreatorProfile()?.nom_affiche||'Visiteur ALBERT-KA');
@@ -1180,15 +1205,16 @@ window.sendComment=async id=>{
  const send=$('comments-'+id)?.querySelector('[data-action="send-comment"]');if(send){if(send.dataset.busy==='1')return;send.dataset.busy='1';send.disabled=true}
  try{
   const {error}=await db.from('commentaires').insert({video_id:id,auteur_id:null,nom_auteur:name,contenu:body,statut:'publie'});if(error)throw error;
-  $('comment-'+id).value='';await refreshComments(id);$('comments-'+id)?.classList.add('hidden');window.stopBirthdayMusic?.();endReelInteraction();
- }catch(error){alert('Commentaire non envoyé : '+error.message)}
+  $('comment-'+id).value='';await refreshComments(id);showMsg('submitMsg','Commentaire publié avec succès.');
+  const notice=$('comments-'+id)?.querySelector('.comment-send-status');if(notice){notice.textContent='Votre commentaire a bien été publié.';notice.classList.remove('hidden')}
+ }catch(error){const notice=$('comments-'+id)?.querySelector('.comment-send-status');if(notice){notice.textContent='Envoi impossible : '+error.message;notice.classList.remove('hidden')}else showMsg('submitMsg','Commentaire non envoyé : '+error.message,true)}
  finally{if(send){send.dataset.busy='0';send.disabled=false}}
 };
 
 let activePrivateVideoId=null,activeInboxCode='';
 function makeCreatorCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const bytes=new Uint8Array(4);crypto.getRandomValues(bytes);return Array.from(bytes,b=>chars[b%chars.length]).join('')}
 const creatorCodeField=$('creatorAccessCode');if(creatorCodeField)creatorCodeField.value='';
-window.openPrivateMessage=id=>{const videoId=String(id||'').trim();if(!videoId)return;const panel=$('privateMessageCard');activePrivateVideoId=videoId;panel.dataset.videoId=videoId;beginReelInteraction('private',videoId);window.startBirthdayMusic?.();const activeProfile=getActiveCreatorProfile();const senderName=activeProfile?.nom_affiche||'Visiteur ALBERT-KA';$('privateSenderName').value=senderName;$('privateSenderIdentity').textContent='Message envoyé en tant que : '+senderName;$('privateMessageText').value='';$('privateMessageNotice').classList.add('hidden');$('privateVisitorThread').textContent='Chargement de votre conversation privée…';panel.classList.remove('hidden');loadVisitorPrivateThread()};
+window.openPrivateMessage=id=>{const videoId=String(id||'').trim();if(!videoId)return;const panel=$('privateMessageCard');document.querySelectorAll('.reels-section .video .comments').forEach(box=>box.classList.add('hidden'));activePrivateVideoId=videoId;panel.dataset.videoId=videoId;beginReelInteraction('private',videoId);window.startBirthdayMusic?.();const activeProfile=getActiveCreatorProfile();const senderName=activeProfile?.nom_affiche||'Visiteur ALBERT-KA';$('privateSenderName').value=senderName;$('privateSenderIdentity').textContent='Message envoyé en tant que : '+senderName;$('privateMessageText').value='';$('privateMessageNotice').classList.add('hidden');$('privateVisitorThread').textContent='Chargement de votre conversation privée…';panel.classList.remove('hidden');loadVisitorPrivateThread()};
 window.closePrivateMessage=()=>{$('privateMessageCard').classList.add('hidden');$('privateMessageCard').dataset.videoId='';activePrivateVideoId=null;window.stopBirthdayMusic?.();endReelInteraction()};
 window.sendPrivateMessage=async()=>{const panel=$('privateMessageCard'),name=$('privateSenderName').value.trim()||getActiveCreatorProfile()?.nom_affiche||'Visiteur ALBERT-KA',content=$('privateMessageText').value.trim(),videoId=String(activePrivateVideoId||panel.dataset.videoId||reelInteractionVideo?.closest('.video[data-video-id]')?.dataset.videoId||'').trim();if(!videoId)return showMsg('privateMessageNotice','Vidéo introuvable. Fermez ce panneau et réessayez depuis une vidéo publiée.',true);activePrivateVideoId=videoId;panel.dataset.videoId=videoId;if(!content)return showMsg('privateMessageNotice','Écrivez votre message avant de l’envoyer.',true);const button=panel.querySelector('button[onclick="sendPrivateMessage()"]');button.disabled=true;try{await ensureVisitorSession();const {data,error}=await db.functions.invoke('albertka-private-messages',{body:{action:'send',video_id:videoId,name,content}});if(error){let detail=data?.error||error.message;try{const response=error.context;if(response&&typeof response.json==='function'){const payload=await response.json();if(payload?.error)detail=payload.error}}catch(_){}throw new Error(detail)}if(data?.error)throw new Error(data.error);showMsg('privateMessageNotice','Votre message privé a été envoyé à l’auteur.');$('privateMessageText').value='';await loadVisitorPrivateThread();window.closePrivateMessage()}catch(e){showMsg('privateMessageNotice','Envoi impossible : '+e.message,true)}finally{button.disabled=false}};
 window.openPrivateInbox=()=>{$('privateInboxCard').classList.remove('hidden');$('privateInboxCode').value=localStorage.getItem('albertka_creator_access_code')||$('creatorAccessCode')?.value||'';$('privateInboxContent').textContent='Entrez votre code secret pour charger vos conversations.'};
@@ -1223,9 +1249,9 @@ $('searchCreatorByCode')?.addEventListener('click',()=>window.searchExistingCrea
 $('searchCreatorByName')?.addEventListener('click',()=>window.searchExistingCreatorProfiles('name'));
 
 function resetCreatorSubmitMode(){const form=$('submitCard');delete form.dataset.creatorMode;$('newProfileNameBox').classList.add('hidden');$('submitCreatorCodeBox').classList.add('hidden');$('existingProfileSearchBox').classList.add('hidden');$('payerName').required=false;$('creatorAccessCode').required=false;$('newCreatorAvatarFile').required=false;$('newCreatorAvatarFile').value='';$('payerName').value='';$('creatorAccessCode').value='';$('existingProfileCode').value='';$('existingProfileName').value='';$('existingProfileResults').textContent='Saisissez votre code secret ou les 3 premières lettres de votre nom.';$('existingProfileSelected').textContent='';window.selectedExistingCreatorProfile=null;window.selectedExistingCreatorMethod='';window.selectedExistingCreatorCode='';$('submitExistingProfileBtn').classList.remove('active');$('submitNewProfileBtn').classList.remove('active');$('submitProfileModeHint').textContent='Choisissez une option pour continuer.';}
-window.openSubmit=()=>{const form=$('submitCard');if(form){document.body.classList.add('ak-submit-open');resetCreatorSubmitMode();restoreActiveProfileForSubmit();pauseFeedForSubmit();form.classList.remove('hidden');form.scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}};
+window.openSubmit=()=>{const form=$('submitCard');if(form){document.body.classList.add('ak-submit-open');resetCreatorSubmitMode();pauseFeedForSubmit();form.classList.remove('hidden');form.scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}};
 window.closeVideoSourceChooser=()=>{};
-function openVideoSubmitForm(){document.body.classList.add('ak-submit-open');resetCreatorSubmitMode();restoreActiveProfileForSubmit();pauseFeedForSubmit();$('submitCard').classList.remove('hidden');$('submitCard').scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}
+function openVideoSubmitForm(){document.body.classList.add('ak-submit-open');resetCreatorSubmitMode();pauseFeedForSubmit();$('submitCard').classList.remove('hidden');$('submitCard').scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}
 window.chooseVideoSource=(mode)=>{const input=$(mode==='camera'?'cameraCaptureFile':'videoFile');if(!input){showMsg('submitMsg','Impossible d’ouvrir la caméra ou la galerie. Rechargez l’application.',true);return;}input.value='';try{input.click()}catch(e){showMsg('submitMsg','Impossible d’ouvrir le sélecteur vidéo : '+e.message,true)}};
 // Les boutons du sélecteur utilisent leurs gestionnaires HTML uniques (pas de double ouverture).
 let myVideosSearchTimer=null;window.openMyVideos=()=>{$('myVideosCard').classList.remove('hidden');$('myVideosName').value='';$('myVideosResults').innerHTML='Tapez au moins 2 lettres : la recherche démarrera automatiquement.'};$('myVideosName').addEventListener('input',()=>{clearTimeout(myVideosSearchTimer);const q=$('myVideosName').value.trim();if(q.length<2){$('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';return}myVideosSearchTimer=setTimeout(()=>window.findMyVideos(),350)});window.closeMyVideos=()=>{$('myVideosCard').classList.add('hidden')};window.findMyVideos=async()=>{const name=$('myVideosName').value.trim();if(name.length<2)return $('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';const box=$('myVideosResults');box.textContent='Recherche des vidéos…';const pattern=name.replace(/[%_]/g,'');const {data,error}=await db.from('videos').select('id,titre,description,fichier_path,statut,created_at').eq('statut','publiee').ilike('nom_createur','%'+pattern+'%').order('created_at',{ascending:false}).limit(50);if(error){box.textContent=error.message;return}box.innerHTML=data.length?data.map(v=>'<div class="item"><b>'+esc(v.titre)+'</b><p class="small">'+esc(v.statut)+' · '+new Date(v.created_at).toLocaleDateString('fr-FR')+'</p><video controls playsinline style="width:100%;max-height:220px" src="'+esc(db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl)+'"></video></div>').join(''):'Aucune vidéo publiée trouvée pour ce nom.'};
