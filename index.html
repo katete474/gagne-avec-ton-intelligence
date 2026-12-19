@@ -862,7 +862,7 @@ async function loadMoreFeed(first=false){
  if(firstPlayer){const start=firstPlayer.play();if(start?.catch)start.catch(()=>{})}
  // Les autres cartes arrivent juste après le premier affichage, sans retarder la lecture.
  if(data.length>1){
-  const appendRemaining=()=>{for(let i=1;i<data.length;i++)feed.appendChild(createVideoCard(data[i],'metadata'))};
+  const appendRemaining=()=>{for(let i=1;i<data.length;i++)feed.appendChild(createVideoCard(data[i],'metadata'));observeReelsVideos()};
   if(typeof requestAnimationFrame==='function')requestAnimationFrame(appendRemaining);else setTimeout(appendRemaining,0);
  }
  // Charger les vraies photos de profil des auteurs sans retarder l’affichage des vidéos.
