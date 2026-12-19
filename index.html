@@ -76,7 +76,7 @@ body.install-notice-visible .video{height:calc(100dvh - 96px)}
 /* Écran d'accueil ALBERT-KA */
 #akSplash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,#17396b 0,#07152e 48%,#020711 100%);color:#fff;transition:opacity .45s ease,visibility .45s ease}
 #akSplash.ak-splash-hide{opacity:0;visibility:hidden;pointer-events:none}
-.ak-splash-inner{width:min(88vw,360px);text-align:center;animation:akSplashIn .7s ease both}
+.ak-splash-inner{width:min(88vw,360px);text-align:center;position:relative;transform:none!important;animation:none!important}#akSplash .ak-splash-inner *{transform:none!important;animation:none!important}
 .ak-splash-emblem{width:178px;height:178px;margin:0 auto 22px;border:2px solid #f8cf62;border-radius:38px;background:linear-gradient(145deg,#101b32,#030812);box-shadow:0 0 0 7px #f8cf6218,0 18px 55px #0009;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
 .ak-splash-crown{font-size:30px;line-height:1;color:#ffd166;text-shadow:0 2px 12px #f3b83c88}
 .ak-splash-ak{font-size:76px;font-weight:1000;line-height:1;letter-spacing:-5px;color:#ffd166;text-shadow:0 3px 0 #8d5b0b,0 8px 22px #000}
@@ -86,10 +86,10 @@ body.install-notice-visible .video{height:calc(100dvh - 96px)}
 .ak-splash-sub{margin-top:8px;font-size:17px;font-weight:750;color:#f3f6ff}
 .ak-splash-tag{margin-top:22px;color:#c8d8f2;font-size:13px;letter-spacing:.4px}
 .ak-splash-loader{width:92px;height:3px;margin:25px auto 0;border-radius:9px;background:#ffffff30;overflow:hidden}
-.ak-splash-loader:after{content:"";display:block;width:42%;height:100%;background:#ffd166;border-radius:9px;animation:akSplashLoad 1.2s ease-in-out infinite alternate}
+.ak-splash-loader:after{content:"";display:block;width:100%;height:100%;background:#ffd166;border-radius:9px;animation:none!important;transform:none!important}
 @keyframes akSplashIn{from{opacity:0}to{opacity:1}}
 @keyframes akSplashLoad{from{transform:translateX(-10%)}to{transform:translateX(150%)}}
-@media(prefers-reduced-motion:reduce){.ak-splash-inner,.ak-splash-loader:after{animation:none}#akSplash{transition:none}}
+@media(prefers-reduced-motion:reduce){#akSplash{transition:none}}
 
 
 /* Flèches discrètes de navigation verticale entre les Reels */
@@ -158,8 +158,8 @@ body>#plusBtn:active{transform:scale(.96)}
 <section id="creatorSpaceCard" class="card hidden creator-overlay"><div class="admin-top"><h2>Mon espace</h2><button class="secondary" onclick="closeCreatorSpace()">Fermer</button></div><div id="creatorSpaceLogin"><p class="muted small">Retrouvez votre profil créateur avec votre code secret à 4 caractères. Aucun compte e-mail n’est nécessaire.</p><label>Mon code secret</label><input id="creatorSpaceCode" class="field" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="A7K2"><button type="button" onclick="loadCreatorDashboard()">Ouvrir mon espace créateur</button><div id="creatorSpaceLoginMsg" class="notice hidden"></div><div class="creator-separator"></div><h3>Mes abonnements</h3><p class="muted small">Retrouvez les créateurs que vous suivez sur ce téléphone.</p><button type="button" class="secondary" onclick="loadMyFollows()">Afficher mes abonnements</button><div id="creatorMyFollows" class="creator-list"></div></div><div id="creatorSpaceDashboard" class="hidden"><div class="creator-profile-head"><img id="creatorAvatarPreview" class="creator-avatar-large hidden" alt="Photo du créateur"><div id="creatorAvatarFallback" class="creator-avatar-large creator-avatar-fallback">AK</div><div class="grow"><b id="creatorDashboardName">Mon profil</b><p class="small muted">Votre espace personnel</p></div></div><div id="creatorStats" class="creator-stats"></div><div class="creator-separator"></div><h3>Modifier mon profil</h3><label>Nom public</label><input id="creatorEditName" class="field" maxlength="120" placeholder="Votre nom public"><label>Présentation</label><textarea id="creatorEditBio" class="field" maxlength="280" placeholder="Présentez-vous en quelques mots…"></textarea><label>Photo de profil (facultative)</label><input id="creatorAvatarFile" class="field" type="file" accept="image/jpeg,image/png,image/webp"><button type="button" onclick="saveCreatorProfile()">Enregistrer mon profil</button><div id="creatorSaveMsg" class="notice hidden"></div><div class="creator-separator"></div><h3>Mes abonnés</h3><button type="button" class="secondary" onclick="loadCreatorFollowers()">Voir mes abonnés</button><div id="creatorFollowers" class="creator-list"></div><div class="creator-separator"></div><h3>Mes abonnements</h3><button type="button" class="secondary" onclick="loadMyFollows()">Afficher les créateurs suivis</button><div id="creatorMyFollowsDashboard" class="creator-list"></div><div class="creator-separator"></div><button type="button" class="secondary" onclick="openSubmit()">＋ Soumettre une nouvelle vidéo</button><p class="small muted">Gardez votre code secret confidentiel. Il permet de retrouver et gérer votre profil.</p></div></section>
 <section id="creatorProfileCard" class="card hidden creator-overlay"><div class="admin-top"><h2>Profil du créateur</h2><button class="secondary" onclick="closeCreatorProfile()">Fermer</button></div><div id="publicCreatorProfile" class="creator-profile-head"></div><div id="publicCreatorStats" class="creator-stats"></div><button id="creatorFollowButton" type="button" onclick="toggleCreatorFollow()">Suivre</button><h3 style="margin-top:18px">Ses vidéos</h3><div id="publicCreatorVideos" class="creator-list"></div><button id="creatorVideosMore" class="secondary hidden" type="button" onclick="loadMoreCreatorVideos()">Voir plus de vidéos</button></section>
 <section id="adminCard" class="card hidden"><div class="admin-top"><h2>Espace administrateur</h2><span class="pill">CONFIDENTIEL</span></div><div id="adminLogin"><p class="muted small">Accès protégé par votre PIN personnel à 4 chiffres.</p><label>Votre code PIN</label><input id="adminPin" class="field" inputmode="numeric" maxlength="4" type="password" placeholder="••••"><button onclick="adminPinLogin()">Entrer dans l’administration</button><details style="margin-top:14px"><summary class="small">Première activation de l’administration</summary><label>Code d’activation à usage unique</label><input id="adminActivation" class="field" autocomplete="off" placeholder="Code d’activation"><label>Choisir votre PIN à 4 chiffres</label><input id="adminPinNew" class="field" inputmode="numeric" maxlength="4" type="password" placeholder="••••"><label>Confirmer le PIN</label><input id="adminPinConfirm" class="field" inputmode="numeric" maxlength="4" type="password" placeholder="••••"><button onclick="adminPinSetup()">Activer mon administration</button></details><div id="adminMsg" class="notice hidden"></div></div><div id="adminPanel" class="hidden"><div id="stats" class="row" style="flex-wrap:wrap"></div><div class="tabs"><button class="active" onclick="adminTab('videos',this)">Vidéos publiées · modération après publication</button><button onclick="adminTab('opens',this)">Statistiques des ouvertures</button><button style="display:none" onclick="adminTab('payments',this)">Paiements</button><button onclick="adminTab('comments',this)">Commentaires</button><button style="display:none" onclick="adminTab('settings',this)">Paramètres</button></div><div id="adminContent" class="notice">Chargement…</div><button class="secondary" onclick="adminLogout()">Déconnexion admin</button></div></section>
-<div class="footer">© ALBERT-KA</div><button id="plusBtn" type="button" aria-label="Ajouter une vidéo"><span aria-hidden="true" style="font-size:20px;line-height:1">＋</span><span>Ajouter</span></button>
-</main>
+<div class="footer">© ALBERT-KA</div>
+</main><button id="plusBtn" type="button" aria-label="Ajouter une vidéo"><span aria-hidden="true" style="font-size:20px;line-height:1">＋</span><span>Ajouter</span></button>
 
 <script>
 /* Commandes d’ajout disponibles immédiatement, même si Supabase met du temps à démarrer. */
@@ -228,14 +228,7 @@ body>#plusBtn:active{transform:scale(.96)}
       window.openSubmit();
     }
   },true);
-  // Le bouton + est replacé directement sous body pour éviter tout masquage
-  // par le conteneur du fil ou par une couche créée pendant le chargement.
-  const plus=byId('plusBtn');
-  if(plus){
-    plus.removeAttribute('onclick');
-    if(plus.parentNode!==document.body)document.body.appendChild(plus);
-    plus.style.cssText+=';position:fixed!important;right:max(14px,calc((100vw - 760px)/2 + 16px))!important;bottom:calc(18px + env(safe-area-inset-bottom))!important;z-index:10020!important;display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;';
-  }
+  // Le bouton + est directement enfant de body : aucun déplacement JavaScript n'est nécessaire.
 })();
 </script>
 <script type="module">
