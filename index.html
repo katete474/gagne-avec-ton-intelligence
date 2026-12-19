@@ -397,8 +397,9 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
  font-size:16px!important;font-weight:400!important;letter-spacing:normal!important;
  color:#ff0000;-webkit-text-fill-color:#ff0000;
  -webkit-text-stroke:0!important;text-shadow:none!important;filter:none!important;
- transform-origin:left center!important;
- animation:akNameColors 8s linear infinite,akNameZoom 1s ease-in-out infinite!important;
+ /* Rotation autour de l'avatar toutes les 3 secondes, avec retour à la position initiale. */
+ transform-origin:-26px 50%!important;
+ animation:akNameColors 8s linear infinite,akNameOrbit 3s ease-in-out infinite!important;
  will-change:color,transform!important;
 }
 .video.is-playing .video-body .caption{
@@ -420,9 +421,12 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
  87.5%,99.99%{color:#ff1493;-webkit-text-fill-color:#ff1493}
  100%{color:#ff0000;-webkit-text-fill-color:#ff0000}
 }
-@keyframes akNameZoom{
- 0%,100%{transform:scale(1)}
- 50%{transform:scale(1.18)}
+@keyframes akNameOrbit{
+ 0%,68%{transform:rotate(0deg) scale(1)}
+ 76%{transform:rotate(108deg) scale(1.18)}
+ 84%{transform:rotate(216deg) scale(1.18)}
+ 92%{transform:rotate(324deg) scale(1)}
+ 100%{transform:rotate(360deg) scale(1)}
 }
 @media(prefers-reduced-motion:reduce){
  .video.is-playing .video-body .creator-name-link{
