@@ -769,7 +769,7 @@ async function loadMoreFeed(first=false){
   }catch(error){console.info("Photo de profil temporairement indisponible",error)}
  }));
  feedOffset+=first&&sharedVideoId?3:data.length;
- if(first&&sharedVideoId){const sharedCard=feed.querySelector('.video[data-video-id="'+CSS.escape(String(sharedVideoId))+'"]');if(sharedCard){feed.scrollTop=0;const sharedPlayer=sharedCard.querySelector('video');if(sharedPlayer){sharedPlayer.muted=true;const playResult=sharedPlayer.play();if(playResult?.catch)playResult.catch(()=>{})}}}
+ if(first&&sharedVideoId){const sharedCard=feed.querySelector('.video[data-video-id="'+CSS.escape(String(sharedVideoId))+'"]');if(sharedCard){feed.scrollTop=0;const sharedPlayer=sharedCard.querySelector('video');if(sharedPlayer){sharedPlayer.muted=true;const playResult=sharedPlayer.play();if(playResult?.catch)playResult.catch(()=>{})}setTimeout(()=>showInstallNotice(),1800)}}
  const count=$('feedCount');if(count)count.textContent=feedOffset+' vidéo(s) chargée(s)';
  feedLoading=false;feedRetryDelay=5000;
  if(data.length<feedPageSize){feedFinished=true;const end=document.createElement('div');end.className='notice';end.textContent='Vous êtes à jour : toutes les vidéos disponibles ont été affichées.';feed.appendChild(end)}
@@ -1045,17 +1045,24 @@ function hideInstallNotice(){ $('installNotice')?.classList.add('hidden'); docum
 window.dismissInstallNotice=()=>{try{sessionStorage.setItem(installNoticeDismissKey,'1')}catch(_){}hideInstallNotice()};
 let installNoticeTimer=null;
 function showInstallNotice(){
- if(!installPrompt || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone)return;
+ if(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone)return;
  try{if(sessionStorage.getItem(installNoticeDismissKey)==='1')return}catch(_){}
+ const message=$('installNotice')?.querySelector('.install-notice-text'),action=$('installNotice')?.querySelector('.install-notice-action');
+ if(message)message.textContent=installPrompt?'Installer ALBERT-KA sur ce téléphone':'Ajoutez ALBERT-KA à l’écran d’accueil depuis le menu du navigateur';
+ if(action)action.textContent=installPrompt?'Installer':'Comment faire';
  $('installNotice')?.classList.remove('hidden');document.body.classList.add('install-notice-visible');
  clearTimeout(installNoticeTimer);
- installNoticeTimer=window.setTimeout(hideInstallNotice,12000);
+ installNoticeTimer=window.setTimeout(hideInstallNotice,16000);
 }
 window.addEventListener('beforeinstallprompt',e=>{
  e.preventDefault();installPrompt=e;showInstallNotice();
 });
 window.installApp=async()=>{
- if(!installPrompt)return;
+ if(!installPrompt){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  alert(ios?'Pour installer ALBERT-KA : touchez le bouton Partager de Safari, puis « Sur l’écran d’accueil ».':'Pour installer ALBERT-KA : ouvrez le menu ⋮ de votre navigateur, puis choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».');
+  return;
+ }
  const promptEvent=installPrompt;installPrompt=null;hideInstallNotice();
  try{promptEvent.prompt();await promptEvent.userChoice;}catch(error){console.info('Proposition d’installation indisponible',error);}
 };
