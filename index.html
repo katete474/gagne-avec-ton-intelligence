@@ -1218,7 +1218,16 @@ window.installApp=async()=>{
 };
 window.addEventListener('appinstalled',()=>{installPrompt=null;hideInstallNotice();try{sessionStorage.setItem(installNoticeDismissKey,'1')}catch(_){}});
 
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+if('serviceWorker' in navigator){
+ window.addEventListener('load',async()=>{
+  try{
+   const registration=await navigator.serviceWorker.register('./sw.js');
+   registration.update().catch(()=>{});
+   setInterval(()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})},60000);
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})});
+  }catch(error){console.info('Mise à jour silencieuse indisponible',error)}
+ });
+}
 // Accès discret : dix pressions rapides sur le logo ALBERT-KA ouvrent l’administration.
 let adminLogoTapCount=0,adminLogoTapTimer=null;
 document.querySelector('.app-header .logo')?.addEventListener('click',()=>{
