@@ -229,9 +229,19 @@ body.install-notice-visible .video{height:calc(100dvh - 96px)}
 .reel-action-dock{position:absolute!important;left:8px!important;right:122px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:36!important;display:flex!important;gap:6px!important;align-items:center!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;scrollbar-width:none!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;pointer-events:auto!important;padding:2px 0!important}
 .reel-action-dock::-webkit-scrollbar{display:none!important}
 .reel-action-dock button{flex:0 0 auto!important}
-.reel-action-dock button{pointer-events:auto!important;flex:0 1 auto!important;min-width:0!important;min-height:34px!important;padding:7px 11px!important;border-radius:18px!important;background:rgba(8,17,32,.56)!important;border:1px solid rgba(255,209,102,.52)!important;color:#fff!important;font-size:11px!important;font-weight:800!important;backdrop-filter:blur(8px)!important;box-shadow:0 2px 9px #0005!important;white-space:nowrap!important}
+.reel-action-dock button{pointer-events:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;max-width:none!important;min-height:36px!important;padding:7px 12px!important;border-radius:18px!important;background:rgba(8,17,32,.72)!important;border:1px solid rgba(255,209,102,.62)!important;color:#fff!important;font-size:11px!important;font-weight:850!important;line-height:1.15!important;text-align:center!important;backdrop-filter:blur(8px)!important;box-shadow:0 2px 9px #0005!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
 .reel-action-dock button.liked{color:#ffd166!important;border-color:#ffd166!important}
-@media(max-width:380px){.reel-nav-controls{right:10px!important;bottom:calc(59px + env(safe-area-inset-bottom))!important}.reel-action-dock{left:6px!important;right:116px!important;gap:4px!important}.reel-action-dock button{padding:6px 8px!important;font-size:10px!important}}
+@media(max-width:380px){.reel-nav-controls{right:10px!important;bottom:calc(59px + env(safe-area-inset-bottom))!important}.reel-action-dock{left:6px!important;right:116px!important;gap:5px!important}.reel-action-dock button{flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;padding:7px 10px!important;font-size:10px!important}}
+/* En mode soumission, seul le formulaire et ses commandes restent affichés. */
+body.ak-submit-open .app-header,
+body.ak-submit-open #installNotice,
+body.ak-submit-open .reels-section,
+body.ak-submit-open #reelNavFixed,
+body.ak-submit-open #reelActionDock,
+body.ak-submit-open #plusBtn,
+body.ak-submit-open #feedCount{display:none!important}
+body.ak-submit-open #submitCard{display:flex!important;visibility:visible!important}
+body.ak-submit-open #submitCard.hidden{display:none!important}
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false;function hide(){if(done)return;done=true;if(splash.parentNode)splash.parentNode.removeChild(splash)}window.setTimeout(hide,5000);})();</script><main class="wrap reels-app">
@@ -385,6 +395,7 @@ function resumeFeedAfterSubmit(){
 window.closeSubmitForm=function(){
  const form=document.getElementById('submitCard');
  if(form)form.classList.add('hidden');
+ document.body.classList.remove('ak-submit-open');
  document.getElementById('videoSourceChooser')?.classList.add('hidden');
  window.stopBirthdayMusic?.();
  resumeFeedAfterSubmit();
@@ -540,7 +551,7 @@ function submitVideo(){
  const btn=$('submitBtn');if(btn.disabled)return;
  btn.disabled=true;btn.textContent='Soumission en cours…';
  // On ferme immédiatement le formulaire : le transfert continue pendant que l’utilisateur retrouve le fil vidéo.
- $('submitCard').classList.add('hidden');$('videoSourceChooser')?.classList.add('hidden');window.stopBirthdayMusic?.();resumeFeedAfterSubmit();
+ $('submitCard').classList.add('hidden');document.body.classList.remove('ak-submit-open');$('videoSourceChooser')?.classList.add('hidden');window.stopBirthdayMusic?.();resumeFeedAfterSubmit();
  $('myVideosCard')?.classList.add('hidden');
  showSubmitToast(file.size>6*1024*1024?'Préparation du transfert sécurisé…':'Envoi de votre vidéo en cours…');
  (async()=>{
@@ -579,7 +590,7 @@ function submitVideo(){
    showSubmitToast(profileAttachFailed?'Votre vidéo est publiée. Le rattachement à votre profil doit être vérifié.':'Votre vidéo a été envoyée avec succès !',profileAttachFailed);
   }catch(error){
    console.error('Soumission vidéo échouée :',error);
-   pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
+   document.body.classList.add('ak-submit-open');pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
    showSubmitToast('Échec de l’envoi : '+(error.message||'Veuillez réessayer.'),true);
    showMsg('submitMsg','Votre vidéo n’a pas été envoyée. Vérifiez votre connexion puis réessayez. Détail : '+(error.message||'erreur inconnue'),true);
   }finally{btn.disabled=false;btn.textContent='Envoyer gratuitement ma vidéo'}
@@ -886,9 +897,9 @@ $('searchCreatorByCode')?.addEventListener('click',()=>window.searchExistingCrea
 $('searchCreatorByName')?.addEventListener('click',()=>window.searchExistingCreatorProfiles('name'));
 
 function resetCreatorSubmitMode(){const form=$('submitCard');delete form.dataset.creatorMode;$('newProfileNameBox').classList.add('hidden');$('submitCreatorCodeBox').classList.add('hidden');$('existingProfileSearchBox').classList.add('hidden');$('payerName').required=false;$('creatorAccessCode').required=false;$('newCreatorAvatarFile').required=false;$('newCreatorAvatarFile').value='';$('payerName').value='';$('creatorAccessCode').value='';$('existingProfileCode').value='';$('existingProfileName').value='';$('existingProfileResults').textContent='Saisissez votre code ou au moins 2 lettres de votre nom.';$('existingProfileSelected').textContent='';window.selectedExistingCreatorProfile=null;window.selectedExistingCreatorMethod='';window.selectedExistingCreatorCode='';$('submitExistingProfileBtn').classList.remove('active');$('submitNewProfileBtn').classList.remove('active');$('submitProfileModeHint').textContent='Choisissez une option pour continuer.';}
-window.openSubmit=()=>{const form=$('submitCard');if(form){resetCreatorSubmitMode();pauseFeedForSubmit();form.classList.remove('hidden');form.scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}};
+window.openSubmit=()=>{const form=$('submitCard');if(form){document.body.classList.add('ak-submit-open');resetCreatorSubmitMode();pauseFeedForSubmit();form.classList.remove('hidden');form.scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}};
 window.closeVideoSourceChooser=()=>{};
-function openVideoSubmitForm(){resetCreatorSubmitMode();pauseFeedForSubmit();$('submitCard').classList.remove('hidden');$('submitCard').scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}
+function openVideoSubmitForm(){document.body.classList.add('ak-submit-open');resetCreatorSubmitMode();pauseFeedForSubmit();$('submitCard').classList.remove('hidden');$('submitCard').scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}
 window.chooseVideoSource=(mode)=>{const input=$(mode==='camera'?'cameraCaptureFile':'videoFile');if(!input){showMsg('submitMsg','Impossible d’ouvrir la caméra ou la galerie. Rechargez l’application.',true);return;}input.value='';try{input.click()}catch(e){showMsg('submitMsg','Impossible d’ouvrir le sélecteur vidéo : '+e.message,true)}};
 // Les boutons du sélecteur utilisent leurs gestionnaires HTML uniques (pas de double ouverture).
 let myVideosSearchTimer=null;window.openMyVideos=()=>{$('myVideosCard').classList.remove('hidden');$('myVideosName').value='';$('myVideosResults').innerHTML='Tapez au moins 2 lettres : la recherche démarrera automatiquement.'};$('myVideosName').addEventListener('input',()=>{clearTimeout(myVideosSearchTimer);const q=$('myVideosName').value.trim();if(q.length<2){$('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';return}myVideosSearchTimer=setTimeout(()=>window.findMyVideos(),350)});window.closeMyVideos=()=>{$('myVideosCard').classList.add('hidden')};window.findMyVideos=async()=>{const name=$('myVideosName').value.trim();if(name.length<2)return $('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';const box=$('myVideosResults');box.textContent='Recherche des vidéos…';const pattern=name.replace(/[%_]/g,'');const {data,error}=await db.from('videos').select('id,titre,description,fichier_path,statut,created_at').eq('statut','publiee').ilike('nom_createur','%'+pattern+'%').order('created_at',{ascending:false}).limit(50);if(error){box.textContent=error.message;return}box.innerHTML=data.length?data.map(v=>'<div class="item"><b>'+esc(v.titre)+'</b><p class="small">'+esc(v.statut)+' · '+new Date(v.created_at).toLocaleDateString('fr-FR')+'</p><video controls playsinline style="width:100%;max-height:220px" src="'+esc(db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl)+'"></video></div>').join(''):'Aucune vidéo publiée trouvée pour ce nom.'};
