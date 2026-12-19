@@ -615,6 +615,7 @@ function submitVideo(){
  })();
 }
 window.submitVideo=submitVideo;
+const sharedVideoId=new URLSearchParams(location.search).get('video')||'';
 let feedOffset=0,feedPageSize=3,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2000;
 // Filet de sécurité : déclenche le lot suivant pendant le défilement, sans attendre la dernière vidéo.
 let feedScrollLoadQueued=false,feedLoopJumping=false;
@@ -698,6 +699,12 @@ async function loadMoreFeed(first=false){
   return;
  }finally{clearTimeout(timeoutId)}
  const {data,error}=result||{};
+ if(!error&&first&&sharedVideoId&&Array.isArray(data)){
+  try{
+   const sharedResult=await db.from('videos').select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at').eq('id',sharedVideoId).eq('statut','publiee').maybeSingle();
+   if(sharedResult.data&&!data.some(item=>String(item.id)===String(sharedVideoId)))data.unshift(sharedResult.data);
+  }catch(sharedError){console.warn('Vidéo partagée momentanément introuvable',sharedError)}
+ }
  if(error){
   feedLoading=false;console.warn('Erreur de lecture des vidéos',error);
   if(feedOffset===0){showFeedStatus('Erreur de chargement : '+(error.message||'lecture impossible')+'. Réessayez.',true,true);scheduleFeedRetry()}
@@ -726,6 +733,7 @@ async function loadMoreFeed(first=false){
    for(let i=group.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[group[i],group[j]]=[group[j],group[i]]}
   }
   data.splice(0,data.length,...freshnessGroups.flat());
+  if(first&&sharedVideoId){const sharedIndex=data.findIndex(item=>String(item.id)===String(sharedVideoId));if(sharedIndex>0){const sharedItem=data.splice(sharedIndex,1)[0];data.unshift(sharedItem)}}
  for(let i=0;i<data.length;i++){
   const v=data[i],url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   card.className='video';card.dataset.videoId=v.id;
@@ -760,7 +768,8 @@ async function loadMoreFeed(first=false){
    });
   }catch(error){console.info("Photo de profil temporairement indisponible",error)}
  }));
- feedOffset+=data.length;
+ feedOffset+=first&&sharedVideoId?3:data.length;
+ if(first&&sharedVideoId){const sharedCard=feed.querySelector('.video[data-video-id="'+CSS.escape(String(sharedVideoId))+'"]');if(sharedCard){feed.scrollTop=0;const sharedPlayer=sharedCard.querySelector('video');if(sharedPlayer){sharedPlayer.muted=true;const playResult=sharedPlayer.play();if(playResult?.catch)playResult.catch(()=>{})}}}
  const count=$('feedCount');if(count)count.textContent=feedOffset+' vidéo(s) chargée(s)';
  feedLoading=false;feedRetryDelay=5000;
  if(data.length<feedPageSize){feedFinished=true;const end=document.createElement('div');end.className='notice';end.textContent='Vous êtes à jour : toutes les vidéos disponibles ont été affichées.';feed.appendChild(end)}
@@ -804,7 +813,7 @@ $('reelNext')?.addEventListener('click',()=>{const c=getVisibleReelCard();if(c)n
 $('reelLike')?.addEventListener('click',()=>{const c=getVisibleReelCard(),b=c?.querySelector('[data-action="like"]');if(c&&b)reactVideo(c.dataset.videoId,b)});
 $('reelComments')?.addEventListener('click',()=>{const c=getVisibleReelCard(),b=c?.querySelector('[data-action="comments"]');if(c&&b)toggleComments(c.dataset.videoId)});
 $('reelPrivate')?.addEventListener('click',()=>{const c=getVisibleReelCard();if(c)openPrivateMessage(c.dataset.videoId)});
-$('reelShare')?.addEventListener('click',async()=>{const c=getVisibleReelCard();if(!c)return;const v=c.querySelector('video'),url=v?.currentSrc||v?.src||location.href,wasPlaying=!!v&&!v.paused&&!v.ended;if(v)v.pause();window.startBirthdayMusic?.();try{if(navigator.share)await navigator.share({title:'ALBERT-KA',text:'Regardez cette vidéo sur ALBERT-KA',url});else if(navigator.clipboard){await navigator.clipboard.writeText(url);alert('Lien de la vidéo copié.')}}catch(e){if(e?.name!=='AbortError')console.warn('Partage impossible',e)}finally{window.stopBirthdayMusic?.();if(wasPlaying&&v?.isConnected){const p=v.play();if(p?.catch)p.catch(()=>{})}}});
+$('reelShare')?.addEventListener('click',async()=>{const c=getVisibleReelCard();if(!c)return;const id=c.dataset.videoId;if(!id)return;const v=c.querySelector('video'),shareUrl=new URL(location.href);shareUrl.search='';shareUrl.hash='';shareUrl.searchParams.set('video',id);const link=shareUrl.toString(),wasPlaying=!!v&&!v.paused&&!v.ended;if(v)v.pause();window.startBirthdayMusic?.();try{const shareData={title:'ALBERT-KA — '+(c.querySelector('.caption')?.textContent||'Vidéo'),text:'Regardez cette vidéo directement dans ALBERT-KA :',url:link};if(navigator.share&&(!navigator.canShare||navigator.canShare(shareData)))await navigator.share(shareData);else if(navigator.clipboard){await navigator.clipboard.writeText(link);alert('Lien direct de cette vidéo copié. Il ouvrira ALBERT-KA sur cette vidéo.')}else{const input=document.createElement('textarea');input.value=link;input.style.position='fixed';input.style.opacity='0';document.body.appendChild(input);input.select();document.execCommand('copy');input.remove();alert('Lien direct de cette vidéo copié.')}}catch(e){if(e?.name!=='AbortError')console.warn('Partage impossible',e)}finally{window.stopBirthdayMusic?.();if(wasPlaying&&v?.isConnected){const p=v.play();if(p?.catch)p.catch(()=>{})}}});
 $('reelDownload')?.addEventListener('click',()=>{const c=getVisibleReelCard(),b=c?.querySelector('.download-video');if(b)downloadVideo(b)});
 let reelNavigationLock=false;
 async function navigateReel(direction,currentCard){
