@@ -707,10 +707,13 @@ let installPrompt=null;
 const installNoticeDismissKey='albertka-install-notice-dismissed';
 function hideInstallNotice(){ $('installNotice')?.classList.add('hidden'); document.body.classList.remove('install-notice-visible'); }
 window.dismissInstallNotice=()=>{try{sessionStorage.setItem(installNoticeDismissKey,'1')}catch(_){}hideInstallNotice()};
+let installNoticeTimer=null;
 function showInstallNotice(){
  if(!installPrompt || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone)return;
  try{if(sessionStorage.getItem(installNoticeDismissKey)==='1')return}catch(_){}
  $('installNotice')?.classList.remove('hidden');document.body.classList.add('install-notice-visible');
+ clearTimeout(installNoticeTimer);
+ installNoticeTimer=window.setTimeout(hideInstallNotice,12000);
 }
 window.addEventListener('beforeinstallprompt',e=>{
  e.preventDefault();installPrompt=e;showInstallNotice();
