@@ -84,6 +84,12 @@ body{background:#000;overflow:hidden}
 @media(prefers-reduced-motion:reduce){.ak-splash-inner,.ak-splash-loader:after{animation:none}#akSplash{transition:none}}
 
 
+/* Flèches discrètes de navigation verticale entre les Reels */
+.reel-nav-controls{position:absolute;right:12px;top:43%;z-index:7;display:flex;flex-direction:column;gap:12px;align-items:center;pointer-events:none}
+.reel-nav-controls button{pointer-events:auto;width:42px;height:42px;min-width:42px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(12,20,35,.62);border:1px solid rgba(255,255,255,.72);color:#fff;font-size:25px;font-weight:900;line-height:1;box-shadow:0 3px 12px #0008;backdrop-filter:blur(5px);touch-action:manipulation}
+.reel-nav-controls button:active{background:rgba(255,209,102,.9);color:#111a2d;transform:scale(.94)}
+@media(max-width:380px){.reel-nav-controls{right:8px;gap:10px}.reel-nav-controls button{width:38px;height:38px;min-width:38px;font-size:23px}}
+
 /* Formulaire de soumission compact : les éléments essentiels visibles sans défilement */
 #submitCard.submit-compact{top:62px;bottom:8px;left:8px;right:8px;overflow:hidden;padding:10px;display:flex;flex-direction:column;gap:5px}
 #submitCard.submit-compact .submit-heading{position:relative;top:auto;flex:0 0 auto;margin:-10px -10px 2px;padding:8px 10px;background:#111a2d}
@@ -560,7 +566,7 @@ async function loadMoreFeed(first=false){
  for(let i=0;i<data.length;i++){
   const v=data[i],url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   card.className='video';card.dataset.videoId=v.id;
-  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+(first&&i===0?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar">AK</div><div><b>'+esc(v.nom_createur||'ALBERT-KA')+'</b><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><input class="field" id="comment-name-'+v.id+'" placeholder="Votre nom" maxlength="80"><input class="field" id="comment-'+v.id+'" placeholder="Votre commentaire…" maxlength="1000"><button data-action="send-comment">Envoyer</button></div></div></div>';
+  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+(first&&i===0?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="reel-nav-controls" aria-label="Navigation entre les vidéos"><button type="button" class="reel-nav-up" aria-label="Vidéo précédente" title="Vidéo précédente">↑</button><button type="button" class="reel-nav-down" aria-label="Vidéo suivante" title="Vidéo suivante">↓</button></div><div class="video-body"><div class="creator"><div class="avatar">AK</div><div><b>'+esc(v.nom_createur||'ALBERT-KA')+'</b><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><input class="field" id="comment-name-'+v.id+'" placeholder="Votre nom" maxlength="80"><input class="field" id="comment-'+v.id+'" placeholder="Votre commentaire…" maxlength="1000"><button data-action="send-comment">Envoyer</button></div></div></div>';
   const likeButton=card.querySelector('[data-action="like"]'),commentsButton=card.querySelector('[data-action="comments"]'),sendButton=card.querySelector('[data-action="send-comment"]');
   likeButton.addEventListener('click',()=>reactVideo(v.id,likeButton));
   commentsButton.addEventListener('click',()=>toggleComments(v.id));
@@ -570,6 +576,8 @@ async function loadMoreFeed(first=false){
   const addVideoButton=document.createElement('button');addVideoButton.type='button';addVideoButton.dataset.openSubmit='1';addVideoButton.textContent='＋ Ajouter une vidéo';actionsBar.appendChild(addVideoButton);
   const reelVideo=card.querySelector('video');
   reelVideo.addEventListener('ended',()=>advanceReel(reelVideo));
+  card.querySelector('.reel-nav-up').addEventListener('click',e=>{e.stopPropagation();navigateReel(-1,card)});
+  card.querySelector('.reel-nav-down').addEventListener('click',e=>{e.stopPropagation();navigateReel(1,card)});
   feed.appendChild(card);
  }
  feedOffset+=data.length;
@@ -598,6 +606,24 @@ async function loadMoreFeed(first=false){
   (commentRows||[]).forEach(x=>comments[x.video_id]=(comments[x.video_id]||0)+1);
   for(const id of ids){const like=$('likes-'+id),comment=$('comment-count-'+id),btn=like?.closest('button');if(like)like.textContent=counts[id]||0;if(comment)comment.textContent=comments[id]||0;if(btn&&mine.has(id)){btn.classList.add('liked');btn.setAttribute('aria-pressed','true');btn.firstChild.textContent='♥ '}}
  }catch(e){console.warn('Compteurs différés',e)}})();
+}
+let reelNavigationLock=false;
+async function navigateReel(direction,currentCard){
+ if(reelNavigationLock)return;
+ const feed=$('feed');if(!feed||!currentCard)return;
+ reelNavigationLock=true;
+ try{
+  const findCard=()=>{let node=direction>0?currentCard.nextElementSibling:currentCard.previousElementSibling;while(node&&!node.matches('.video[data-video-id]'))node=direction>0?node.nextElementSibling:node.previousElementSibling;return node};
+  let target=findCard();
+  if(direction>0&&!target&&!feedFinished){
+   if(feedLoading)await new Promise(resolve=>{const wait=()=>{if(!feedLoading)resolve();else setTimeout(wait,180)};wait()});
+   if(!feedFinished&&!feedLoading)await loadMoreFeed(false);
+   target=findCard();
+  }
+  if(direction>0&&!target&&feedFinished)target=feed.querySelector('.video[data-video-id]');
+  if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(error){console.warn('Navigation manuelle du fil impossible',error)}
+ finally{setTimeout(()=>{reelNavigationLock=false},500)}
 }
 let reelAdvanceLock=false;
 async function advanceReel(endedVideo){
