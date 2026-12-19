@@ -743,6 +743,44 @@ async function loadFeed(){
  seedVideoSyncCursor();
  scheduleSilentVideoSync();
 }
+function createVideoCard(v,preload='metadata'){
+  const url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
+  card.className='video';card.dataset.videoId=v.id;card.dataset.createdAt=v.created_at||'';
+  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+preload+'" src="'+esc(url)+'"></video><input class="video-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Avancer ou reculer dans cette vidéo" title="Avancer ou reculer dans cette vidéo"><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'">AK</div><div><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
+  const reelVideo=card.querySelector('video'),progress=card.querySelector('.video-progress');
+  const updateProgress=()=>{
+   if(!reelVideo||!progress)return;
+   const duration=Number.isFinite(reelVideo.duration)&&reelVideo.duration>0?reelVideo.duration:0;
+   const value=duration?Math.round((reelVideo.currentTime/duration)*1000):0;
+   progress.value=String(value);
+   progress.style.setProperty('--played',value/10+'%');
+   progress.disabled=!duration;
+  };
+  reelVideo.addEventListener('loadedmetadata',updateProgress);
+  reelVideo.addEventListener('durationchange',updateProgress);
+  reelVideo.addEventListener('timeupdate',updateProgress);
+  reelVideo.addEventListener('seeking',updateProgress);
+  reelVideo.addEventListener('seeked',updateProgress);
+  progress.addEventListener('input',()=>{
+   const duration=reelVideo.duration;
+   if(Number.isFinite(duration)&&duration>0)reelVideo.currentTime=(Number(progress.value)/1000)*duration;
+   updateProgress();
+  });
+  ['pointerdown','touchstart','click'].forEach(type=>progress.addEventListener(type,event=>event.stopPropagation(),{passive:type!=='click'}));
+  progress.addEventListener('keydown',event=>event.stopPropagation());
+  const likeButton=card.querySelector('[data-action="like"]'),commentsButton=card.querySelector('[data-action="comments"]'),sendButton=card.querySelector('[data-action="send-comment"]');
+  likeButton.addEventListener('click',()=>reactVideo(v.id,likeButton));
+  commentsButton.addEventListener('click',()=>toggleComments(v.id));
+  sendButton.addEventListener('click',()=>sendComment(v.id));
+  const actionsBar=card.querySelector('.actions');
+  const privateButton=document.createElement('button');privateButton.type='button';privateButton.textContent='✉ Message privé';privateButton.addEventListener('click',()=>openPrivateMessage(v.id));actionsBar.insertBefore(privateButton,card.querySelector('.download-video'));
+  const addVideoButton=document.createElement('button');addVideoButton.type='button';addVideoButton.dataset.openSubmit='1';addVideoButton.textContent='＋ Ajouter une vidéo';actionsBar.appendChild(addVideoButton);
+  const creatorNameButton=card.querySelector('.creator-name-link');if(creatorNameButton&&v.createur_id)creatorNameButton.addEventListener('click',()=>openCreatorProfile(v.createur_id));
+  const reelVideo=card.querySelector('video');
+  reelVideo.addEventListener('ended',()=>advanceReel(reelVideo));
+  return card;
+ }
+
 async function loadMoreFeed(first=false){
  if(feedLoading||feedFinished)return;
  feedLoading=true;
@@ -809,43 +847,6 @@ async function loadMoreFeed(first=false){
   }
   data.splice(0,data.length,...freshnessGroups.flat());
   if(first&&sharedVideoId){const sharedIndex=data.findIndex(item=>String(item.id)===String(sharedVideoId));if(sharedIndex>0){const sharedItem=data.splice(sharedIndex,1)[0];data.unshift(sharedItem)}}
- function createVideoCard(v,preload='metadata'){
-  const url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
-  card.className='video';card.dataset.videoId=v.id;card.dataset.createdAt=v.created_at||'';
-  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+preload+'" src="'+esc(url)+'"></video><input class="video-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Avancer ou reculer dans cette vidéo" title="Avancer ou reculer dans cette vidéo"><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'">AK</div><div><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
-  const reelVideo=card.querySelector('video'),progress=card.querySelector('.video-progress');
-  const updateProgress=()=>{
-   if(!reelVideo||!progress)return;
-   const duration=Number.isFinite(reelVideo.duration)&&reelVideo.duration>0?reelVideo.duration:0;
-   const value=duration?Math.round((reelVideo.currentTime/duration)*1000):0;
-   progress.value=String(value);
-   progress.style.setProperty('--played',value/10+'%');
-   progress.disabled=!duration;
-  };
-  reelVideo.addEventListener('loadedmetadata',updateProgress);
-  reelVideo.addEventListener('durationchange',updateProgress);
-  reelVideo.addEventListener('timeupdate',updateProgress);
-  reelVideo.addEventListener('seeking',updateProgress);
-  reelVideo.addEventListener('seeked',updateProgress);
-  progress.addEventListener('input',()=>{
-   const duration=reelVideo.duration;
-   if(Number.isFinite(duration)&&duration>0)reelVideo.currentTime=(Number(progress.value)/1000)*duration;
-   updateProgress();
-  });
-  ['pointerdown','touchstart','click'].forEach(type=>progress.addEventListener(type,event=>event.stopPropagation(),{passive:type!=='click'}));
-  progress.addEventListener('keydown',event=>event.stopPropagation());
-  const likeButton=card.querySelector('[data-action="like"]'),commentsButton=card.querySelector('[data-action="comments"]'),sendButton=card.querySelector('[data-action="send-comment"]');
-  likeButton.addEventListener('click',()=>reactVideo(v.id,likeButton));
-  commentsButton.addEventListener('click',()=>toggleComments(v.id));
-  sendButton.addEventListener('click',()=>sendComment(v.id));
-  const actionsBar=card.querySelector('.actions');
-  const privateButton=document.createElement('button');privateButton.type='button';privateButton.textContent='✉ Message privé';privateButton.addEventListener('click',()=>openPrivateMessage(v.id));actionsBar.insertBefore(privateButton,card.querySelector('.download-video'));
-  const addVideoButton=document.createElement('button');addVideoButton.type='button';addVideoButton.dataset.openSubmit='1';addVideoButton.textContent='＋ Ajouter une vidéo';actionsBar.appendChild(addVideoButton);
-  const creatorNameButton=card.querySelector('.creator-name-link');if(creatorNameButton&&v.createur_id)creatorNameButton.addEventListener('click',()=>openCreatorProfile(v.createur_id));
-  const reelVideo=card.querySelector('video');
-  reelVideo.addEventListener('ended',()=>advanceReel(reelVideo));
-  return card;
- }
  for(let i=0;i<data.length;i++)feed.appendChild(createVideoCard(data[i],first&&i===0?'auto':'metadata'));
  // Charger les vraies photos de profil des auteurs sans retarder l’affichage des vidéos.
  const creatorIds=[...new Set(data.map(x=>x.createur_id).filter(Boolean))];
