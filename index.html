@@ -446,7 +446,7 @@ try{
    import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'),
    import('https://esm.sh/@supabase/supabase-js@2')
   ]),
-  timeout(8000)
+  timeout(18000)
  ]);
  ({createClient}=loaded);
 }catch(e){
@@ -695,7 +695,7 @@ function submitVideo(){
 }
 window.submitVideo=submitVideo;
 const sharedVideoId=new URLSearchParams(location.search).get('video')||'';
-let feedOffset=0,feedPageSize=3,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2000;
+let feedOffset=0,feedPageSize=2,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
 // Filet de sécurité : déclenche le lot suivant pendant le défilement, sans attendre la dernière vidéo.
 let feedScrollLoadQueued=false,feedLoopJumping=false;
 function checkFeedScrollForMore(){
@@ -735,13 +735,13 @@ function clearFeedStatus(){const box=$('feedStatus');if(box)box.remove()}
 function scheduleFeedRetry(){
  if(feedRetryTimer)clearTimeout(feedRetryTimer);
  feedRetryTimer=setTimeout(()=>{feedRetryTimer=null;if(!feedLoading&&!feedFinished&&feedOffset===0)loadMoreFeed(true)},feedRetryDelay);
- feedRetryDelay=Math.min(feedRetryDelay*1.5,10000);
+ feedRetryDelay=Math.min(feedRetryDelay*1.7,15000);
 }
 $('feed')?.addEventListener('scroll',checkFeedScrollForMore,{passive:true});
 async function loadFeed(){
  const feed=$('feed');if(!feed)return;
  if(feedRetryTimer){clearTimeout(feedRetryTimer);feedRetryTimer=null}
- feedRetryDelay=5000;feedOffset=0;feedLoading=false;feedFinished=false;
+ feedRetryDelay=2500;feedOffset=0;feedLoading=false;feedFinished=false;
  if(feedMoreObserver)feedMoreObserver.disconnect();
  feed.innerHTML='';
  showFeedStatus('Chargement des vidéos publiées…');
@@ -832,7 +832,7 @@ async function loadMoreFeed(first=false){
  const from=feedOffset,to=from+feedPageSize-1;
  let result;
  const controller=new AbortController();
- const timeoutId=setTimeout(()=>controller.abort(),12000);
+ const timeoutId=setTimeout(()=>controller.abort(),22000);
  try{
   // Toutes les vidéos publiées sont déjà modérées par l'administration.
   // Une requête simple évite qu'un filtre de catégorie masque le fil entier.
@@ -844,7 +844,7 @@ async function loadMoreFeed(first=false){
    .abortSignal(controller.signal);
   result=await Promise.race([
    request,
-   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Le serveur vidéo ne répond pas assez vite.')),11000))
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Le serveur vidéo ne répond pas assez vite.')),20000))
   ]);
  }catch(e){
   controller.abort();clearTimeout(timeoutId);feedLoading=false;
