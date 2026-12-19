@@ -710,6 +710,8 @@ let myVideosSearchTimer=null;window.openMyVideos=()=>{$('myVideosCard').classLis
 
 let activePublicCreatorId=null,creatorVideoOffset=0,activeCreatorCode="";
 async function creatorSpaceApi(action,body={}){
+ const {data:{session:currentSession},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
+ if(currentSession&&currentSession.user?.is_anonymous!==true)throw new Error("Pour protéger votre session administrateur, ouvrez ALBERT-KA dans un autre onglet ou utilisez une session visiteur pour accéder à Mon espace.");
  await ensureVisitorSession();const {data,error}=await db.functions.invoke("albertka-creator-space",{body:{action,...body}});
  if(error)throw new Error(data?.error||error.message||"Service temporairement indisponible.");if(data?.error)throw new Error(data.error);return data||{};
 }
