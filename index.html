@@ -914,6 +914,7 @@ window.toggleComments=async id=>{
  if(!box.classList.contains('hidden')){box.classList.add('hidden');endReelInteraction();return}
  const card=beginReelInteraction('comments',id);if(!card)return;
  box.classList.remove('hidden');
+ let identity=box.querySelector('.comment-identity');if(!identity){identity=document.createElement('div');identity.className='comment-identity small muted';identity.style.cssText='margin:4px 0 10px;color:#ffd166;font-weight:800';box.insertBefore(identity,box.firstChild)}identity.textContent='Commentaire envoyé en tant que : '+(getActiveCreatorProfile()?.nom_affiche||'Visiteur ALBERT-KA');
  let close=box.querySelector('.comment-panel-close');
  if(!close){close=document.createElement('button');close.type='button';close.className='comment-panel-close';close.textContent='Fermer les commentaires';close.addEventListener('click',()=>{box.classList.add('hidden');endReelInteraction()});box.insertBefore(close,box.firstChild)}
  await refreshComments(id);
@@ -924,7 +925,7 @@ window.sendComment=async id=>{
  if(!body){alert('Écrivez votre commentaire avant de l’envoyer.');return}
  const send=$('comments-'+id)?.querySelector('[data-action="send-comment"]');if(send){if(send.dataset.busy==='1')return;send.dataset.busy='1';send.disabled=true}
  try{
-  const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)throw userError||new Error('Session utilisateur indisponible.');const {error}=await db.from('commentaires').insert({video_id:id,auteur_id:user.id,nom_auteur:name,contenu:body,statut:'publie'});if(error)throw error;
+  const {error}=await db.from('commentaires').insert({video_id:id,auteur_id:null,nom_auteur:name,contenu:body,statut:'publie'});if(error)throw error;
   $('comment-'+id).value='';await refreshComments(id);$('comments-'+id)?.classList.add('hidden');endReelInteraction();
  }catch(error){alert('Commentaire non envoyé : '+error.message)}
  finally{if(send){send.dataset.busy='0';send.disabled=false}}
