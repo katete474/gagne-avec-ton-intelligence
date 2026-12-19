@@ -99,7 +99,7 @@ body.install-notice-visible .video{height:calc(100dvh - 96px)}
 @media(max-width:380px){.reel-nav-controls{right:8px;gap:10px}.reel-nav-controls button{width:38px;height:38px;min-width:38px;font-size:23px}}
 
 /* Formulaire de soumission compact : les éléments essentiels visibles sans défilement */
-#submitCard.submit-compact{top:62px;bottom:8px;left:8px;right:8px;overflow:hidden;padding:10px;display:flex;flex-direction:column;gap:5px}
+#submitCard.submit-compact{top:62px;bottom:8px;left:8px;right:8px;overflow-x:hidden;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #submitCard.submit-compact .submit-heading{position:relative;top:auto;flex:0 0 auto;margin:-10px -10px 2px;padding:8px 10px;background:#111a2d}
 #submitCard.submit-compact .submit-back{margin-top:5px;padding:7px 10px}
 #submitCard.submit-compact .submit-brand{margin:2px auto 3px}
@@ -107,10 +107,10 @@ body.install-notice-visible .video{height:calc(100dvh - 96px)}
 #submitCard.submit-compact .submit-brand .logo span{font-size:19px}
 #submitCard.submit-compact .submit-brand .logo small{font-size:8px}
 #submitCard.submit-compact .submit-brief{margin:0 0 3px;text-align:center;font-size:11px;line-height:1.25}
-#submitCard.submit-compact .submit-fields{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;min-height:0}
+#submitCard.submit-compact .submit-fields{display:flex;flex-direction:column;align-items:stretch;gap:9px;width:100%;min-width:0;min-height:0;flex:0 0 auto}#submitCard.submit-compact .submit-fields>div{display:block;width:100%;min-width:0}#submitCard.submit-compact .submit-fields .field{display:block;width:100%;min-width:0}
 #submitCard.submit-compact label{display:block;font-size:11px;font-weight:750;margin:1px 0}
 #submitCard.submit-compact .field{margin:2px 0 4px;padding:8px 9px;font-size:13px;min-height:36px}
-#submitCard.submit-compact textarea.field{min-height:36px;height:36px;resize:none}
+#submitCard.submit-compact textarea.field{min-height:88px;height:88px;resize:vertical}
 #submitCard.submit-compact .submit-pick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:1px 0}
 #submitCard.submit-compact .submit-pick b{font-size:12px;white-space:nowrap}
 #submitCard.submit-compact .submit-pick button{padding:8px 10px;font-size:12px;flex:1}
@@ -860,3 +860,17 @@ loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
 window.addEventListener('online',()=>{if(!feedLoading&&!feedFinished&&feedOffset===0)scheduleFeedRetry()});
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
 </script></body></html>
+/* Formulaire de soumission : disposition verticale sans chevauchement sur mobile */
+#submitCard.submit-compact>*{flex-shrink:0;min-width:0}
+#submitCard.submit-compact .submit-heading{flex-shrink:0}
+#submitCard.submit-compact .notice,#submitCard.submit-compact .creator-search-panel{width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#submitCard.submit-compact .creator-search-panel{max-height:42vh!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#submitCard.submit-compact #existingProfileResults{max-height:180px!important;overflow-y:auto!important;display:flex!important;flex-direction:column!important;gap:8px!important}
+#submitCard.submit-compact .submit-pick{width:100%;min-width:0;flex-wrap:wrap;align-items:stretch}
+#submitCard.submit-compact .submit-pick>.row{width:100%;flex-wrap:wrap!important}
+#submitCard.submit-compact .submit-pick button{min-width:0;min-height:42px}
+#submitCard.submit-compact #videoCategory,#submitCard.submit-compact #videoCaption{width:100%;max-width:100%}
+#creatorResultsModal:not(.hidden){display:flex!important}
+#creatorResultsModal .modal-card{width:min(100%,420px);max-height:78dvh;min-height:0}
+#creatorResultsModal #creatorResultsList{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(max-height:700px){#submitCard.submit-compact{gap:7px}#submitCard.submit-compact .submit-brand{display:none}#submitCard.submit-compact .submit-brief{font-size:10px}#submitCard.submit-compact .field{padding:8px;min-height:36px}#submitCard.submit-compact textarea.field{min-height:76px;height:76px}}
