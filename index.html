@@ -34,6 +34,16 @@ body.install-notice-visible .video{height:calc(100dvh - 96px)}
 .reels-feed::-webkit-scrollbar{display:none}
 .video{height:calc(100dvh - 58px);min-height:420px;margin:0;border:0;border-radius:0;position:relative;display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:normal;background:#000;overflow:hidden}
 .video video{width:100%;height:100%;min-height:0;max-height:none;flex:1;aspect-ratio:auto;object-fit:contain;background:#000}
+/* Barre de progression discrète : recherche précise dans la vidéo courante */
+.video-progress{position:absolute;z-index:24;left:12px;right:12px;bottom:58px;width:calc(100% - 24px);height:12px;margin:0;padding:0;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;outline:none;background:linear-gradient(to right,#ffd166 0%,#ffd166 var(--played,0%),rgba(255,255,255,.42) var(--played,0%),rgba(255,255,255,.42) 100%);cursor:pointer;touch-action:pan-x;opacity:.78;transition:opacity .15s}
+.video-progress:focus-visible,.video-progress:active{opacity:1}
+.video-progress::-webkit-slider-runnable-track{height:3px;border-radius:99px;background:transparent}
+.video-progress::-moz-range-track{height:3px;border-radius:99px;background:transparent}
+.video-progress::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;margin-top:-3px;border:1px solid #fff;border-radius:50%;background:#ffd166;box-shadow:0 1px 5px #0009}
+.video-progress::-moz-range-thumb{width:8px;height:8px;border:1px solid #fff;border-radius:50%;background:#ffd166;box-shadow:0 1px 5px #0009}
+.video-progress:disabled{opacity:.25;cursor:default}
+@media(hover:hover){.video-progress{opacity:.48}.video:hover .video-progress,.video-progress:focus-visible{opacity:1}}
+
 .video-body{position:absolute;left:0;right:0;bottom:0;padding:70px 14px 112px;background:linear-gradient(transparent,rgba(0,0,0,.82));pointer-events:none}
 .video-body>*{pointer-events:auto}
 .creator{margin-bottom:7px}
@@ -800,7 +810,28 @@ async function loadMoreFeed(first=false){
  for(let i=0;i<data.length;i++){
   const v=data[i],url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   card.className='video';card.dataset.videoId=v.id;
-  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+(first&&i===0?'auto':'metadata')+'" src="'+esc(url)+'"></video><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'">AK</div><div><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
+  card.innerHTML='<video autoplay muted playsinline webkit-playsinline preload="'+(first&&i===0?'auto':'metadata')+'" src="'+esc(url)+'"></video><input class="video-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Avancer ou reculer dans cette vidéo" title="Avancer ou reculer dans cette vidéo"><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'">AK</div><div><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
+  const reelVideo=card.querySelector('video'),progress=card.querySelector('.video-progress');
+  const updateProgress=()=>{
+   if(!reelVideo||!progress)return;
+   const duration=Number.isFinite(reelVideo.duration)&&reelVideo.duration>0?reelVideo.duration:0;
+   const value=duration?Math.round((reelVideo.currentTime/duration)*1000):0;
+   progress.value=String(value);
+   progress.style.setProperty('--played',value/10+'%');
+   progress.disabled=!duration;
+  };
+  reelVideo.addEventListener('loadedmetadata',updateProgress);
+  reelVideo.addEventListener('durationchange',updateProgress);
+  reelVideo.addEventListener('timeupdate',updateProgress);
+  reelVideo.addEventListener('seeking',updateProgress);
+  reelVideo.addEventListener('seeked',updateProgress);
+  progress.addEventListener('input',()=>{
+   const duration=reelVideo.duration;
+   if(Number.isFinite(duration)&&duration>0)reelVideo.currentTime=(Number(progress.value)/1000)*duration;
+   updateProgress();
+  });
+  ['pointerdown','touchstart','click'].forEach(type=>progress.addEventListener(type,event=>event.stopPropagation(),{passive:type!=='click'}));
+  progress.addEventListener('keydown',event=>event.stopPropagation());
   const likeButton=card.querySelector('[data-action="like"]'),commentsButton=card.querySelector('[data-action="comments"]'),sendButton=card.querySelector('[data-action="send-comment"]');
   likeButton.addEventListener('click',()=>reactVideo(v.id,likeButton));
   commentsButton.addEventListener('click',()=>toggleComments(v.id));
