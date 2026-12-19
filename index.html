@@ -450,6 +450,8 @@ try{
  ]);
  ({createClient}=loaded);
 }catch(e){
+ window.hideAkSplash?.();
+ const splash=document.getElementById('akSplash');if(splash){splash.style.pointerEvents='none';splash.remove()}
  const feed=document.getElementById('feed');
  if(feed)feed.innerHTML='<div class="feed-status feed-error">Le module vidéo ne peut pas démarrer. Vérifiez Internet puis rechargez l’application.<button type="button" onclick="location.reload()">Recharger l’application</button></div>';
  console.error('Initialisation ALBERT-KA impossible :',e);
@@ -810,6 +812,8 @@ async function loadMoreFeed(first=false){
   ]);
  }catch(e){
   controller.abort();clearTimeout(timeoutId);feedLoading=false;
+  window.hideAkSplash?.();
+  const splash=document.getElementById('akSplash');if(splash){splash.style.pointerEvents='none';splash.remove()}
   console.warn('Chargement du fil vidéo impossible',e);
   if(feedOffset===0){showFeedStatus('Connexion vidéo en cours… nouvelle tentative automatique.',true,true);scheduleFeedRetry()}
   else{showFeedStatus('La suite des vidéos est momentanément indisponible.',true,true)}
@@ -1311,7 +1315,7 @@ function showNewPublishedNotice(){
 setInterval(async()=>{const feed=$('feed');const connection=navigator.connection;if(!feed||document.hidden||!navigator.onLine||feedLoading||(connection?.saveData||/2g/.test(connection?.effectiveType||'')))return;try{const {data,error}=await db.from('videos').select('id').eq('statut','publiee').order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data)return;const first=feed.querySelector('.video[data-video-id]');if(!first||first.dataset.videoId!==data.id){if(feed.scrollTop<120)loadFeed().catch(e=>console.warn('Actualisation périodique',e));else showNewPublishedNotice()}}catch(e){console.warn('Vérification périodique des vidéos',e)}},60000);
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
-loadFeed().catch(e=>{console.warn('Démarrage du fil ALBERT-KA',e);scheduleFeedRetry()});
+loadFeed().catch(e=>{feedLoading=false;window.hideAkSplash?.();const splash=document.getElementById('akSplash');if(splash){splash.style.pointerEvents='none';splash.remove()}console.warn('Démarrage du fil ALBERT-KA',e);showFeedStatus('Le fil vidéo n’a pas pu démarrer. Touchez Réessayer.',true,true);scheduleFeedRetry()});
 // Synchronisation légère : une vérification espacée remplace le flux temps réel permanent.
 // Elle est suspendue lorsque l'application est masquée, hors ligne ou en mode économie de données.
 
