@@ -389,13 +389,22 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
 #submitCard.submit-compact #newProfileNameBox p,#submitCard.submit-compact #submitCreatorCodeBox p{margin:5px 0 0;line-height:1.35}
 #submitCard.submit-compact .submit-fields{margin-top:5px}
 
-/* Signature lumineuse multicolore sur l’auteur et la légende, uniquement pendant la lecture. */
+/* Texte de l’auteur et description : couleurs lumineuses changeantes, avec contour sombre permanent pour préserver le contraste. */
 .video.is-playing .video-body .creator-name-link,
-.video.is-playing .video-body .caption{background:linear-gradient(90deg,#fff36b,#ff79c6,#78e8ff,#9bff9a,#ffb45e,#fff36b)!important;background-size:260% 100%!important;background-position:0% 50%;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;animation:akRainbowGlow 3.2s linear infinite!important;text-shadow:0 0 7px #ffffff55,0 0 13px #ff5bd455!important;}
-.video.is-playing .video-body .creator-name-link{filter:drop-shadow(0 0 5px #ff7bd6)!important;}
-.video.is-playing .video-body .caption{filter:drop-shadow(0 0 4px #52dfff)!important;}
-@keyframes akRainbowGlow{0%{background-position:0% 50%;filter:hue-rotate(0deg)}50%{background-position:100% 50%;filter:hue-rotate(35deg)}100%{background-position:0% 50%;filter:hue-rotate(0deg)}}
-@media(prefers-reduced-motion:reduce){.video.is-playing .video-body .creator-name-link,.video.is-playing .video-body .caption{animation:none!important;background-position:50% 50%!important}}
+.video.is-playing .video-body .caption{
+ background-image:linear-gradient(90deg,#ffffff 0%,#ffe34d 12%,#ff65bd 25%,#55eaff 38%,#7dff8a 51%,#ff9b43 64%,#bd8cff 77%,#ffffff 90%,#ffe34d 100%)!important;
+ background-size:300% 100%!important;background-position:0% 50%;
+ -webkit-background-clip:text!important;background-clip:text!important;
+ -webkit-text-fill-color:transparent!important;color:#fff!important;
+ animation:akRainbowGlow 1.15s linear infinite!important;
+ -webkit-text-stroke:.45px rgba(0,0,0,.9);
+ paint-order:stroke fill;
+ filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 3px #000)!important;
+}
+.video.is-playing .video-body .creator-name-link{font-size:13px!important;font-weight:950!important;letter-spacing:.15px!important}
+.video.is-playing .video-body .caption{font-weight:850!important;line-height:1.35!important}
+@keyframes akRainbowGlow{0%{background-position:0% 50%;filter:hue-rotate(0deg) drop-shadow(0 1px 2px #000)}25%{background-position:75% 50%;filter:hue-rotate(35deg) drop-shadow(0 1px 2px #000)}50%{background-position:150% 50%;filter:hue-rotate(80deg) drop-shadow(0 1px 2px #000)}75%{background-position:225% 50%;filter:hue-rotate(145deg) drop-shadow(0 1px 2px #000)}100%{background-position:300% 50%;filter:hue-rotate(0deg) drop-shadow(0 1px 2px #000)}}
+@media(prefers-reduced-motion:reduce){.video.is-playing .video-body .creator-name-link,.video.is-playing .video-body .caption{animation:none!important;background-position:50% 50%!important;-webkit-text-fill-color:#fff!important;color:#fff!important;-webkit-text-stroke:.7px #000!important}}
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false;window.hideAkSplash=function(){if(done)return;done=true;if(splash.parentNode)splash.parentNode.removeChild(splash)};window.setTimeout(window.hideAkSplash,4000)})();</script><main class="wrap reels-app">
