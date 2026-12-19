@@ -782,7 +782,6 @@ function createVideoCard(v,preload='metadata'){
   const privateButton=document.createElement('button');privateButton.type='button';privateButton.textContent='✉ Message privé';privateButton.addEventListener('click',()=>openPrivateMessage(v.id));actionsBar.insertBefore(privateButton,card.querySelector('.download-video'));
   const addVideoButton=document.createElement('button');addVideoButton.type='button';addVideoButton.dataset.openSubmit='1';addVideoButton.textContent='＋ Ajouter une vidéo';actionsBar.appendChild(addVideoButton);
   const creatorNameButton=card.querySelector('.creator-name-link');if(creatorNameButton&&v.createur_id)creatorNameButton.addEventListener('click',()=>openCreatorProfile(v.createur_id));
-  const reelVideo=card.querySelector('video');
   reelVideo.addEventListener('ended',()=>advanceReel(reelVideo));
   return card;
  }
