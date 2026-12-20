@@ -492,6 +492,7 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
   // Piste audio de la vidéo « Anniversaire de ma fille » publiée par Willy Mukendi.
   // Le lecteur vidéo reste invisible : seule sa piste sonore accompagne le formulaire.
   const birthdayAudio=document.createElement('video');
+  window.birthdayAudio=birthdayAudio;
   birthdayAudio.crossOrigin='anonymous';
   birthdayAudio.src='https://gvuvtsbnxoqmbvjpfrjo.supabase.co/storage/v1/object/public/albertka-videos/visiteurs/2273a884-cf23-4538-b372-875e1d6d122f/1797618240561-1000005711.mp4';
   birthdayAudio.loop=true;
@@ -653,16 +654,16 @@ async function makeCelebrationPhotoVideo(photo){
   ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
   say('Préparation de la mélodie intégrée…');
-  birthdayAudio.preload='auto';
-  if(birthdayAudio.readyState<2)await new Promise((resolve,reject)=>{
+  window.birthdayAudio.preload='auto';
+  if(window.birthdayAudio.readyState<2)await new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>reject(new Error('La mélodie intégrée ne se charge pas. Réessayez avec une meilleure connexion.')),20000);
-   birthdayAudio.addEventListener('canplay',()=>{clearTimeout(timer);resolve()},{once:true});
-   birthdayAudio.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Impossible de charger la mélodie intégrée.'))},{once:true});
-   birthdayAudio.load();
+   window.birthdayAudio.addEventListener('canplay',()=>{clearTimeout(timer);resolve()},{once:true});
+   window.birthdayAudio.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Impossible de charger la mélodie intégrée.'))},{once:true});
+   window.birthdayAudio.load();
   });
-  birthdayAudio.pause();try{birthdayAudio.currentTime=0}catch(_){}
-  await birthdayAudio.play();
-  const audioCapture=birthdayAudio.captureStream?birthdayAudio.captureStream():birthdayAudio.mozCaptureStream?.();
+  window.birthdayAudio.pause();try{window.birthdayAudio.currentTime=0}catch(_){}
+  await window.birthdayAudio.play();
+  const audioCapture=window.birthdayAudio.captureStream?window.birthdayAudio.captureStream():window.birthdayAudio.mozCaptureStream?.();
   const audioTracks=audioCapture?.getAudioTracks?.()||[];
   if(!audioTracks.length)throw new Error('Le navigateur ne permet pas de récupérer la piste musicale. Essayez avec Chrome à jour.');
   const canvasStream=canvas.captureStream(15),stream=new MediaStream([...canvasStream.getVideoTracks(),...audioTracks]);
@@ -677,7 +678,7 @@ async function makeCelebrationPhotoVideo(photo){
    recorder.start(500);setTimeout(()=>{if(recorder.state!=='inactive')recorder.stop()},10000);
   });
   stream.getTracks().forEach(t=>t.stop());canvasStream.getTracks().forEach(t=>t.stop());
-  birthdayAudio.pause();try{birthdayAudio.currentTime=0}catch(_){}
+  window.birthdayAudio.pause();try{window.birthdayAudio.currentTime=0}catch(_){}
   if(!blob.size)throw new Error('Le fichier musical créé est vide. Réessayez.');
   selectedVideoFile=new File([blob],'albertka-photo-musicale-'+Date.now()+'.webm',{type:'video/webm',lastModified:Date.now()});
   videoDuration=10;celebrationPhotoReady=true;
