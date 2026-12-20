@@ -586,6 +586,7 @@ const ADMIN_EMAIL='adralbakatetekabango@gmail.com';
 const db=createClient(SUPABASE_URL,SUPABASE_KEY);
 let adminUser=null,isAdmin=false,activeTab='videos',videoDuration=0,videoPrice=0,paymentSettings={orange:'0895356974',airtel:'',nom:'Albert Katete kabango',tarif_minute_fc:100};
 const $=id=>document.getElementById(id);
+const birthdayAudio=window.birthdayAudio; // Lecteur audio créé dans le script d'initialisation.
 let submitPausedReel=null;
 let submitPausedReelWasPlaying=false;
 function pauseFeedForSubmit(){
