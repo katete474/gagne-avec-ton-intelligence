@@ -860,7 +860,7 @@ async function openPhoneCamera(mode){
   showMsg('submitMsg',message,true);
  }
 }
-function startCameraRecording(){
+async function startCameraRecording(){
  if(!phoneCameraStream)return showMsg('submitMsg','Ouvrez d’abord la caméra.',true);
  try{
   let recordStream=phoneCameraStream;
