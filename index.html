@@ -724,7 +724,7 @@ async function makeCelebrationPhotoVideo(photo){
  try{
   const img=new Image();
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Impossible de lire cette photo.'));img.src=imageUrl});
-  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;
+  const canvas=document.createElement('canvas');canvas.width=480;canvas.height=854;
   const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Préparation de la photo impossible.');
   const scale=Math.max(canvas.width/img.width,canvas.height/img.height),w=img.width*scale,h=img.height*scale;
   const draw=()=>{ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h)};
@@ -745,19 +745,19 @@ async function makeCelebrationPhotoVideo(photo){
   audioCapture=music.captureStream?music.captureStream():(music.mozCaptureStream?music.mozCaptureStream():null);
   const audioTracks=audioCapture?.getAudioTracks?.().filter(t=>t.readyState==='live')||[];
   if(!audioTracks.length)throw new Error('La piste musicale ne peut pas être enregistrée sur ce navigateur. Mettez Chrome à jour puis réessayez.');
-  canvasStream=canvas.captureStream(24);
+  canvasStream=canvas.captureStream(1);
   const videoTracks=canvasStream.getVideoTracks().filter(t=>t.readyState==='live');
   if(!videoTracks.length)throw new Error('La photo ne peut pas être convertie en vidéo sur ce téléphone.');
-  const redraw=()=>{draw();animationFrame=requestAnimationFrame(redraw)};animationFrame=requestAnimationFrame(redraw);
+  // La photo est fixe : pas de boucle d’animation, pour limiter la charge du téléphone.
   // Seuls l’image animée et la piste audio du lecteur musical sont enregistrées.
   // Aucun microphone ni son de caméra n’est ajouté à la publication photo.
   stream=new MediaStream([...videoTracks,...audioTracks]);
   const mime=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
   if(!mime)throw new Error('Le format vidéo avec musique n’est pas pris en charge sur ce téléphone. Essayez Chrome à jour.');
-  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:1000000,audioBitsPerSecond:128000});
+  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:220000,audioBitsPerSecond:96000});
   const chunks=[];
   const durationText=durationLabel(musicDuration);
-  say('Création de la vidéo photo + musique ('+durationText+')… veuillez patienter jusqu’à la fin de la mélodie.');
+  say('Préparation légère de la vidéo ('+durationText+'). Gardez l’application ouverte jusqu’à la fin de la musique.');
   const blob=await new Promise((resolve,reject)=>{
    let settled=false,hardTimer=null,endedHandler=null;
    const finish=(err,value)=>{if(settled)return;settled=true;clearTimeout(hardTimer);music.removeEventListener('ended',endedHandler);err?reject(err):resolve(value)};
@@ -784,7 +784,6 @@ async function makeCelebrationPhotoVideo(photo){
   say('Votre photo est prête avec la mélodie ALBERT-KA complète ('+durationText+'). Le son provient uniquement de la piste musicale intégrée.');
   action.classList.remove('hidden');action.disabled=false;choose.textContent='Changer la photo';
  }finally{
-  if(animationFrame)cancelAnimationFrame(animationFrame);
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
   if(audioCapture)audioCapture.getTracks().forEach(t=>t.stop());
