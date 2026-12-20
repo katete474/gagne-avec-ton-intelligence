@@ -719,6 +719,8 @@ async function makeCelebrationPhotoVideo(photo){
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('La création de photo musicale n’est pas prise en charge par ce navigateur. Essayez avec Chrome à jour.');
  const imageUrl=URL.createObjectURL(photo);
  let canvasStream=null,audioCapture=null,stream=null,animationFrame=0;
+ const music=window.birthdayAudio;
+ const originalLoop=music?.loop;
  try{
   const img=new Image();
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Impossible de lire cette photo.'));img.src=imageUrl});
@@ -727,59 +729,66 @@ async function makeCelebrationPhotoVideo(photo){
   const scale=Math.max(canvas.width/img.width,canvas.height/img.height),w=img.width*scale,h=img.height*scale;
   const draw=()=>{ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h)};
   draw();
-  say('Chargement de la mélodie ALBERT-KA…');
-  const music=window.birthdayAudio;
+  say('Chargement de la mélodie originale ALBERT-KA…');
   if(!music)throw new Error('La mélodie intégrée est momentanément indisponible. Rechargez l’application.');
-  music.crossOrigin='anonymous';music.preload='auto';music.muted=false;music.volume=1;
+  music.crossOrigin='anonymous';music.preload='auto';music.muted=false;music.volume=1;music.loop=false;
+  music.pause();try{music.currentTime=0}catch(_){}
   if(music.readyState<2)await new Promise((resolve,reject)=>{
    let done=false;const finish=(err)=>{if(done)return;done=true;clearTimeout(timer);music.removeEventListener('canplay',ready);music.removeEventListener('error',failed);err?reject(err):resolve()};
    const ready=()=>finish(),failed=()=>finish(new Error('Impossible de charger la mélodie intégrée. Réessayez.'));
-   const timer=setTimeout(()=>finish(new Error('La mélodie intégrée ne se charge pas. Réessayez avec une meilleure connexion.')),25000);
+   const timer=setTimeout(()=>finish(new Error('La mélodie intégrée ne se charge pas. Réessayez avec une meilleure connexion.')),30000);
    music.addEventListener('canplay',ready,{once:true});music.addEventListener('error',failed,{once:true});music.load();
   });
-  music.pause();try{music.currentTime=0}catch(_){}
-  await music.play();
+  const musicDuration=Number(music.duration);
+  if(!Number.isFinite(musicDuration)||musicDuration<=0)throw new Error('La durée de la mélodie n’a pas pu être détectée. Réessayez.');
+  if(musicDuration>=180)throw new Error('La mélodie dépasse la limite de 3 minutes autorisée pour une publication.');
   audioCapture=music.captureStream?music.captureStream():(music.mozCaptureStream?music.mozCaptureStream():null);
-  const audioTracks=audioCapture?.getAudioTracks?.().filter(t=>t.readyState==='live'&&!t.muted)||[];
+  const audioTracks=audioCapture?.getAudioTracks?.().filter(t=>t.readyState==='live')||[];
   if(!audioTracks.length)throw new Error('La piste musicale ne peut pas être enregistrée sur ce navigateur. Mettez Chrome à jour puis réessayez.');
   canvasStream=canvas.captureStream(24);
   const videoTracks=canvasStream.getVideoTracks().filter(t=>t.readyState==='live');
   if(!videoTracks.length)throw new Error('La photo ne peut pas être convertie en vidéo sur ce téléphone.');
   const redraw=()=>{draw();animationFrame=requestAnimationFrame(redraw)};animationFrame=requestAnimationFrame(redraw);
+  // Seuls l’image animée et la piste audio du lecteur musical sont enregistrées.
+  // Aucun microphone ni son de caméra n’est ajouté à la publication photo.
   stream=new MediaStream([...videoTracks,...audioTracks]);
   const mime=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
   if(!mime)throw new Error('Le format vidéo avec musique n’est pas pris en charge sur ce téléphone. Essayez Chrome à jour.');
   const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:1000000,audioBitsPerSecond:128000});
   const chunks=[];
-  say('Création du fichier photo + musique… veuillez patienter.');
+  const durationText=durationLabel(musicDuration);
+  say('Création de la vidéo photo + musique ('+durationText+')… veuillez patienter jusqu’à la fin de la mélodie.');
   const blob=await new Promise((resolve,reject)=>{
-   let settled=false,stopTimer=null,hardTimer=null;
-   const finish=(err,value)=>{if(settled)return;settled=true;clearTimeout(stopTimer);clearTimeout(hardTimer);err?reject(err):resolve(value)};
+   let settled=false,hardTimer=null,endedHandler=null;
+   const finish=(err,value)=>{if(settled)return;settled=true;clearTimeout(hardTimer);music.removeEventListener('ended',endedHandler);err?reject(err):resolve(value)};
    recorder.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
    recorder.onerror=e=>finish(new Error(e.error?.message||'Erreur pendant la création du fichier musical.'));
    recorder.onstop=()=>finish(null,new Blob(chunks,{type:recorder.mimeType||mime}));
-   recorder.onstart=()=>{
-    stopTimer=setTimeout(()=>{
-     try{if(recorder.state==='recording')recorder.requestData()}catch(_){}
-     setTimeout(()=>{if(recorder.state!=='inactive')recorder.stop()},350);
-    },10000);
+   endedHandler=()=>{
+    try{if(recorder.state==='recording')recorder.requestData()}catch(_){}
+    setTimeout(()=>{try{if(recorder.state!=='inactive')recorder.stop()}catch(_){}},200);
    };
-   hardTimer=setTimeout(()=>{try{if(recorder.state!=='inactive')recorder.stop()}catch(_){}finish(new Error('La création du fichier prend trop de temps. Réessayez.'))},18000);
-   try{recorder.start(1000)}catch(e){finish(new Error('Impossible de démarrer la création du fichier : '+(e.message||'erreur')))}
+   hardTimer=setTimeout(()=>{try{if(recorder.state!=='inactive')recorder.stop()}catch(_){}finish(new Error('La création du fichier a dépassé la durée prévue. Réessayez.'))},Math.ceil(musicDuration*1000)+20000);
+   try{
+    recorder.start(1000);
+    music.addEventListener('ended',endedHandler,{once:true});
+    music.currentTime=0;
+    music.play().catch(e=>{try{if(recorder.state!=='inactive')recorder.stop()}catch(_){}finish(new Error('Impossible de démarrer la mélodie : '+(e.message||'lecture bloquée')))});
+   }catch(e){finish(new Error('Impossible de démarrer la création du fichier : '+(e.message||'erreur')))}
   });
   if(!blob||blob.size<12000)throw new Error('Le fichier photo-musique est incomplet. Vérifiez la mélodie et réessayez.');
   const ext=(recorder.mimeType||mime).includes('mp4')?'mp4':'webm';
   selectedVideoFile=new File([blob],'albertka-photo-musicale-'+Date.now()+'.'+ext,{type:recorder.mimeType||mime,lastModified:Date.now()});
-  videoDuration=10;celebrationPhotoReady=true;
-  $('durationText').textContent='0 min 10 s';$('durationBox').classList.remove('hidden');
-  say('Votre photo est prête avec la musique ALBERT-KA. Choisissez votre profil et votre célébration, puis appuyez sur « Soumettre la photo avec musique ».');
+  videoDuration=musicDuration;celebrationPhotoReady=true;
+  $('durationText').textContent=durationText;$('durationBox').classList.remove('hidden');
+  say('Votre photo est prête avec la mélodie ALBERT-KA complète ('+durationText+'). Le son provient uniquement de la piste musicale intégrée.');
   action.classList.remove('hidden');action.disabled=false;choose.textContent='Changer la photo';
  }finally{
   if(animationFrame)cancelAnimationFrame(animationFrame);
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
   if(audioCapture)audioCapture.getTracks().forEach(t=>t.stop());
-  if(window.birthdayAudio){window.birthdayAudio.pause();try{window.birthdayAudio.currentTime=0}catch(_){}}
+  if(music){music.pause();try{music.currentTime=0}catch(_){}music.loop=originalLoop??true}
   URL.revokeObjectURL(imageUrl);
  }
 }
