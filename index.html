@@ -716,59 +716,68 @@ async function makeCelebrationPhotoVideo(photo){
  const say=m=>{status.textContent=m;status.classList.remove('hidden','error')};
  if(!photo||!['image/jpeg','image/png','image/webp'].includes(photo.type))throw new Error('Choisissez une photo JPG, PNG ou WebP.');
  if(photo.size>12*1024*1024)throw new Error('La photo doit faire 12 Mo maximum.');
- if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Votre navigateur ne prend pas en charge cette fonction.');
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Votre navigateur ne prend pas en charge la création vidéo.');
  const music=window.birthdayAudio,imageUrl=URL.createObjectURL(photo);
- let canvasStream=null,audioCapture=null,stream=null,recordTimer=null;
+ let canvasStream=null,stream=null,audioContext=null,audioDestination=null,recordTimer=null,audioSource=null;
  try{
   if(!music)throw new Error('La mélodie est indisponible. Rechargez l’application.');
-  say('Préparation de votre photo musicale…');
+  say('Préparation de la photo et de la mélodie…');
   const img=new Image();
-  await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=imageUrl});
+  await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('Photo illisible.'));img.src=imageUrl});
   const canvas=document.createElement('canvas');canvas.width=360;canvas.height=640;
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Photo illisible.');
   const scale=Math.max(360/img.width,640/img.height),w=img.width*scale,h=img.height*scale;
   ctx.fillStyle='#000';ctx.fillRect(0,0,360,640);ctx.drawImage(img,(360-w)/2,(640-h)/2,w,h);
-  music.pause();music.loop=false;music.muted=false;music.volume=1;music.preload='auto';
+  music.pause();music.loop=true;music.muted=false;music.volume=1;music.preload='auto';
   try{music.currentTime=0}catch(_){}
   if(music.readyState<2)await new Promise((ok,no)=>{
-   const timer=setTimeout(()=>{clean();no(new Error('La mélodie ne se charge pas. Réessayez.'))},20000);
+   let timer=setTimeout(()=>{clean();no(new Error('La mélodie ne se charge pas. Vérifiez la connexion puis réessayez.'))},20000);
    const ready=()=>{clean();ok()},fail=()=>{clean();no(new Error('Impossible de charger la mélodie.'))};
    function clean(){clearTimeout(timer);music.removeEventListener('canplay',ready);music.removeEventListener('error',fail)}
    music.addEventListener('canplay',ready,{once:true});music.addEventListener('error',fail,{once:true});music.load();
   });
-  audioCapture=music.captureStream?music.captureStream():(music.mozCaptureStream?music.mozCaptureStream():null);
-  const audioTracks=audioCapture?.getAudioTracks?.().filter(t=>t.readyState==='live')||[];
-  if(!audioTracks.length)throw new Error('La piste musicale ne peut pas être lue. Rechargez puis réessayez.');
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)throw new Error('Le navigateur ne prend pas en charge la piste musicale.');
+  audioContext=window.__akPhotoAudioContext||(window.__akPhotoAudioContext=new AudioCtx());
+  if(audioContext.state==='suspended')await audioContext.resume();
+  audioDestination=audioContext.createMediaStreamDestination();
+  audioSource=music.__akPhotoAudioSource;
+  if(!audioSource){audioSource=audioContext.createMediaElementSource(music);music.__akPhotoAudioSource=audioSource}
+  audioSource.connect(audioDestination);
+  const audioTracks=audioDestination.stream.getAudioTracks().filter(t=>t.readyState==='live');
+  if(!audioTracks.length)throw new Error('La piste musicale ne démarre pas sur ce navigateur.');
   canvasStream=canvas.captureStream(2);
   stream=new MediaStream([...canvasStream.getVideoTracks(),...audioTracks]);
   const mime=['video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
   if(!mime)throw new Error('Format vidéo non pris en charge sur ce téléphone.');
-  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:160000,audioBitsPerSecond:64000});
+  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:140000,audioBitsPerSecond:64000});
   const chunks=[];
-  say('Création de la vidéo (15 secondes)…');
+  say('Création de votre vidéo avec musique (40 secondes)…');
   const blob=await new Promise((resolve,reject)=>{
    let done=false;
    const finish=err=>{if(done)return;done=true;clearTimeout(recordTimer);err?reject(err):resolve(new Blob(chunks,{type:mime}))};
    recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
-   recorder.onerror=()=>finish(new Error('La création a échoué. Réessayez.'));
+   recorder.onerror=()=>finish(new Error('La création de la vidéo a échoué. Réessayez.'));
    recorder.onstop=()=>finish();
    try{
     recorder.start(1000);
     music.currentTime=0;
-    music.play().then(()=>{recordTimer=setTimeout(()=>{try{if(recorder.state!=='inactive')recorder.stop()}catch(_){finish(new Error('Arrêt de la création impossible.'))}},15000)}).catch(()=>{try{recorder.stop()}catch(_){}finish(new Error('La mélodie ne démarre pas. Touchez à nouveau pour réessayer.'))});
-   }catch(e){finish(new Error('Impossible de créer la vidéo.'))}
+    music.play().then(()=>{
+     recordTimer=setTimeout(()=>{try{if(recorder.state!=='inactive')recorder.stop()}catch(_){finish(new Error('Arrêt de la création impossible.'))}},40000);
+    }).catch(()=>{try{recorder.stop()}catch(_){}finish(new Error('La mélodie ne démarre pas. Touchez pour réessayer.'))});
+   }catch(e){finish(new Error('Impossible de démarrer la création vidéo.'))}
   });
-  if(!blob||blob.size<1000)throw new Error('La vidéo n’a pas pu être créée. Réessayez.');
+  if(!blob||blob.size<1000)throw new Error('La vidéo créée est vide. Vérifiez la mélodie puis réessayez.');
   selectedVideoFile=new File([blob],'albertka-photo-'+Date.now()+'.webm',{type:mime,lastModified:Date.now()});
-  videoDuration=15;celebrationPhotoReady=true;
-  $('durationText').textContent='00:15';$('durationBox').classList.remove('hidden');
-  say('Photo prête avec la mélodie (15 secondes).');
+  videoDuration=40;celebrationPhotoReady=true;
+  $('durationText').textContent='00:40';$('durationBox').classList.remove('hidden');
+  say('Votre vidéo photo-musique de 40 secondes est prête.');
   action.classList.remove('hidden');action.disabled=false;choose.textContent='Changer la photo';
  }finally{
   if(recordTimer)clearTimeout(recordTimer);
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
-  if(audioCapture)audioCapture.getTracks().forEach(t=>t.stop());
+  if(audioDestination&&audioSource){try{audioSource.disconnect(audioDestination)}catch(_){}}
   music.pause();try{music.currentTime=0}catch(_){}music.loop=true;
   URL.revokeObjectURL(imageUrl);
  }
