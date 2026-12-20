@@ -434,6 +434,18 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
   transform:none!important;
  }
 }
+
+/* Choix initial clair entre vidéo et photo musicale */
+.submit-type-chooser{padding:14px 2px 22px;text-align:center}
+.submit-type-chooser h2{font-size:22px;margin:8px 0 6px;color:#fff}
+.submit-type-chooser>p{font-size:14px;color:#c4d0e2;margin:0 0 18px}
+.submit-type-option{display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:82px!important;margin:12px 0!important;padding:14px!important;border:2px solid #f4c84e!important;border-radius:17px!important;background:linear-gradient(135deg,#f6cf59,#dcae32)!important;color:#142039!important;text-align:left!important;box-shadow:0 5px 16px #0005!important;white-space:normal!important}
+.submit-type-photo{border-color:#83e4aa!important;background:linear-gradient(135deg,#236c43,#12452d)!important;color:#fff!important}
+.submit-type-option .submit-type-icon{display:flex;flex:0 0 48px;width:48px;height:48px;align-items:center;justify-content:center;border-radius:14px;background:#fff4;font-size:25px;font-weight:900}
+.submit-type-option b{display:block;font-size:17px;line-height:1.25}
+.submit-type-option small{display:block;margin-top:5px;font-size:12px;line-height:1.35;opacity:.9}
+.submit-flow-back{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0 12px}
+.submit-flow-back span{font-size:12px;color:#b9c9dc;font-weight:700}
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false,ready=false,started=Date.now(),callbacks=[];function finish(){if(done||!ready)return;var remaining=Math.max(0,15000-(Date.now()-started));if(remaining){window.setTimeout(finish,remaining);return}done=true;window.stopBirthdayMusic?.();if(splash.parentNode)splash.parentNode.removeChild(splash);callbacks.splice(0).forEach(function(fn){try{fn()}catch(e){console.warn(e)}})}window.hideAkSplash=function(after){if(typeof after==="function")callbacks.push(after);ready=true;finish()}})();</script><main class="wrap reels-app">
@@ -819,12 +831,12 @@ function submitVideo(){
  if(!file||!duration)return showMsg('submitMsg','Choisissez une vidéo de moins de 3 minutes et attendez la vérification de sa durée.',true);
  if(file.size>50*1024*1024)return showMsg('submitMsg','La vidéo dépasse la capacité technique maximale actuelle de 50 Mo.',true);
  if(duration>=180)return showMsg('submitMsg','Vidéo refusée : 3 minutes ou plus. Réduisez-la à moins de 3 minutes.',true);
- const btn=$('submitBtn');if(btn.disabled)return;
+ const isPhotoPublication=$('submitCard').dataset.submissionType==='photo';const btn=$(isPhotoPublication?'submitPhotoBtn':'submitBtn');if(btn.disabled)return;
  btn.disabled=true;btn.textContent='Soumission en cours…';
  // On ferme immédiatement le formulaire : le transfert continue pendant que l’utilisateur retrouve le fil vidéo.
  $('submitCard').classList.add('hidden');document.body.classList.remove('ak-submit-open');$('videoSourceChooser')?.classList.add('hidden');window.stopBirthdayMusic?.();resumeFeedAfterSubmit();
  $('myVideosCard')?.classList.add('hidden');
- showSubmitToast(file.size>6*1024*1024?'Préparation du transfert sécurisé…':'Envoi de votre vidéo en cours…');
+ showSubmitToast(file.size>6*1024*1024?'Préparation du transfert sécurisé…':(isPhotoPublication?'Envoi de votre photo musicale en cours…':'Envoi de votre vidéo en cours…'));
  (async()=>{
   try{
    await ensureVisitorSession();
@@ -856,13 +868,13 @@ function submitVideo(){
    $('submitMsg').classList.add('hidden');
    // Actualise le fil sans retarder le message de réussite.
    loadFeed().catch(error=>console.warn('Actualisation du fil après publication :',error));
-   showSubmitToast('Votre vidéo a été envoyée avec succès !');
+   showSubmitToast(isPhotoPublication?'Votre photo avec la musique ALBERT-KA a été publiée avec succès !':'Votre vidéo a été envoyée avec succès !');
   }catch(error){
    console.error('Soumission vidéo échouée :',error);
    document.body.classList.add('ak-submit-open');pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
    showSubmitToast('Échec de l’envoi : '+(error.message||'Veuillez réessayer.'),true);
    showMsg('submitMsg','Votre vidéo n’a pas été envoyée. Vérifiez votre connexion puis réessayez. Détail : '+(error.message||'erreur inconnue'),true);
-  }finally{btn.disabled=false;btn.textContent='Envoyer gratuitement ma vidéo'}
+  }finally{btn.disabled=false;btn.textContent=isPhotoPublication?'♫ Soumettre ma photo avec la musique':'Envoyer gratuitement ma vidéo'}
  })();
 }
 window.submitVideo=submitVideo;
