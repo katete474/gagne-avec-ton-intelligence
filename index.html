@@ -1090,6 +1090,16 @@ function createVideoCard(v,preload='metadata'){
    progress.disabled=!duration;
   };
   reelVideo.addEventListener('loadedmetadata',updateProgress);
+  // Certains fichiers WebM issus des publications photo/musique peuvent ne contenir aucune piste vidéo lisible sur Android. Ne pas laisser le visiteur bloqué sur un écran noir : détecter l'absence d'image et passer à la prochaine publication.
+  reelVideo.addEventListener('loadedmetadata',()=>{
+   setTimeout(()=>{
+    if(!reelVideo.isConnected||reelVideo.videoWidth>0&&reelVideo.videoHeight>0)return;
+    reelVideo.dataset.akMediaFailed='1';
+    const hint=card.querySelector('.sound-hint');
+    if(hint){hint.textContent='Format vidéo non lisible · passage à la suivante…';hint.classList.remove('sound-ready')}
+    if(card===getVisibleReelCard())advanceReel(reelVideo);
+   },650);
+  },{once:true});
   reelVideo.addEventListener('durationchange',updateProgress);
   reelVideo.addEventListener('timeupdate',updateProgress);
   // Récupération d'une vidéo qui échoue à démarrer : une nouvelle tentative sans cache,
