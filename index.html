@@ -622,7 +622,7 @@ window.submitCelebrationPhoto=function(){
 async function makeCelebrationPhotoVideo(photo){
  const status=$('photoReadyMsg'),action=$('submitPhotoBtn'),choose=$('choosePhotoBtn');
  const say=(m,bad=false)=>{status.textContent=m;status.classList.remove('hidden');status.classList.toggle('error',bad)};
- if(!photo||!/^image\\/(jpeg|png|webp)$/.test(photo.type))throw new Error('Choisissez une photo JPG, PNG ou WebP.');
+ if(!photo||!['image/jpeg','image/png','image/webp'].includes(photo.type))throw new Error('Choisissez une photo JPG, PNG ou WebP.');
  if(photo.size>12*1024*1024)throw new Error('La photo doit faire 12 Mo maximum.');
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('La création de photo musicale n’est pas prise en charge par ce navigateur. Essayez avec Chrome.');
  const imageUrl=URL.createObjectURL(photo),img=new Image();
