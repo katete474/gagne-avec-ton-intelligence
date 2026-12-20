@@ -35,12 +35,12 @@ body.install-notice-visible .video{height:calc(100dvh - 96px)}
 .video{height:calc(100dvh - 58px);min-height:420px;margin:0;border:0;border-radius:0;position:relative;display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:normal;background:#000;overflow:hidden}
 .video video{width:100%;height:100%;min-height:0;max-height:none;flex:1;aspect-ratio:auto;object-fit:contain;background:#000}
 /* Barre de progression discrète : recherche précise dans la vidéo courante */
-.video-progress{position:absolute;z-index:24;left:12px;right:12px;bottom:58px;width:calc(100% - 24px);height:12px;margin:0;padding:0;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;outline:none;background:linear-gradient(to right,#ffd166 0%,#ffd166 var(--played,0%),rgba(255,255,255,.42) var(--played,0%),rgba(255,255,255,.42) 100%);cursor:pointer;touch-action:pan-x;opacity:.78;transition:opacity .15s}
-.video-progress:focus-visible,.video-progress:active{opacity:1}
-.video-progress::-webkit-slider-runnable-track{height:3px;border-radius:99px;background:transparent}
-.video-progress::-moz-range-track{height:3px;border-radius:99px;background:transparent}
-.video-progress::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;margin-top:-3px;border:1px solid #fff;border-radius:50%;background:#ffd166;box-shadow:0 1px 5px #0009}
-.video-progress::-moz-range-thumb{width:8px;height:8px;border:1px solid #fff;border-radius:50%;background:#ffd166;box-shadow:0 1px 5px #0009}
+.video-progress{position:absolute;z-index:24;left:12px;right:12px;bottom:58px;width:calc(100% - 24px);height:12px;margin:0;padding:0;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;outline:none;background:linear-gradient(to right,rgba(75,220,145,.82) 0%,rgba(75,220,145,.82) var(--played,0%),rgba(255,255,255,.18) var(--played,0%),rgba(255,255,255,.18) 100%);cursor:pointer;touch-action:pan-x;opacity:.58;transition:opacity .15s}
+.video-progress:focus-visible,.video-progress:active{opacity:.9}
+.video-progress::-webkit-slider-runnable-track{height:1.5px;border-radius:99px;background:transparent}
+.video-progress::-moz-range-track{height:1.5px;border-radius:99px;background:transparent}
+.video-progress::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:6px;margin-top:-2.25px;border:0;border-radius:50%;background:rgba(75,220,145,.9);box-shadow:0 0 3px #0008}
+.video-progress::-moz-range-thumb{width:6px;height:6px;border:0;border-radius:50%;background:rgba(75,220,145,.9);box-shadow:0 0 3px #0008}
 .video-progress:disabled{opacity:.25;cursor:default}
 @media(hover:hover){.video-progress{opacity:.48}.video:hover .video-progress,.video-progress:focus-visible{opacity:1}}
 
@@ -451,6 +451,7 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
 <div class="submit-fields"><div><label for="videoCategory">Célébration *</label><select id="videoCategory" class="field" required><option value="">Choisir</option><option value="anniversaire">Anniversaire</option><option value="mariage">Mariage</option><option value="fete_familiale">Fête familiale</option><option value="fete_scolaire">Fête scolaire</option><option value="fete_culturelle">Fête culturelle</option><option value="autre_festivite">Autre fête</option></select></div><div><label for="videoCaption">Titre / description *</label><textarea id="videoCaption" class="field" maxlength="1500" placeholder="Décrivez brièvement la vidéo…"></textarea></div></div>
 <div class="submit-pick"><b>Votre vidéo</b><div class="row" style="gap:8px;flex-wrap:nowrap"><button type="button" id="formCameraButton" onclick="chooseVideoSource('camera')">📹 Caméra</button><button type="button" class="secondary" id="formGalleryButton" onclick="chooseVideoSource('gallery')">🖼️ Galerie</button></div></div>
 <input id="videoFile" type="file" accept="video/*" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="cameraCaptureFile" type="file" accept="video/*" capture="environment" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0">
+<div class="submit-pick" style="margin-top:12px"><b>Ou publier une simple photo avec la musique ALBERT-KA</b><p class="small muted">Choisissez une photo de votre anniversaire ou de votre fête. L’application la transforme en courte vidéo de 10 secondes avec la mélodie intégrée.</p><button type="button" class="secondary" id="choosePhotoBtn" onclick="chooseCelebrationPhoto()">🖼️ Ajouter une photo</button><input id="celebrationPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><div id="photoReadyMsg" class="notice hidden" aria-live="polite"></div><button type="button" id="submitPhotoBtn" class="hidden" onclick="submitCelebrationPhoto()">Soumettre la photo avec musique</button></div>
 <p class="small muted submit-limit">Vidéo de moins de 3 minutes. Publicités et promotions refusées.</p>
 <div id="durationBox" class="notice hidden">Durée : <b id="durationText">—</b> · Limite : moins de 3 minutes.</div>
 <div class="form-action-row submit-action-row"><button id="submitBtn" onclick="submitVideo()">Soumettre la vidéo</button><button type="button" class="secondary" onclick="closeSubmitForm()">← Retour aux vidéos</button></div>
@@ -474,6 +475,7 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
   // Piste audio de la vidéo « Anniversaire de ma fille » publiée par Willy Mukendi.
   // Le lecteur vidéo reste invisible : seule sa piste sonore accompagne le formulaire.
   const birthdayAudio=document.createElement('video');
+  birthdayAudio.crossOrigin='anonymous';
   birthdayAudio.src='https://gvuvtsbnxoqmbvjpfrjo.supabase.co/storage/v1/object/public/albertka-videos/visiteurs/2273a884-cf23-4538-b372-875e1d6d122f/1797618240561-1000005711.mp4';
   birthdayAudio.loop=true;
   birthdayAudio.playsInline=true;
@@ -609,7 +611,70 @@ async function loadSettings(){const {data}=await db.from('parametres_plateforme'
 function renderPaymentInstructions(){const op=$('operator')?.value||'Orange Money';const number=op==='Orange Money'?paymentSettings.orange:paymentSettings.airtel;const box=$('paymentInstructions');if(!box)return;box.classList.remove('hidden');box.innerHTML='Envoyez <b>'+money(videoPrice)+'</b> par <b>'+esc(op)+'</b> au numéro : <b>'+esc(number||'Numéro non encore configuré')+'</b><br>Bénéficiaire : <b>'+esc(paymentSettings.nom||'')+'</b><br><span class="small">Tarif : '+esc(paymentSettings.tarif_minute_fc||100)+' FC par minute commencée.</span>'}
 
 let selectedVideoFile=null;
-
+let celebrationPhotoReady=false;
+window.chooseCelebrationPhoto=function(){const input=$('celebrationPhotoFile');if(input){input.value='';input.click()}};
+window.submitCelebrationPhoto=function(){
+ if(!celebrationPhotoReady||!selectedVideoFile)return showMsg('submitMsg','Choisissez une photo et attendez la préparation de la musique.',true);
+ if(!$('videoCategory').value)return showMsg('submitMsg','Choisissez d’abord le type de célébration.',true);
+ if(!$('videoCaption').value.trim())$('videoCaption').value='Photo de célébration';
+ submitVideo();
+};
+async function makeCelebrationPhotoVideo(photo){
+ const status=$('photoReadyMsg'),action=$('submitPhotoBtn'),choose=$('choosePhotoBtn');
+ const say=(m,bad=false)=>{status.textContent=m;status.classList.remove('hidden');status.classList.toggle('error',bad)};
+ if(!photo||!/^image\\/(jpeg|png|webp)$/.test(photo.type))throw new Error('Choisissez une photo JPG, PNG ou WebP.');
+ if(photo.size>12*1024*1024)throw new Error('La photo doit faire 12 Mo maximum.');
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('La création de photo musicale n’est pas prise en charge par ce navigateur. Essayez avec Chrome.');
+ const imageUrl=URL.createObjectURL(photo),img=new Image();
+ try{
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Impossible de lire cette photo.'));img.src=imageUrl});
+  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;
+  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Préparation de la photo impossible.');
+  const scale=Math.max(canvas.width/img.width,canvas.height/img.height),w=img.width*scale,h=img.height*scale;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+  say('Préparation de la mélodie intégrée…');
+  birthdayAudio.preload='auto';
+  if(birthdayAudio.readyState<2)await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('La mélodie intégrée ne se charge pas. Réessayez avec une meilleure connexion.')),20000);
+   birthdayAudio.addEventListener('canplay',()=>{clearTimeout(timer);resolve()},{once:true});
+   birthdayAudio.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Impossible de charger la mélodie intégrée.'))},{once:true});
+   birthdayAudio.load();
+  });
+  birthdayAudio.pause();try{birthdayAudio.currentTime=0}catch(_){}
+  await birthdayAudio.play();
+  const audioCapture=birthdayAudio.captureStream?birthdayAudio.captureStream():birthdayAudio.mozCaptureStream?.();
+  const audioTracks=audioCapture?.getAudioTracks?.()||[];
+  if(!audioTracks.length)throw new Error('Le navigateur ne permet pas de récupérer la piste musicale. Essayez avec Chrome à jour.');
+  const canvasStream=canvas.captureStream(15),stream=new MediaStream([...canvasStream.getVideoTracks(),...audioTracks]);
+  const mime=['video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  if(!mime)throw new Error('Le format vidéo avec musique n’est pas pris en charge sur ce téléphone.');
+  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:850000,audioBitsPerSecond:96000}),chunks=[];
+  say('Création de votre photo animée avec musique…');
+  const blob=await new Promise((resolve,reject)=>{
+   recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+   recorder.onerror=()=>reject(new Error('La création de la photo musicale a échoué.'));
+   recorder.onstop=()=>resolve(new Blob(chunks,{type:mime}));
+   recorder.start(500);setTimeout(()=>{if(recorder.state!=='inactive')recorder.stop()},10000);
+  });
+  stream.getTracks().forEach(t=>t.stop());canvasStream.getTracks().forEach(t=>t.stop());
+  birthdayAudio.pause();try{birthdayAudio.currentTime=0}catch(_){}
+  if(!blob.size)throw new Error('Le fichier musical créé est vide. Réessayez.');
+  selectedVideoFile=new File([blob],'albertka-photo-musicale-'+Date.now()+'.webm',{type:'video/webm',lastModified:Date.now()});
+  videoDuration=10;celebrationPhotoReady=true;
+  $('durationText').textContent='0 min 10 s';$('durationBox').classList.remove('hidden');
+  say('Votre photo est prête avec la musique ALBERT-KA. Choisissez votre profil et votre célébration, puis appuyez sur « Soumettre la photo avec musique ».');
+  action.classList.remove('hidden');action.disabled=false;choose.textContent='Changer la photo';
+ }finally{URL.revokeObjectURL(imageUrl)}
+}
+window.submitPhotoWithMusic=window.submitCelebrationPhoto;
+$('celebrationPhotoFile')?.addEventListener('change',async e=>{
+ const photo=e.target.files?.[0];if(!photo)return;
+ celebrationPhotoReady=false;selectedVideoFile=null;$('submitPhotoBtn').classList.add('hidden');
+ $('choosePhotoBtn').disabled=true;$('choosePhotoBtn').textContent='Préparation…';
+ try{await makeCelebrationPhotoVideo(photo)}catch(error){showMsg('submitMsg',error.message||'Impossible de préparer la photo musicale.',true);$('photoReadyMsg').textContent=error.message||'Erreur de préparation.';$('photoReadyMsg').classList.remove('hidden');$('photoReadyMsg').classList.add('error')}
+ finally{$('choosePhotoBtn').disabled=false;if(!celebrationPhotoReady)$('choosePhotoBtn').textContent='🖼️ Réessayer avec une photo'}
+});
 let phoneCameraStream=null,phoneMediaRecorder=null,phoneCameraChunks=[],phoneCameraStartedAt=0,phoneCameraClock=null,phoneCameraLimit=null;
 async function openPhoneCamera(mode){
  const panel=$('phoneCameraPanel'),preview=$('phoneCameraPreview'),status=$('phoneCameraStatus');
@@ -780,7 +845,7 @@ function submitVideo(){
    const publication=await db.functions.invoke('albertka-creator-space',{body:{action:'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration}});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
    if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
-   $('videoCaption').value='';$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';resetCreatorSubmitMode();
+   $('videoCaption').value='';$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';if($('celebrationPhotoFile'))$('celebrationPhotoFile').value='';if($('submitPhotoBtn'))$('submitPhotoBtn').classList.add('hidden');if($('photoReadyMsg'))$('photoReadyMsg').classList.add('hidden');if($('choosePhotoBtn'))$('choosePhotoBtn').textContent='🖼️ Ajouter une photo';celebrationPhotoReady=false;resetCreatorSubmitMode();
    selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
    $('submitMsg').classList.add('hidden');
    // Actualise le fil sans retarder le message de réussite.
