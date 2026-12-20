@@ -547,6 +547,13 @@ body.admin-open #adminCard{display:flex!important;position:fixed!important;inset
 #adminPanel .tabs{position:sticky!important;top:0!important;z-index:20!important;background:#080d1b!important}
 @media(max-width:390px){#adminTopBar h2{font-size:13px!important}#adminTopBar .admin-top-actions{gap:4px!important}#adminTopBar .admin-top-actions button{min-height:42px!important;padding:7px 7px!important;font-size:9px!important}}
 
+
+/* Recherche utilisateur et publications dans l'espace admin */
+#adminContent #adminCreatorSearch,#adminCreatorDetail #adminPublicationSearch{display:block!important;width:100%!important;min-height:48px!important;padding:12px 14px!important;margin:12px 0!important;border:2px solid #ffd84d!important;border-radius:13px!important;background:#fff!important;color:#111827!important;font-size:16px!important;box-shadow:0 2px 12px #0004!important}
+#adminCreatorDetail .admin-media-preview{display:block;position:relative;width:100%;overflow:hidden;border-radius:8px;background:#000}
+#adminCreatorDetail .admin-media-author{position:absolute;left:7px;right:7px;bottom:7px;z-index:2;display:block;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.78);color:#fff;text-align:left;font-size:12px;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
+#adminCreatorDetail .admin-media-preview .admin-media-thumb{border-radius:8px}
+
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-loader"></div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false,ready=false,started=Date.now(),callbacks=[];function finish(){if(done||!ready)return;var remaining=Math.max(0,15000-(Date.now()-started));if(remaining){window.setTimeout(finish,remaining);return}done=true;window.stopBirthdayMusic?.();if(splash.parentNode)splash.parentNode.removeChild(splash);callbacks.splice(0).forEach(function(fn){try{fn()}catch(e){console.warn(e)}})}window.hideAkSplash=function(after){if(typeof after==="function")callbacks.push(after);ready=true;finish()}})();</script><main class="wrap reels-app">
@@ -1797,13 +1804,21 @@ window.adminOpenCreator=async(id)=>{
  }
  const counts={};likeRows.forEach(r=>counts[r.video_id]=(counts[r.video_id]||0)+1);
  window.adminSelectedCreatorVideo=null;
+ const authorName=creator.nom_affiche||'Utilisateur';
  const cards=(videos||[]).map(v=>{
   const url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl;
   const isImage=/\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(v.fichier_path||'');
   const thumb=isImage?'<img class="admin-media-thumb" src="'+esc(url)+'" alt="Publication">':'<video class="admin-media-thumb" muted playsinline preload="metadata" onloadedmetadata="try{this.currentTime=Math.min(0.2,Math.max(0,this.duration/2))}catch(e){}" src="'+esc(url)+'"></video>';
-  return '<div class="admin-media-card" data-admin-video="'+v.id+'"><button type="button" class="secondary" onclick="adminSelectCreatorVideo(\''+v.id+'\')">'+thumb+'<span class="small">'+esc(v.titre||'Sans titre')+'</span></button><p class="small muted">'+esc(v.statut)+' · '+Number(counts[v.id]||0)+' J’aime · '+new Date(v.created_at).toLocaleDateString('fr-FR')+'</p></div>';
- }).join('');
- box.innerHTML='<div class="card"><div class="row">'+(creator.avatar_url?'<img src="'+esc(creator.avatar_url)+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover">':'')+'<div class="grow"><h3>'+esc(creator.nom_affiche||'Utilisateur')+'</h3><p class="small muted">Profil créé le '+new Date(creator.created_at).toLocaleDateString('fr-FR')+' · '+videos.length+' publication(s) · '+likeRows.length+' J’aime reçus</p><p class="small">'+(creator.bloque?'<b style="color:#ff9b9b">PROFIL BLOQUÉ</b>':'<b style="color:#8de0a8">PROFIL ACTIF</b>')+'</p></div></div><div class="admin-media-actions"><button type="button" class="'+(creator.bloque?'secondary':'danger')+'" onclick="adminToggleCreatorBlock(\''+creator.id+'\','+(!creator.bloque)+')">'+(creator.bloque?'DÉBLOQUER LE PROFIL':'BLOQUER LE PROFIL')+'</button><button type="button" class="danger" onclick="deleteCreatorPermanently(\''+creator.id+'\')">SUPPRIMER DÉFINITIVEMENT LE PROFIL</button></div><h4>Publications de cet utilisateur</h4><div class="admin-media-grid">'+(cards||'<p>Aucune publication pour cet utilisateur.</p>')+'</div><div id="adminMediaActions" class="admin-media-actions hidden"></div></div>';
+  const searchText=(String(v.titre||'')+' '+String(v.description||'')+' '+authorName+' '+String(v.statut||'')).toLocaleLowerCase();
+  return '<div class="admin-media-card" data-admin-video="'+v.id+'" data-search="'+esc(searchText)+'"><button type="button" class="secondary" onclick="adminSelectCreatorVideo(\\''+v.id+'\\')"><span class="admin-media-preview">'+thumb+'<span class="admin-media-author">'+esc(authorName)+'</span></span><span class="small">'+esc(v.titre||'Sans titre')+'</span></button><p class="small muted">'+esc(v.statut)+' · '+Number(counts[v.id]||0)+' J’aime · '+new Date(v.created_at).toLocaleDateString('fr-FR')+'</p></div>'; }).join('');
+ box.innerHTML='<div class="card"><div class="row">'+(creator.avatar_url?'<img src="'+esc(creator.avatar_url)+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover">':'')+'<div class="grow"><h3>'+esc(creator.nom_affiche||'Utilisateur')+'</h3><p class="small muted">Profil créé le '+new Date(creator.created_at).toLocaleDateString('fr-FR')+' · '+videos.length+' publication(s) · '+likeRows.length+' J’aime reçus</p><p class="small">'+(creator.bloque?'<b style="color:#ff9b9b">PROFIL BLOQUÉ</b>':'<b style="color:#8de0a8">PROFIL ACTIF</b>')+'</p></div></div><div class="admin-media-actions"><button type="button" class="'+(creator.bloque?'secondary':'danger')+'" onclick="adminToggleCreatorBlock(\''+creator.id+'\','+(!creator.bloque)+')">'+(creator.bloque?'DÉBLOQUER LE PROFIL':'BLOQUER LE PROFIL')+'</button><button type="button" class="danger" onclick="deleteCreatorPermanently(\''+creator.id+'\')">SUPPRIMER DÉFINITIVEMENT LE PROFIL</button></div><h4>Publications de cet utilisateur</h4><input class="field admin-publication-search" id="adminPublicationSearch" type="search" placeholder="Rechercher dans ses publications (titre, description)…" oninput="adminFilterCreatorPublications(this.value)" autocomplete="off"><div class="small muted" id="adminPublicationSearchCount">'+videos.length+' publication(s)</div><div class="admin-media-grid">'+(cards||'<p>Aucune publication pour cet utilisateur.</p>')+'</div><div id="adminMediaActions" class="admin-media-actions hidden"></div></div>';
+};
+window.adminFilterCreatorPublications=(value)=>{
+ const q=String(value||'').trim().toLocaleLowerCase();
+ const cards=[...document.querySelectorAll('#adminCreatorDetail .admin-media-card')];
+ let shown=0;
+ cards.forEach(card=>{const match=!q||(card.dataset.search||'').includes(q);card.style.display=match?'':'none';if(match)shown++});
+ const count=$('adminPublicationSearchCount');if(count)count.textContent=shown+' publication(s) correspondante(s) sur '+cards.length;
 };
 window.adminToggleCreatorBlock=async(id,blocked)=>{
  if(!isAdmin)return alert('Accès administrateur refusé.');
