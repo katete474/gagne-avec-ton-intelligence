@@ -455,6 +455,60 @@ body.ak-interaction-open .reels-section .video video{pointer-events:none!importa
  }
 }
 
+
+/* Parcours photo : profil distinctement choisi et sélection de galerie centrée */
+#submitCard[data-submission-type="photo"] .submit-mode-card{
+ width:100%!important;margin:10px 0 14px!important;padding:15px!important;
+ border:1px solid #52745f!important;border-radius:16px!important;
+ background:#11251f!important;text-align:center!important;
+}
+#submitCard[data-submission-type="photo"] .submit-mode-title{
+ display:block!important;text-align:center!important;font-size:16px!important;
+ margin:0 0 12px!important;
+}
+#submitCard[data-submission-type="photo"] .submit-mode-options{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ gap:10px!important;width:100%!important;
+}
+#submitCard[data-submission-type="photo"] .submit-mode-options button{
+ width:100%!important;min-height:52px!important;font-size:15px!important;
+ text-align:center!important;border-radius:13px!important;
+}
+#submitCard[data-submission-type="photo"] #submitProfileModeHint{
+ text-align:center!important;margin:10px 0 0!important;
+}
+#submitCard[data-submission-type="photo"] #newProfileNameBox,
+#submitCard[data-submission-type="photo"] #existingProfileSearchBox,
+#submitCard[data-submission-type="photo"] #submitCreatorCodeBox{
+ width:100%!important;text-align:left!important;
+}
+#submitCard[data-submission-type="photo"] #photoOnlyFields{
+ width:100%!important;display:flex!important;flex-direction:column!important;
+ align-items:center!important;text-align:center!important;
+}
+#submitCard[data-submission-type="photo"] #photoOnlyFields .submit-pick{
+ width:100%!important;display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;gap:12px!important;
+ padding:18px 14px!important;margin:12px auto!important;
+ border:1px solid #52745f!important;border-radius:16px!important;
+ background:#10251d!important;text-align:center!important;
+}
+#submitCard[data-submission-type="photo"] #photoOnlyFields .submit-pick>b{
+ display:block!important;width:100%!important;text-align:center!important;font-size:17px!important;
+}
+#submitCard[data-submission-type="photo"] #photoOnlyFields .submit-pick>p{
+ width:100%!important;max-width:420px!important;margin:0 auto!important;text-align:center!important;
+}
+#submitCard[data-submission-type="photo"] #choosePhotoBtn,
+#submitCard[data-submission-type="photo"] #submitPhotoBtn{
+ display:block!important;width:100%!important;max-width:420px!important;
+ min-height:58px!important;margin:8px auto!important;text-align:center!important;
+ white-space:normal!important;
+}
+#submitCard[data-submission-type="photo"] #photoReadyMsg{
+ width:100%!important;max-width:420px!important;text-align:center!important;
+}
+
 /* Choix initial clair entre vidéo et photo musicale */
 .submit-type-chooser{padding:14px 2px 22px;text-align:center}
 .submit-type-chooser h2{font-size:22px;margin:8px 0 6px;color:#fff}
