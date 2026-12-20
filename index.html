@@ -882,11 +882,23 @@ async function startCameraRecording(){
    const music=window.birthdayAudio;
    const AudioCtx=window.AudioContext||window.webkitAudioContext;
    if(!music||!AudioCtx)throw new Error('La mélodie ALBERT-KA est indisponible sur ce téléphone.');
-   phoneCameraAudioContext=window.__akCameraAudioContext||(window.__akCameraAudioContext=new AudioCtx());
+   // Réutiliser le MediaElementSource déjà créé pour cette piste audio.
+   // Un élément HTMLMediaElement ne peut être attaché qu'une seule fois.
+   phoneCameraAudioContext=music.__akPhotoAudioContext||window.__akPhotoAudioContext||window.__akCameraAudioContext;
+   if(!phoneCameraAudioContext){
+    phoneCameraAudioContext=new AudioCtx();
+    window.__akPhotoAudioContext=phoneCameraAudioContext;
+   }
+   window.__akPhotoAudioContext=phoneCameraAudioContext;
+   music.__akPhotoAudioContext=phoneCameraAudioContext;
    if(phoneCameraAudioContext.state==='suspended')await phoneCameraAudioContext.resume();
    phoneCameraAudioDestination=phoneCameraAudioContext.createMediaStreamDestination();
-   phoneCameraMusicSource=music.__akCameraAudioSource;
-   if(!phoneCameraMusicSource){phoneCameraMusicSource=phoneCameraAudioContext.createMediaElementSource(music);music.__akCameraAudioSource=phoneCameraMusicSource}
+   phoneCameraMusicSource=music.__akPhotoAudioSource||music.__akCameraAudioSource;
+   if(!phoneCameraMusicSource){
+    phoneCameraMusicSource=phoneCameraAudioContext.createMediaElementSource(music);
+    music.__akPhotoAudioSource=phoneCameraMusicSource;
+   }
+   music.__akCameraAudioSource=phoneCameraMusicSource;
    phoneCameraMusicSource.connect(phoneCameraAudioDestination);
    phoneCameraMusicSource.connect(phoneCameraAudioContext.destination);
    music.pause();music.currentTime=0;music.loop=true;music.volume=1;
