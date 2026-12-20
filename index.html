@@ -916,6 +916,7 @@ async function startCameraRecording(){
    const blob=new Blob(phoneCameraChunks,{type}),ext=type.includes('mp4')?'mp4':'webm';
    if(!blob.size){showMsg('submitMsg','La vidéo enregistrée est vide. Réessayez.',true);closePhoneCamera(true);return}
    selectedVideoFile=new File([blob],'albert-ka-camera-'+Date.now()+'.'+ext,{type,lastModified:Date.now()});
+   selectedVideoFile.__akDurationSeconds=Math.max(1,Math.min(179,(Date.now()-phoneCameraStartedAt)/1000));
    if(phoneCameraAudioDestination){if(phoneCameraMusicSource){try{phoneCameraMusicSource.disconnect(phoneCameraAudioDestination)}catch(_){}}phoneCameraAudioDestination.stream.getTracks().forEach(t=>t.stop());phoneCameraAudioDestination=null}
    if(window.birthdayAudio){window.birthdayAudio.pause();try{window.birthdayAudio.currentTime=0}catch(_){}}
    closePhoneCamera(true);validateSelectedVideo();
@@ -954,9 +955,11 @@ const f=selectedVideoFile;videoDuration=0;$('durationBox').classList.add('hidden
 if(f.size>50*1024*1024){showMsg('submitMsg','La vidéo dépasse la capacité technique maximale actuelle de 50 Mo.',true);selectedVideoFile=null;$('videoFile').value='';$('cameraCaptureFile').value='';return}
 const mimeType=(f.type||'').toLowerCase().split(';')[0].trim();if(mimeType&&!['video/mp4','video/webm','video/quicktime'].includes(mimeType)){showMsg('submitMsg','Format non accepté. Utilisez MP4, WebM ou MOV.',true);selectedVideoFile=null;return}
 const url=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';
-v.onloadedmetadata=()=>{URL.revokeObjectURL(url);if(!Number.isFinite(v.duration)||v.duration<=0){showMsg('submitMsg','Impossible de lire la durée de cette vidéo.',true);selectedVideoFile=null;return}
-if(v.duration>=180){showMsg('submitMsg','Vidéo refusée : sa durée est de 3 minutes ou plus. Veuillez la réduire à moins de 3 minutes avant de la soumettre.',true);selectedVideoFile=null;videoDuration=0;return}
-videoDuration=v.duration;$('durationText').textContent=durationLabel(videoDuration);$('durationBox').classList.remove('hidden');showMsg('submitMsg','Vidéo prête : '+durationLabel(videoDuration)+'. Vous pouvez continuer le formulaire.')};
+v.onloadedmetadata=()=>{URL.revokeObjectURL(url);let duration=v.duration;
+if((!Number.isFinite(duration)||duration<=0)&&Number.isFinite(f.__akDurationSeconds)&&f.__akDurationSeconds>0)duration=f.__akDurationSeconds;
+if(!Number.isFinite(duration)||duration<=0){showMsg('submitMsg','Impossible de lire la durée de cette vidéo. Choisissez un autre fichier ou réenregistrez-la avec la caméra ALBERT-KA.',true);selectedVideoFile=null;return}
+if(duration>=180){showMsg('submitMsg','Vidéo refusée : sa durée est de 3 minutes ou plus. Veuillez la réduire à moins de 3 minutes avant de la soumettre.',true);selectedVideoFile=null;videoDuration=0;return}
+videoDuration=duration;$('durationText').textContent=durationLabel(videoDuration);$('durationBox').classList.remove('hidden');showMsg('submitMsg','Vidéo prête : '+durationLabel(videoDuration)+'. Vous pouvez continuer le formulaire.')};
 v.onerror=()=>{URL.revokeObjectURL(url);showMsg('submitMsg','Impossible de lire cette vidéo. Essayez un fichier MP4.',true);selectedVideoFile=null};v.src=url}
 ['videoFile','cameraCaptureFile','cameraRearFile','cameraSelfieFile'].forEach(id=>$(id).addEventListener('change',()=>{const f=$(id).files?.[0];if(!f)return;selectedVideoFile=f;openVideoSubmitForm();validateSelectedVideo()}));
 function showSubmitToast(message,isError=false){
