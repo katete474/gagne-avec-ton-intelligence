@@ -573,7 +573,7 @@ body.admin-open #adminCard{display:flex!important;position:fixed!important;inset
 <div id="creatorResultsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="creatorResultsTitle" style="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.72);padding:18px;display:none;align-items:center;justify-content:center"><div class="modal-card" style="width:min(100%,420px);max-height:78vh;display:flex;flex-direction:column;overflow:hidden;border-radius:16px;background:var(--panel);padding:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b id="creatorResultsTitle">Choisir un profil</b><button id="closeCreatorResults" type="button" class="btn">Fermer</button></div><p id="creatorResultsCount" class="small muted"></p><div id="creatorResultsList" style="overflow-y:auto;min-height:0;max-height:55vh;display:flex;flex-direction:column;gap:7px;overscroll-behavior:contain"></div></div></div></div>
 <div class="submit-fields"><div><label for="videoCategory">Célébration *</label><select id="videoCategory" class="field" required><option value="">Choisir</option><option value="anniversaire">Anniversaire</option><option value="mariage">Mariage</option><option value="fete_familiale">Fête familiale</option><option value="fete_scolaire">Fête scolaire</option><option value="fete_culturelle">Fête culturelle</option><option value="autre_festivite">Autre fête</option></select></div><div><label for="videoCaption">Titre / description *</label><textarea id="videoCaption" class="field" maxlength="1500" placeholder="Décrivez brièvement votre publication…"></textarea></div></div>
 <div id="videoOnlyFields"><div class="submit-pick"><b>Votre vidéo</b><div class="row" style="gap:8px;flex-wrap:nowrap"><button type="button" id="formCameraButton" onclick="openPhoneCamera('environment')">📹 Caméra arrière</button><button type="button" class="secondary" id="formFrontCameraButton" onclick="openPhoneCamera('user')">🤳 Caméra avant</button><button type="button" class="secondary" id="formGalleryButton" onclick="chooseVideoSource('gallery')">🖼️ Galerie</button></div></div>
-<input id="videoFile" type="file" accept="video/*" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="cameraCaptureFile" type="file" accept="video/*" capture="environment" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0">
+<input id="videoFile" type="file" accept="video/*" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="cameraCaptureFile" type="file" accept="video/*" capture="environment" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="cameraRearFile" type="file" accept="video/*" capture="environment" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="cameraSelfieFile" type="file" accept="video/*" capture="user" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0">
 
 <div id="phoneCameraPanel" class="notice hidden" style="margin:12px 0"><video id="phoneCameraPreview" autoplay muted playsinline style="width:100%;max-height:48vh;object-fit:contain;background:#000;border-radius:12px"></video><p id="phoneCameraStatus">Caméra prête</p><label for="cameraAudioMode">Son de la vidéo</label><select id="cameraAudioMode" class="field"><option value="original">Son original (microphone)</option><option value="music">Mélodie ALBERT-KA</option></select><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" id="startCameraRecord" onclick="startCameraRecording()">🔴 Commencer</button><button type="button" id="stopCameraRecord" class="secondary hidden" onclick="stopCameraRecording()">■ Arrêter</button><button type="button" class="secondary" onclick="closePhoneCamera(true)">Fermer</button></div></div><p class="small muted submit-limit">Vidéo de moins de 3 minutes. Publicités et promotions refusées.</p>
 <div id="durationBox" class="notice hidden">Durée : <b id="durationText">—</b> · Limite : moins de 3 minutes.</div>
@@ -842,8 +842,9 @@ async function openPhoneCamera(mode){
  const panel=$('phoneCameraPanel'),preview=$('phoneCameraPreview'),status=$('phoneCameraStatus');
  if(!panel||!preview)return;
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
-  showMsg('submitMsg','La caméra intégrée n’est pas prise en charge par ce navigateur. Essayez le bouton caméra du téléphone.',true);
-  $(mode==='user'?'cameraSelfieFile':'cameraRearFile').click();return;
+  const fallback=$(mode==='user'?'cameraSelfieFile':'cameraRearFile');
+  if(fallback){fallback.value='';fallback.click()}else showMsg('submitMsg','La caméra de ce navigateur n’est pas disponible.',true);
+  return;
  }
  closePhoneCamera(false);
  try{
@@ -890,7 +891,7 @@ async function startCameraRecording(){
    const blob=new Blob(phoneCameraChunks,{type}),ext=type.includes('mp4')?'mp4':'webm';
    if(!blob.size){showMsg('submitMsg','La vidéo enregistrée est vide. Réessayez.',true);closePhoneCamera(true);return}
    selectedVideoFile=new File([blob],'albert-ka-camera-'+Date.now()+'.'+ext,{type,lastModified:Date.now()});
-   if(phoneCameraAudioDestination){phoneCameraAudioDestination.stream.getTracks().forEach(t=>t.stop());phoneCameraAudioDestination=null}
+   if(phoneCameraAudioDestination){if(phoneCameraMusicSource){try{phoneCameraMusicSource.disconnect(phoneCameraAudioDestination)}catch(_){}}phoneCameraAudioDestination.stream.getTracks().forEach(t=>t.stop());phoneCameraAudioDestination=null}
    if(window.birthdayAudio){window.birthdayAudio.pause();try{window.birthdayAudio.currentTime=0}catch(_){}}
    closePhoneCamera(true);validateSelectedVideo();
   };
@@ -904,7 +905,7 @@ async function startCameraRecording(){
    if(elapsed>=179)stopCameraRecording();
   },500);
   phoneCameraLimit=setTimeout(()=>stopCameraRecording(),179000);
- }catch(e){showMsg('submitMsg','Impossible de démarrer l’enregistrement : '+(e.message||'erreur caméra'),true)}
+ }catch(e){console.warn('Démarrage caméra ALBERT-KA impossible',e);closePhoneCamera(true);showMsg('submitMsg','Impossible de démarrer l’enregistrement : '+(e.message||'erreur caméra')+'. Vérifiez les autorisations et réessayez.',true)}
 }
 function stopCameraRecording(){
  if(phoneCameraClock){clearInterval(phoneCameraClock);phoneCameraClock=null}
@@ -932,7 +933,7 @@ v.onloadedmetadata=()=>{URL.revokeObjectURL(url);if(!Number.isFinite(v.duration)
 if(v.duration>=180){showMsg('submitMsg','Vidéo refusée : sa durée est de 3 minutes ou plus. Veuillez la réduire à moins de 3 minutes avant de la soumettre.',true);selectedVideoFile=null;videoDuration=0;return}
 videoDuration=v.duration;$('durationText').textContent=durationLabel(videoDuration);$('durationBox').classList.remove('hidden');showMsg('submitMsg','Vidéo prête : '+durationLabel(videoDuration)+'. Vous pouvez continuer le formulaire.')};
 v.onerror=()=>{URL.revokeObjectURL(url);showMsg('submitMsg','Impossible de lire cette vidéo. Essayez un fichier MP4.',true);selectedVideoFile=null};v.src=url}
-['videoFile','cameraCaptureFile'].forEach(id=>$(id).addEventListener('change',()=>{const f=$(id).files?.[0];if(!f)return;selectedVideoFile=f;openVideoSubmitForm();validateSelectedVideo()}));
+['videoFile','cameraCaptureFile','cameraRearFile','cameraSelfieFile'].forEach(id=>$(id).addEventListener('change',()=>{const f=$(id).files?.[0];if(!f)return;selectedVideoFile=f;openVideoSubmitForm();validateSelectedVideo()}));
 function showSubmitToast(message,isError=false){
  let toast=$('submitToast');
  if(!toast){toast=document.createElement('div');toast.id='submitToast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.style.cssText='position:fixed;left:16px;right:16px;bottom:88px;z-index:2000;max-width:520px;margin:auto;padding:14px 18px;border-radius:14px;text-align:center;font-weight:800;box-shadow:0 8px 30px #000b;transition:opacity .2s;background:#153d31;color:#d7ffeb;border:1px solid #58c99b';document.body.appendChild(toast)}
