@@ -1780,10 +1780,21 @@ window.adminOpenCreator=async(id)=>{
  box.innerHTML='<div class="notice">Chargement du profil et de ses publications…</div>';
  const {data:creator,error:ce}=await db.from('createurs').select('id,nom_affiche,avatar_url,created_at,owner_user_id,bloque').eq('id',id).maybeSingle();
  if(ce||!creator){box.textContent='Utilisateur introuvable : '+(ce?.message||'');return}
- const {data:videos,error}=await db.from('videos').select('id,titre,description,fichier_path,miniature_path,statut,created_at,categorie,duree_secondes').eq('createur_id',id).order('created_at',{ascending:false}).limit(500);
- if(error){box.textContent='Impossible de charger ses publications : '+error.message;return}
- const ids=(videos||[]).map(v=>v.id);let likeRows=[];
- if(ids.length){const {data,error:le}=await db.from('reactions').select('video_id').eq('type','jaime').in('video_id',ids);if(le){box.textContent='Impossible de charger les J’aime : '+le.message;return}likeRows=data||[]}
+ let videos=[],videoFrom=0,videoPageSize=500;
+ while(true){
+  const {data:page,error}=await db.from('videos').select('id,titre,description,fichier_path,miniature_path,statut,created_at,categorie,duree_secondes').eq('createur_id',id).order('created_at',{ascending:false}).range(videoFrom,videoFrom+videoPageSize-1);
+  if(error){box.textContent='Impossible de charger ses publications : '+error.message;return}
+  videos=videos.concat(page||[]);
+  if(!page||page.length<videoPageSize)break;
+  videoFrom+=videoPageSize;
+ }
+ const ids=videos.map(v=>v.id);let likeRows=[];
+ for(let i=0;i<ids.length;i+=500){
+  const batch=ids.slice(i,i+500);
+  const {data,error:le}=await db.from('reactions').select('video_id').eq('type','jaime').in('video_id',batch);
+  if(le){box.textContent='Impossible de charger les J’aime : '+le.message;return}
+  likeRows=likeRows.concat(data||[]);
+ }
  const counts={};likeRows.forEach(r=>counts[r.video_id]=(counts[r.video_id]||0)+1);
  window.adminSelectedCreatorVideo=null;
  const cards=(videos||[]).map(v=>{
