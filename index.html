@@ -1238,7 +1238,7 @@ async function loadMoreFeed(first=false){
  if(firstPlayer){
   firstPlayer.muted=true;firstPlayer.autoplay=true;firstPlayer.playsInline=true;firstPlayer.setAttribute('autoplay','');firstPlayer.setAttribute('playsinline','');firstPlayer.preload='auto';firstPlayer.setAttribute('preload','auto');firstPlayer.setAttribute('fetchpriority','high');
   firstPlayer.addEventListener('canplay',()=>{const status=document.querySelector('#akSplash .ak-splash-progress');if(status)status.textContent='Première vidéo prête · ouverture du fil…'},{once:true});
-  firstPlayer.addEventListener('error',()=>{console.warn('La première vidéo rencontre une erreur média :',firstPlayer.error?.code,firstPlayer.currentSrc)},{once:true});
+  firstPlayer.addEventListener('error',()=>{firstPlayer.controls=true;const hint=firstCard.querySelector('.sound-hint');if(hint){hint.textContent='Lecture automatique indisponible · utilisez ▶ pour réessayer';hint.classList.add('sound-ready')}console.warn('La première vidéo rencontre une erreur média :',firstPlayer.error?.code,firstPlayer.currentSrc)},{once:true});
  }
  feed.appendChild(firstCard);
  if(firstPlayer)firstPlayer.load();
@@ -1246,7 +1246,7 @@ async function loadMoreFeed(first=false){
   observeReelsVideos();
   if(firstPlayer){
    const start=firstPlayer.play();
-   if(start&&typeof start.catch==='function')start.catch(()=>{firstPlayer.muted=true;firstPlayer.play().catch(error=>console.warn('Lecture automatique de la première vidéo refusée :',error))});
+   if(start&&typeof start.catch==='function')start.catch(()=>{firstPlayer.muted=true;firstPlayer.controls=true;const hint=firstCard.querySelector('.sound-hint');if(hint){hint.textContent='Touchez ▶ pour démarrer la vidéo';hint.classList.add('sound-ready')}const mutedStart=firstPlayer.play();if(mutedStart&&typeof mutedStart.catch==='function')mutedStart.catch(error=>{firstPlayer.controls=true;console.warn('Lecture automatique indisponible : utilisez les commandes du lecteur.',error)})});
   }
  });
  // Les autres cartes arrivent juste après le premier affichage, sans retarder la lecture.
