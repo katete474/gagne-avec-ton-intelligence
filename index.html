@@ -1154,9 +1154,9 @@ async function loadMoreFeed(first=false){
  const controller=new AbortController();
  const timeoutId=setTimeout(()=>controller.abort(),22000);
  try{
-  const {data:blockedRows,error:blockedError}=await db.rpc('albertka_public_blocked_creator_ids');
+  const {data:blockedRows,error:blockedError}=await db.from('createurs_bloques_public').select('createur_id');
   if(blockedError)throw blockedError;
-  const blockedIds=(blockedRows||[]).map(x=>String(x));
+  const blockedIds=(blockedRows||[]).map(x=>String(x.createur_id));
   let request=db.from('videos')
    .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
    .eq('statut','publiee')
