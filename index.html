@@ -577,7 +577,7 @@ body.admin-open #adminCard{display:flex!important;position:fixed!important;inset
 
 <div id="phoneCameraPanel" class="notice hidden" style="margin:12px 0"><video id="phoneCameraPreview" autoplay muted playsinline style="width:100%;max-height:48vh;object-fit:contain;background:#000;border-radius:12px"></video><p id="phoneCameraStatus">Caméra prête</p><label for="cameraAudioMode">Son de la vidéo</label><select id="cameraAudioMode" class="field"><option value="original">Son original (microphone)</option><option value="music">Mélodie ALBERT-KA</option></select><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" id="startCameraRecord" onclick="startCameraRecording()">🔴 Commencer</button><button type="button" id="stopCameraRecord" class="secondary hidden" onclick="stopCameraRecording()">■ Arrêter</button><button type="button" class="secondary" onclick="closePhoneCamera(true)">Fermer</button></div></div><p class="small muted submit-limit">Vidéo de moins de 3 minutes. Publicités et promotions refusées.</p>
 <div id="durationBox" class="notice hidden">Durée : <b id="durationText">—</b> · Limite : moins de 3 minutes.</div>
-</div><div id="photoOnlyFields" class="hidden"><div class="submit-pick"><b>Votre photo de célébration</b><p class="small muted">Sélectionnez une photo dans la galerie. La mélodie d’anniversaire ALBERT-KA sera ajoutée automatiquement pour créer une courte vidéo musicale.</p><button type="button" id="choosePhotoBtn" onclick="chooseCelebrationPhoto()" style="width:100%;min-height:54px;border:2px solid #8be0ad;border-radius:14px;background:#173b2a;color:#fff;font-size:16px;font-weight:800">🖼️ Sélectionner ma photo dans la galerie</button><input id="celebrationPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><div id="photoReadyMsg" class="notice hidden" aria-live="polite"></div><button type="button" id="submitPhotoBtn" class="hidden" onclick="submitCelebrationPhoto()" style="width:100%;min-height:54px;border:2px solid #8be0ad;border-radius:14px;background:#23834b;color:#fff;font-size:16px;font-weight:800">♫ Soumettre ma photo avec la musique</button></div></div><div class="form-action-row submit-action-row"><button id="submitBtn" onclick="submitVideo()">Soumettre la vidéo</button><button type="button" class="secondary" onclick="closeSubmitForm()">← Retour aux vidéos</button></div>
+</div><div id="photoOnlyFields" class="hidden"><div class="submit-pick"><b>Votre photo de célébration</b><p class="small muted">Choisissez une photo simple ou ajoutez la mélodie ALBERT-KA pour créer une vidéo musicale.</p><label for="photoAudioMode">Type de publication</label><select id="photoAudioMode" class="field"><option value="music">Photo avec mélodie ALBERT-KA</option><option value="simple">Photo simple, sans musique</option></select><button type="button" id="choosePhotoBtn" onclick="chooseCelebrationPhoto()" style="width:100%;min-height:54px;border:2px solid #8be0ad;border-radius:14px;background:#173b2a;color:#fff;font-size:16px;font-weight:800">🖼️ Sélectionner ma photo dans la galerie</button><input id="celebrationPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><div id="photoReadyMsg" class="notice hidden" aria-live="polite"></div><button type="button" id="submitPhotoBtn" class="hidden" onclick="submitCelebrationPhoto()" style="width:100%;min-height:54px;border:2px solid #8be0ad;border-radius:14px;background:#23834b;color:#fff;font-size:16px;font-weight:800">♫ Soumettre ma photo avec la musique</button></div></div><div class="form-action-row submit-action-row"><button id="submitBtn" onclick="submitVideo()">Soumettre la vidéo</button><button type="button" class="secondary" onclick="closeSubmitForm()">← Retour aux vidéos</button></div>
 <div id="submitMsg" class="notice hidden" aria-live="polite"></div><div id="creatorCodeBox" class="notice hidden"></div>
 <div class="submit-help"><span>Besoin d’aide ?</span><a href="https://wa.me/243816419442?text=Bonjour%20le%20service%20client%20ALBERT-KA%2C%20j%27ai%20besoin%20d%27aide%20pour%20soumettre%20une%20vid%C3%A9o." target="_blank" rel="noopener noreferrer">Service client WhatsApp · 0816419442</a></div></div>
 </section>
@@ -833,7 +833,18 @@ $('celebrationPhotoFile')?.addEventListener('change',async e=>{
  const photo=e.target.files?.[0];if(!photo)return;
  celebrationPhotoReady=false;selectedVideoFile=null;$('submitPhotoBtn').classList.add('hidden');
  $('choosePhotoBtn').disabled=true;$('choosePhotoBtn').textContent='Préparation…';
- try{await makeCelebrationPhotoVideo(photo)}catch(error){showMsg('submitMsg',error.message||'Impossible de préparer la photo musicale.',true);$('photoReadyMsg').textContent=error.message||'Erreur de préparation.';$('photoReadyMsg').classList.remove('hidden');$('photoReadyMsg').classList.add('error')}
+ try{
+  if(photo.size>12*1024*1024)throw new Error('La photo doit faire 12 Mo maximum.');
+  if($('photoAudioMode')?.value==='simple'){
+   if(!['image/jpeg','image/png','image/webp'].includes(photo.type))throw new Error('Format photo non accepté. Utilisez JPG, PNG ou WebP.');
+   selectedVideoFile=photo;videoDuration=0;celebrationPhotoReady=true;
+   $('photoReadyMsg').textContent='Photo simple prête. Elle sera publiée sans musique.';$('photoReadyMsg').classList.remove('hidden','error');
+   $('submitPhotoBtn').textContent='📷 Publier ma photo simple';$('submitPhotoBtn').classList.remove('hidden');
+  }else{
+   await makeCelebrationPhotoVideo(photo);
+   $('submitPhotoBtn').textContent='♫ Soumettre ma photo avec la musique';
+  }
+ }catch(error){showMsg('submitMsg',error.message||'Impossible de préparer la photo.',true);$('photoReadyMsg').textContent=error.message||'Erreur de préparation.';$('photoReadyMsg').classList.remove('hidden');$('photoReadyMsg').classList.add('error')}
  finally{$('choosePhotoBtn').disabled=false;if(!celebrationPhotoReady)$('choosePhotoBtn').textContent='🖼️ Réessayer avec une photo'}
 });
 let phoneCameraStream=null,phoneMediaRecorder=null,phoneCameraChunks=[],phoneCameraStartedAt=0,phoneCameraClock=null,phoneCameraLimit=null;
@@ -985,7 +996,7 @@ async function uploadVideoReliably(file,filePath){
 function submitVideo(){
  const category=$('videoCategory').value;
  if(!['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite'].includes(category))return showMsg('submitMsg','Cette plateforme accepte uniquement les vidéos de festivités : anniversaires, mariages, fêtes familiales, scolaires, culturelles et autres célébrations.',true);
- const mode=$('submitCard').dataset.creatorMode||'',name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,creatorCode=$('creatorAccessCode').value.trim().toUpperCase(),duration=videoDuration,chosenProfile=window.selectedExistingCreatorProfile||null,newAvatarFile=$('newCreatorAvatarFile')?.files?.[0];
+ const mode=$('submitCard').dataset.creatorMode||'',name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,creatorCode=$('creatorAccessCode').value.trim().toUpperCase(),duration=videoDuration,chosenProfile=window.selectedExistingCreatorProfile||null,newAvatarFile=$('newCreatorAvatarFile')?.files?.[0],isPhotoPublication=$('submitCard').dataset.submissionType==='photo',isSimplePhoto=!!file&&String(file.type||'').startsWith('image/');
  if(!['existing','new'].includes(mode))return showMsg('submitMsg','Choisissez d’abord si vous avez déjà un profil ou si vous voulez en créer un.',true);
  if(mode==='new'&&name.length<2)return showMsg('submitMsg','Pour créer votre profil, indiquez votre nom complet.',true);
  if(mode==='new'&&!/^\d{4}$/.test(creatorCode))return showMsg('submitMsg','Créez un code secret composé exactement de 4 chiffres.',true);
@@ -993,10 +1004,10 @@ function submitVideo(){
  if(mode==='new'&&newAvatarFile&&!['image/jpeg','image/png','image/webp'].includes(newAvatarFile.type))return showMsg('submitMsg','La photo doit être au format JPG, PNG ou WebP.',true);
  if(mode==='existing'&&!chosenProfile)return showMsg('submitMsg','Recherchez puis sélectionnez votre profil par code secret ou par nom.',true);
  if(!caption)return showMsg('submitMsg','Le titre ou la description de la vidéo est obligatoire.',true);
- if(!file||!duration)return showMsg('submitMsg','Choisissez une vidéo de moins de 3 minutes et attendez la vérification de sa durée.',true);
- if(file.size>50*1024*1024)return showMsg('submitMsg','La vidéo dépasse la capacité technique maximale actuelle de 50 Mo.',true);
- if(duration>=180)return showMsg('submitMsg','Vidéo refusée : 3 minutes ou plus. Réduisez-la à moins de 3 minutes.',true);
- const isPhotoPublication=$('submitCard').dataset.submissionType==='photo';const btn=$(isPhotoPublication?'submitPhotoBtn':'submitBtn');if(btn.disabled)return;
+ if(!file||(!duration&&!isSimplePhoto))return showMsg('submitMsg','Choisissez une vidéo ou une photo et attendez sa préparation.',true);
+ if(file.size>(isSimplePhoto?12:50)*1024*1024)return showMsg('submitMsg',isSimplePhoto?'La photo dépasse 12 Mo.':'La vidéo dépasse la capacité technique maximale actuelle de 50 Mo.',true);
+ if(!isSimplePhoto&&duration>=180)return showMsg('submitMsg','Vidéo refusée : 3 minutes ou plus. Réduisez-la à moins de 3 minutes.',true);
+ const btn=$(isPhotoPublication?'submitPhotoBtn':'submitBtn');if(btn.disabled)return;
  btn.disabled=true;btn.textContent='Soumission en cours…';
  // On ferme immédiatement le formulaire : le transfert continue pendant que l’utilisateur retrouve le fil vidéo.
  $('submitCard').classList.add('hidden');document.body.classList.remove('ak-submit-open');$('videoSourceChooser')?.classList.add('hidden');window.stopBirthdayMusic?.();resumeFeedAfterSubmit();
@@ -1025,7 +1036,7 @@ function submitVideo(){
    const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await uploadVideoReliably(file,filePath);
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
-   const publication=await db.functions.invoke('albertka-creator-space',{body:{action:'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||'Vidéo de festivité',description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration}});
+   const publication=await db.functions.invoke('albertka-creator-space',{body:{action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration}});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
    if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
    $('videoCaption').value='';$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';if($('celebrationPhotoFile'))$('celebrationPhotoFile').value='';if($('submitPhotoBtn'))$('submitPhotoBtn').classList.add('hidden');if($('photoReadyMsg'))$('photoReadyMsg').classList.add('hidden');if($('choosePhotoBtn'))$('choosePhotoBtn').textContent='🖼️ Ajouter une photo';celebrationPhotoReady=false;resetCreatorSubmitMode();
@@ -1033,7 +1044,7 @@ function submitVideo(){
    $('submitMsg').classList.add('hidden');
    // Actualise le fil sans retarder le message de réussite.
    loadFeed().catch(error=>console.warn('Actualisation du fil après publication :',error));
-   showSubmitToast(isPhotoPublication?'Votre photo avec la musique ALBERT-KA a été publiée avec succès !':'Votre vidéo a été envoyée avec succès !');
+   showSubmitToast(isSimplePhoto?'Votre photo simple a été publiée avec succès !':isPhotoPublication?'Votre photo avec la musique ALBERT-KA a été publiée avec succès !':'Votre vidéo a été envoyée avec succès !');
   }catch(error){
    console.error('Soumission vidéo échouée :',error);
    document.body.classList.add('ak-submit-open');pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
