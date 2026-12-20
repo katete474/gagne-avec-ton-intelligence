@@ -556,7 +556,7 @@ body.admin-open #adminCard{display:flex!important;position:fixed!important;inset
 
 </style>
 </head>
-<body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-orbit" role="presentation"></div><div class="ak-splash-progress">Préparation des premières vidéos…</div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var started=Date.now(),done=false,ready=false,mediaReady=false,callbacks=[],finishTimer=0;function finish(){if(done||!ready||!mediaReady)return;var remaining=12500-(Date.now()-started);if(remaining>0){if(!finishTimer)finishTimer=window.setTimeout(function(){finishTimer=0;finish()},remaining);return}done=true;window.stopBirthdayMusic?.();if(splash.parentNode)splash.parentNode.removeChild(splash);callbacks.splice(0).forEach(function(fn){try{fn()}catch(e){console.warn(e)}})}window.markAkSplashVideoReady=function(){mediaReady=true;finish()};window.hideAkSplash=function(after){if(typeof after==="function"){if(done){try{after()}catch(e){console.warn(e)}}else callbacks.push(after)}ready=true;finish()};window.setTimeout(function(){if(!done){console.info("Délai maximal de présentation atteint; le fil continue son chargement.");mediaReady=true;window.hideAkSplash()}},25000)})();</script><main class="wrap reels-app">
+<body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-orbit" role="presentation"></div><div class="ak-splash-progress">Préparation des premières vidéos…</div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var started=Date.now(),done=false,ready=false,callbacks=[],finishTimer=0;function finish(){if(done||!ready)return;var remaining=12500-(Date.now()-started);if(remaining>0){if(!finishTimer)finishTimer=window.setTimeout(function(){finishTimer=0;finish()},remaining);return}done=true;window.stopBirthdayMusic?.();if(splash.parentNode)splash.parentNode.removeChild(splash);callbacks.splice(0).forEach(function(fn){try{fn()}catch(e){console.warn(e)}})}window.markAkSplashVideoReady=function(){finish()};window.hideAkSplash=function(after){if(typeof after==="function"){if(done){try{after()}catch(e){console.warn(e)}}else callbacks.push(after)}ready=true;finish()};window.setTimeout(function(){if(!done){console.info("Délai maximal de présentation atteint; le fil continue son chargement.");window.hideAkSplash()}},25000)})();</script><main class="wrap reels-app">
 <header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary creator-space-dot" type="button" onclick="openCreatorSpace()" title="Mon espace" aria-label="Mon espace">●</button><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" type="button" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button></div></header>
 <div id="installNotice" class="install-notice hidden" role="status" aria-live="polite"><span class="install-notice-text">Installer ALBERT-KA sur ce téléphone</span><button type="button" class="install-notice-action" onclick="installApp()">Installer</button><button type="button" class="install-notice-close" aria-label="Fermer" onclick="dismissInstallNotice()">×</button></div>
 <section id="submitCard" class="card hidden submit-compact" style="padding-bottom:90px">
@@ -1161,9 +1161,12 @@ async function loadMoreFeed(first=false){
  const controller=new AbortController();
  const timeoutId=setTimeout(()=>controller.abort(),22000);
  try{
-  const {data:blockedRows,error:blockedError}=await db.from('createurs_bloques_public').select('createur_id');
-  if(blockedError)throw blockedError;
-  const blockedIds=(blockedRows||[]).map(x=>String(x.createur_id));
+  let blockedIds=[];
+  try{
+   const {data:blockedRows,error:blockedError}=await db.from('createurs_bloques_public').select('createur_id');
+   if(blockedError)throw blockedError;
+   blockedIds=(blockedRows||[]).map(x=>String(x.createur_id));
+  }catch(blockedError){console.warn('Liste des profils bloqués indisponible; chargement des vidéos poursuivi.',blockedError);}
   let request=db.from('videos')
    .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
    .eq('statut','publiee')
@@ -1225,9 +1228,20 @@ async function loadMoreFeed(first=false){
  // Afficher et démarrer la première vidéo immédiatement, sans attendre les autres cartes.
  const firstCard=createVideoCard(data[0],'auto');
  const firstPlayer=firstCard.querySelector('video');
- if(firstPlayer){firstPlayer.muted=true;firstPlayer.preload='auto';firstPlayer.setAttribute('preload','auto');firstPlayer.setAttribute('fetchpriority','high');firstPlayer.load();firstPlayer.addEventListener('canplay',()=>{const status=document.querySelector('#akSplash .ak-splash-progress');if(status)status.textContent='Première vidéo prête · ouverture du fil…';window.markAkSplashVideoReady?.()},{once:true});firstPlayer.addEventListener('error',()=>window.markAkSplashVideoReady?.(),{once:true})}
+ if(firstPlayer){
+  firstPlayer.muted=true;firstPlayer.preload='auto';firstPlayer.setAttribute('preload','auto');firstPlayer.setAttribute('fetchpriority','high');
+  firstPlayer.addEventListener('canplay',()=>{const status=document.querySelector('#akSplash .ak-splash-progress');if(status)status.textContent='Première vidéo prête · ouverture du fil…'},{once:true});
+  firstPlayer.addEventListener('error',()=>{console.warn('La première vidéo rencontre une erreur média :',firstPlayer.error?.code,firstPlayer.currentSrc)},{once:true});
+ }
  feed.appendChild(firstCard);
- window.hideAkSplash?.(()=>{observeReelsVideos();if(firstPlayer){const start=firstPlayer.play();if(start?.catch)start.catch(()=>{})}});
+ if(firstPlayer)firstPlayer.load();
+ window.hideAkSplash?.(()=>{
+  observeReelsVideos();
+  if(firstPlayer){
+   const start=firstPlayer.play();
+   if(start&&typeof start.catch==='function')start.catch(()=>{firstPlayer.muted=true;firstPlayer.play().catch(error=>console.warn('Lecture automatique de la première vidéo refusée :',error))});
+  }
+ });
  // Les autres cartes arrivent juste après le premier affichage, sans retarder la lecture.
  if(data.length>1){
   const appendRemaining=()=>{for(let i=1;i<data.length;i++)feed.appendChild(createVideoCard(data[i],'metadata'));observeReelsVideos()};
