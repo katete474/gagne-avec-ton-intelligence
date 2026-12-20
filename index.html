@@ -1935,9 +1935,21 @@ window.adminSelectCreatorVideo=(id)=>{
  const player=$('adminCreatorMediaPlayer');
  if(player){
   const url=card.dataset.mediaUrl||'',isImage=card.dataset.isImage==='1';
-  player.innerHTML=isImage?'<img class="admin-creator-media-full" src="'+esc(url)+'" alt="Photo de la publication">':'<video class="admin-creator-media-full" src="'+esc(url)+'" controls playsinline webkit-playsinline preload="metadata" autoplay></video>';
+  // La musique ALBERT-KA s'arrête uniquement lorsque l'administrateur lance la vidéo.
+  player.innerHTML=isImage?'<img class="admin-creator-media-full" src="'+esc(url)+'" alt="Photo de la publication">':'<video class="admin-creator-media-full" controls playsinline webkit-playsinline preload="auto"></video>';
   const media=player.querySelector('video');
-  if(media){const attempt=media.play();if(attempt&&attempt.catch)attempt.catch(()=>{const note=document.createElement('p');note.className='small muted';note.textContent='Appuyez sur Lecture pour démarrer la vidéo.';player.appendChild(note)})}
+  if(media){
+   media.volume=1;media.muted=false;media.src=url;media.load();
+   media.addEventListener('play',()=>{window.pauseBirthdayMusic?.()});
+   const resumeMusic=()=>{if(media.paused||media.ended)window.startBirthdayMusic?.()};
+   media.addEventListener('pause',resumeMusic);
+   media.addEventListener('ended',()=>{window.startBirthdayMusic?.()});
+   media.addEventListener('error',()=>{
+    let note=player.querySelector('.admin-video-error');
+    if(!note){note=document.createElement('p');note.className='small admin-video-error';note.style.color='#ffb4b4';player.appendChild(note)}
+    note.textContent='Cette vidéo ne peut pas être lue. Vérifiez le fichier ou sa disponibilité dans le stockage.';
+   });
+  }
  }
  const actions=$('adminMediaActions');if(!actions)return;actions.classList.remove('hidden');
  actions.innerHTML='<button class="secondary" onclick="adminCreatorVideoStatus(\'masquee\')">Masquer</button><button class="secondary" onclick="adminCreatorVideoStatus(\'publiee\')">Réafficher</button><button class="danger" onclick="adminCreatorVideoDelete()">Supprimer définitivement</button>';
