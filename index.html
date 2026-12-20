@@ -1237,10 +1237,22 @@ async function loadMoreFeed(first=false){
    const groupIndex=ageGroup*2+(seenSet.has(video.id)?1:0);
    freshnessGroups[groupIndex].push(video);
   }
+  // Mélanger séparément les formats, mais servir d'abord les MP4 largement compatibles.
+  // Les vidéos photo-musique WebM restent conservées et accessibles après les MP4.
+  const shuffleGroup=group=>{for(let i=group.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[group[i],group[j]]=[group[j],group[i]]}};
+  const mp4First=[],otherFormats=[],webmLast=[];
   for(const group of freshnessGroups){
-   for(let i=group.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[group[i],group[j]]=[group[j],group[i]]}
+   const mp4=[],other=[],webm=[];
+   for(const item of group){
+    const path=String(item.fichier_path||'').toLowerCase().split('?')[0];
+    if(path.endsWith('.webm'))webm.push(item);
+    else if(path.endsWith('.mp4')||path.endsWith('.m4v'))mp4.push(item);
+    else other.push(item);
+   }
+   shuffleGroup(mp4);shuffleGroup(other);shuffleGroup(webm);
+   mp4First.push(...mp4);otherFormats.push(...other);webmLast.push(...webm);
   }
-  data.splice(0,data.length,...freshnessGroups.flat());
+  data.splice(0,data.length,...mp4First,...otherFormats,...webmLast);
   if(first&&sharedVideoId){const sharedIndex=data.findIndex(item=>String(item.id)===String(sharedVideoId));if(sharedIndex>0){const sharedItem=data.splice(sharedIndex,1)[0];data.unshift(sharedItem)}}
  // Afficher et démarrer la première vidéo immédiatement, sans attendre les autres cartes.
  const firstCard=createVideoCard(data[0],'auto');
