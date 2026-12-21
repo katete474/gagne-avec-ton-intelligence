@@ -17,13 +17,29 @@ body{background:#000;overflow:hidden}
 .app-header .brand strong{font-size:15px}
 .app-header .brand small{font-size:10px}
 .app-header{gap:10px;overflow:hidden}
+
+/* Bande des célébrations : compacte, sous les commandes et hors de la vidéo */
+.celebration-ticker{height:32px;min-height:32px;flex:0 0 32px;position:relative;z-index:4;display:flex;align-items:center;overflow:hidden;background:linear-gradient(90deg,#101d35,#1a2d4b,#101d35);border-top:1px solid #344767;border-bottom:1px solid #344767;box-shadow:0 2px 8px #0008}
+.celebration-ticker-label{flex:0 0 auto;height:100%;display:flex;align-items:center;padding:0 8px;background:#f2c14e;color:#172238;font-size:9px;font-weight:950;letter-spacing:.45px;z-index:2}
+.celebration-ticker-window{flex:1;min-width:0;overflow:hidden}
+.celebration-ticker-track{display:flex;width:max-content;align-items:center;gap:9px;padding-left:10px;animation:akCelebrationMarquee 28s linear infinite}
+.celebration-ticker:hover .celebration-ticker-track{animation-play-state:paused}
+.celebration-ticker-item{flex:0 0 auto;color:#fff;font-size:11px;font-weight:800;white-space:nowrap;text-shadow:0 0 7px #ffd16699;animation:akCelebrationGlow 2.4s ease-in-out infinite alternate}
+.celebration-ticker-item:nth-child(2n){animation-delay:.45s;color:#ffe39a}
+.celebration-ticker-separator{color:#ffd166;font-size:10px}
+@keyframes akCelebrationMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes akCelebrationGlow{from{opacity:.72;text-shadow:0 0 2px #ffd16655}to{opacity:1;text-shadow:0 0 9px #ffd166,0 0 15px #f4b94288}}
+.video{height:calc(100dvh - 90px)}
+body.install-notice-visible .video{height:calc(100dvh - 128px)}
+@media(prefers-reduced-motion:reduce){.celebration-ticker-track,.celebration-ticker-item{animation:none!important}}
+
 .install-notice{height:38px;min-height:38px;flex:0 0 38px;display:flex;align-items:center;gap:7px;padding:3px 9px;background:#172844;border-bottom:1px solid #3b5274;color:#f4f7ff;font-size:11px;line-height:1.15;z-index:4}
 .install-notice.hidden{display:none!important}
 .install-notice-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .install-notice button{flex:0 0 auto;border-radius:16px;padding:6px 11px;font-size:11px;line-height:1}
 .install-notice-action{background:var(--gold);color:#182238}
 .install-notice-close{width:27px;height:27px;padding:0!important;background:#263754;color:#fff;font-size:19px!important}
-body.install-notice-visible .video{height:calc(100dvh - 96px)}
+body.install-notice-visible .video{height:calc(100dvh - 128px)}
 
 .app-header .brand{flex:0 0 auto;min-width:0;cursor:default;touch-action:manipulation}
 .head-actions{display:flex;flex:1 1 auto;min-width:0;max-width:100%;gap:6px;align-items:center;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#60718d transparent;touch-action:pan-x}
@@ -32,7 +48,7 @@ body.install-notice-visible .video{height:calc(100dvh - 96px)}
 .reels-section{flex:1;min-height:0;position:relative}
 .reels-feed{height:100%;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scrollbar-width:none}.reels-feed{position:relative}.feed-loading{position:absolute!important;inset:0!important;z-index:10!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin:0!important;padding:28px!important;border:0!important;border-radius:0!important;background:radial-gradient(circle at 50% 35%,#1b3151 0,#080d1b 68%)!important;text-align:center}.feed-loading-title{font-size:clamp(23px,6vw,32px);font-weight:900;color:#ffd166;letter-spacing:.2px}.feed-loading-subtitle{max-width:290px;color:#e1e9f7;font-size:14px;line-height:1.55}.feed-loading-spinner{width:42px;height:42px;border:4px solid #ffffff30;border-top-color:#ffd166;border-radius:50%;animation:akFeedSpin .85s linear infinite}@keyframes akFeedSpin{to{transform:rotate(360deg)}}
 .reels-feed::-webkit-scrollbar{display:none}
-.video{height:calc(100dvh - 58px);min-height:420px;margin:0;border:0;border-radius:0;position:relative;display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:normal;background:#000;overflow:hidden}
+.video{height:calc(100dvh - 90px);min-height:420px;margin:0;border:0;border-radius:0;position:relative;display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:normal;background:#000;overflow:hidden}
 .video video{width:100%;height:100%;min-height:0;max-height:none;flex:1;aspect-ratio:auto;object-fit:contain;background:#000}
 /* Barre de progression discrète : recherche précise dans la vidéo courante */
 .video-progress{position:absolute;z-index:24;left:12px;right:12px;bottom:58px;width:calc(100% - 24px);height:12px;margin:0;padding:0;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;outline:none;background:linear-gradient(to right,rgba(75,220,145,.82) 0%,rgba(75,220,145,.82) var(--played,0%),rgba(255,255,255,.18) var(--played,0%),rgba(255,255,255,.18) 100%);cursor:pointer;touch-action:pan-x;opacity:.58;transition:opacity .15s}
@@ -565,6 +581,23 @@ body.admin-open #adminCard{display:flex!important;position:fixed!important;inset
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-orbit" role="presentation"></div><div class="ak-splash-progress">Préparation des premières vidéos…</div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false,ready=false,elapsed=false,callbacks=[];function finish(){if(done||!ready||!elapsed)return;done=true;window.stopBirthdayMusic?.();if(splash.parentNode)splash.parentNode.removeChild(splash);callbacks.splice(0).forEach(function(fn){try{fn()}catch(e){console.warn(e)}})}window.markAkSplashVideoReady=function(){ready=true;finish()};window.hideAkSplash=function(after){if(typeof after==="function"){if(done){try{after()}catch(e){console.warn(e)}}else callbacks.push(after)}ready=true;finish()};window.setTimeout(function(){elapsed=true;if(!ready){console.info("La présentation dure 12 secondes ; attente de la première vidéo prête.")}finish()},12000);window.setTimeout(function(){if(!done){ready=true;elapsed=true;finish()}},30000)})();</script><main class="wrap reels-app">
 <header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary creator-space-dot" type="button" onclick="openCreatorSpace()" title="Mon espace" aria-label="Mon espace">●</button><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" type="button" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button></div></header>
 <div id="installNotice" class="install-notice hidden" role="status" aria-live="polite"><span class="install-notice-text">Installer ALBERT-KA sur ce téléphone</span><button type="button" class="install-notice-action" onclick="installApp()">Installer</button><button type="button" class="install-notice-close" aria-label="Fermer" onclick="dismissInstallNotice()">×</button></div>
+<div id="celebrationTicker" class="celebration-ticker" role="region" aria-label="Types de célébrations autorisées">
+ <span class="celebration-ticker-label">FÊTES AUTORISÉES</span>
+ <div class="celebration-ticker-window"><div class="celebration-ticker-track" aria-hidden="true">
+  <span class="celebration-ticker-item">🎂 Anniversaires</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">💍 Mariages</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">👨‍👩‍👧 Fêtes familiales</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">🎓 Fêtes scolaires</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">🎭 Fêtes culturelles</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">🎉 Autres festivités</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">🎂 Anniversaires</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">💍 Mariages</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">👨‍👩‍👧 Fêtes familiales</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">🎓 Fêtes scolaires</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">🎭 Fêtes culturelles</span><span class="celebration-ticker-separator">✦</span>
+  <span class="celebration-ticker-item">🎉 Autres festivités</span><span class="celebration-ticker-separator">✦</span>
+ </div></div>
+</div>
 <section id="submitCard" class="card hidden submit-compact" style="padding-bottom:90px">
 <div class="submit-heading"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Soumettre une vidéo</h2><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="secondary" id="birthdayMusicToggle" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button type="button" class="secondary" onclick="shareApp()">↗ Partager l’application</button></div></div></div>
 <div class="submit-brand" aria-label="Logo AK Albert KA"><div class="logo"><span>AK</span><small>ALBERT KA</small></div></div>
