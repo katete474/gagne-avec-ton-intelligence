@@ -1543,7 +1543,47 @@ function observeReelsVideos(){
  const saveData=!!(connection.saveData||/2g|3g/.test(connection.effectiveType||''));
  // Précharger seulement les vidéos vraiment proches pour éviter de saturer les petits forfaits mobiles.
  if(!saveData){prefetchObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.preload='auto';prefetchObserver.unobserve(entry.target)}})},{root:feed,rootMargin:'240px 0px',threshold:0});videos.forEach(v=>prefetchObserver.observe(v));}
- reelsObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{const v=entry.target;if(document.body.classList.contains('ak-interaction-open')){videos.forEach(other=>other.pause());return}if(entry.isIntersecting&&entry.intersectionRatio>=0.65){if(v.dataset.akMediaFailed==='1'){setTimeout(()=>advanceReel(v),150);return}syncReelActionDock(v.closest('.video[data-video-id]'));videos.forEach(other=>{if(other!==v)other.pause()});activateSound(v);const index=Array.prototype.indexOf.call(videos,v);const upcoming=videos[index+1];if(upcoming)upcoming.preload=saveData?'metadata':'auto';if(videos.length-index<=3&&!feedLoading&&!feedFinished)loadMoreFeed(false)}else v.pause()})},{root:feed,threshold:[0,0.65,1]});
+ const resetReelToStart=v=>{
+  if(!v||v.dataset.akPhoto==='1')return;
+  try{v.pause()}catch(_){}
+  try{if(v.readyState>0||Number.isFinite(v.duration))v.currentTime=0;else v.dataset.akResetOnMetadata='1'}catch(_){v.dataset.akResetOnMetadata='1'}
+  const bar=v.closest('.video')?.querySelector('.video-progress');
+  if(bar){bar.value='0';bar.style.setProperty('--played','0%')}
+  v.closest('.video')?.classList.remove('is-playing');
+ };
+ videos.forEach(v=>{
+  if(v.dataset.akResetBound==='1')return;
+  v.dataset.akResetBound='1';
+  v.addEventListener('loadedmetadata',()=>{
+   if(v.dataset.akResetOnMetadata==='1'){try{v.currentTime=0;delete v.dataset.akResetOnMetadata}catch(_){}}
+  });
+ });
+ reelsObserver=new IntersectionObserver(entries=>{
+  if(document.body.classList.contains('ak-interaction-open')){videos.forEach(other=>other.pause());return}
+  let active=null,activeRatio=0;
+  entries.forEach(entry=>{
+   if(entry.isIntersecting&&entry.intersectionRatio>=0.65&&entry.intersectionRatio>activeRatio){
+    active=entry.target;activeRatio=entry.intersectionRatio;
+   }
+  });
+  if(!active){
+   const visible=videos.map(v=>({v,r:v.getBoundingClientRect()})).filter(x=>x.r.bottom>0&&x.r.top<window.innerHeight);
+   visible.sort((a,b)=>Math.min(b.r.bottom,window.innerHeight)-Math.max(b.r.top,0)-(Math.min(a.r.bottom,window.innerHeight)-Math.max(a.r.top,0)));
+   if(visible.length&&Math.min(visible[0].r.bottom,window.innerHeight)-Math.max(visible[0].r.top,0)>=visible[0].r.height*0.65)active=visible[0].v;
+  }
+  videos.forEach(v=>{
+   if(v!==active)resetReelToStart(v);
+  });
+  if(!active)return;
+  if(active.dataset.akMediaFailed==='1'){setTimeout(()=>advanceReel(active),150);return}
+  syncReelActionDock(active.closest('.video[data-video-id]'));
+  active.playbackRate=1;
+  activateSound(active);
+  const index=Array.prototype.indexOf.call(videos,active);
+  const upcoming=videos[index+1];
+  if(upcoming)upcoming.preload=saveData?'metadata':'auto';
+  if(videos.length-index<=3&&!feedLoading&&!feedFinished)loadMoreFeed(false);
+ },{root:feed,threshold:[0,0.65,1]});
  videos.forEach(v=>reelsObserver.observe(v));
  viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{const {data:{user}}=await db.auth.getUser();if(!user)continue;const {error}=await db.from('vues_videos').insert({video_id:id,visiteur_id:user.id});if(error){if(error.code!=='23505')console.warn('Vue non enregistrée',error.message)}else{const n=$('views-'+id);if(n)n.textContent=Number(n.textContent||0)+1}}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
 }
