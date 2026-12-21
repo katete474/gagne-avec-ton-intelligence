@@ -1764,15 +1764,39 @@ window.closeVideoSourceChooser=()=>{};
 function openVideoSubmitForm(){/* Le retour de la galerie ou de la caméra ne doit jamais réinitialiser le formulaire : le mode choisi, le profil sélectionné et les champs saisis restent intacts. */document.body.classList.add('ak-submit-open');pauseFeedForSubmit();$('submitCard').classList.remove('hidden');$('submitCard').scrollIntoView({behavior:'smooth',block:'start'});window.startBirthdayMusic?.();}
 window.chooseVideoSource=(mode)=>{const input=$(mode==='camera'?'cameraCaptureFile':'videoFile');if(!input){showMsg('submitMsg','Impossible d’ouvrir la caméra ou la galerie. Rechargez l’application.',true);return;}input.value='';try{input.click()}catch(e){showMsg('submitMsg','Impossible d’ouvrir le sélecteur vidéo : '+e.message,true)}};
 // Les boutons du sélecteur utilisent leurs gestionnaires HTML uniques (pas de double ouverture).
-let myVideosSearchTimer=null;window.openMyVideos=()=>{pauseFeedForCreatorProfile();$('myVideosCard').classList.remove('hidden');$('myVideosName').value='';$('myVideosResults').innerHTML='Tapez au moins 2 lettres : la recherche démarrera automatiquement.';window.startBirthdayMusic?.()};$('myVideosName').addEventListener('input',()=>{clearTimeout(myVideosSearchTimer);const q=$('myVideosName').value.trim();if(q.length<2){$('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';return}myVideosSearchTimer=setTimeout(()=>window.findMyVideos(),350)});window.closeMyVideos=()=>{window.closeMyVideoClip?.();$('myVideosCard').classList.add('hidden');document.querySelectorAll("#myVideosResults video").forEach(v=>v.pause());window.stopBirthdayMusic?.();resumeFeedAfterCreatorProfile()};let myVideosFound=[];
+let myVideosSearchTimer=null;window.openMyVideos=()=>{pauseFeedForCreatorProfile();$('myVideosCard').classList.remove('hidden');$('myVideosName').value='';$('myVideosResults').innerHTML='Tapez au moins 2 lettres : la recherche démarrera automatiquement.';window.startBirthdayMusic?.()};$('myVideosName').addEventListener('input',()=>{clearTimeout(myVideosSearchTimer);const q=$('myVideosName').value.trim();if(q.length<2){$('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';return}myVideosSearchTimer=setTimeout(()=>window.findMyVideos(),350)});window.closeMyVideos=()=>{window.closeMyVideoClip?.();$('myVideosCard').classList.add('hidden');document.querySelectorAll("#myVideosResults video").forEach(v=>v.pause());window.stopBirthdayMusic?.();resumeFeedAfterCreatorProfile()};// Normalisation des noms : accents, ponctuation et petites fautes de frappe.
+function normalizeCreatorSearch(value){
+ return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+}
+function creatorSearchDistance(a,b){
+ if(Math.abs(a.length-b.length)>3)return 99;
+ let prev=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
+ return prev[b.length];
+}
+function creatorSearchScore(query,candidate){
+ if(!query||!candidate)return 0;
+ if(candidate===query)return 100;
+ if(candidate.includes(query))return 94;
+ if(query.includes(candidate)&&candidate.length>=3)return 82;
+ let best=0;
+ for(const q of query.split(' ')){if(q.length<2)continue;for(const c of candidate.split(' ')){if(c.length<2)continue;const d=creatorSearchDistance(q,c);const score=d<=1&&q.length>=4?88:d<=2&&q.length>=7?76:0;if(score>best)best=score}}
+ return best;
+}
+let myVideosFound=[];
 window.findMyVideos=async()=>{
  const name=$('myVideosName').value.trim();
  if(name.length<2)return $('myVideosResults').textContent='Tapez au moins 2 lettres de votre nom.';
  const box=$('myVideosResults');box.textContent='Recherche des vidéos…';
- const pattern=name.replace(/[%_]/g,'');
- const {data,error}=await db.from('videos').select('id,titre,description,fichier_path,statut,created_at').eq('statut','publiee').ilike('nom_createur','%'+pattern+'%').order('created_at',{ascending:false}).limit(50);
- if(error){box.textContent=error.message;return}
- myVideosFound=(data||[]).map(v=>({...v,is_photo:/\.(jpe?g|png|webp|gif|avif)$/i.test(v.fichier_path||''),url:db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl}));
+ const query=normalizeCreatorSearch(name);
+ let data=[],from=0,pageSize=500;
+ try{
+  while(true){
+   const {data:page,error}=await db.from('videos').select('id,titre,description,fichier_path,statut,created_at,nom_createur,createur_id').eq('statut','publiee').order('created_at',{ascending:false}).range(from,from+pageSize-1);
+   if(error)throw error;data=data.concat(page||[]);if(!page||page.length<pageSize)break;from+=pageSize;
+  }
+ }catch(error){box.textContent='Recherche impossible : '+error.message;return}
+ myVideosFound=data.map(v=>({...v,_score:creatorSearchScore(query,normalizeCreatorSearch(v.nom_createur))})).filter(v=>v._score>=70).sort((a,b)=>b._score-a._score||new Date(b.created_at)-new Date(a.created_at)).slice(0,100).map(v=>({...v,is_photo:/\\.(jpe?g|png|webp|gif|avif)$/i.test(v.fichier_path||''),url:db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl}));
  if(!myVideosFound.length){box.innerHTML='Aucune vidéo publiée trouvée pour ce nom.';return}
  box.innerHTML='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px">'+myVideosFound.map((v,i)=>'<button type="button" data-my-video-index="'+i+'" style="min-width:0;padding:7px;border:1px solid #34415a;border-radius:12px;background:#111a2b;color:#fff;text-align:left;overflow:hidden">'+(v.is_photo?'<img loading="lazy" src="'+esc(v.url)+'" alt="Photo" style="display:block;width:100%;aspect-ratio:9/13;object-fit:cover;border-radius:8px;background:#000">':'<video muted playsinline preload="metadata" src="'+esc(v.url)+'#t=0.1" style="display:block;width:100%;aspect-ratio:9/13;object-fit:cover;border-radius:8px;background:#000;pointer-events:none"></video>')+'<b style="display:block;margin-top:6px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(v.titre||(v.is_photo?'Photo':'Vidéo'))+'</b><span style="font-size:11px;color:#b8c3d8">'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · Ouvrir</span></button>').join('')+'</div>';
 };
@@ -2090,13 +2114,14 @@ window.searchAdminCreators=async()=>{
  const q=$('adminCreatorSearch')?.value.trim()||'',box=$('adminCreatorResults');if(!box)return;
  if(q.length<2){box.textContent='Tapez au moins 2 lettres du nom.';return}
  box.textContent='Recherche de tous les profils correspondants…';
- const pattern=q.replace(/[%_]/g,'');let data=[],from=0,pageSize=500;
+ const pattern=normalizeCreatorSearch(q);let all=[],from=0,pageSize=500;
  try{
   while(true){
-   const {data:page,error}=await db.from('createurs').select('id,nom_affiche,avatar_url,created_at,bloque').ilike('nom_affiche','%'+pattern+'%').order('nom_affiche',{ascending:true}).range(from,from+pageSize-1);
-   if(error)throw error;data=data.concat(page||[]);if(!page||page.length<pageSize)break;from+=pageSize;
+   const {data:page,error}=await db.from('createurs').select('id,nom_affiche,avatar_url,created_at,bloque').order('nom_affiche',{ascending:true}).range(from,from+pageSize-1);
+   if(error)throw error;all=all.concat(page||[]);if(!page||page.length<pageSize)break;from+=pageSize;
   }
  }catch(error){box.textContent='Recherche impossible : '+error.message;return}
+ const data=all.map(p=>({...p,_score:creatorSearchScore(pattern,normalizeCreatorSearch(p.nom_affiche))})).filter(p=>p._score>=70).sort((a,b)=>b._score-a._score||String(a.nom_affiche||'').localeCompare(String(b.nom_affiche||''),'fr'));
  box.innerHTML=data.length?'<p class="small muted">'+data.length+' profil(s) trouvé(s). Sélectionnez le bon utilisateur :</p>'+data.map(p=>'<div class="creator-list-item"><div class="row" style="align-items:center;gap:10px">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover">':'<span style="width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#263754">👤</span>')+'<div class="grow"><b>'+esc(p.nom_affiche||'Profil sans nom')+'</b><p class="small muted">Profil créé le '+new Date(p.created_at).toLocaleDateString('fr-FR')+' · '+(p.bloque?'<b style="color:#ff9b9b">BLOQUÉ</b>':'Profil actif')+'</p></div></div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button type="button" onclick="adminOpenCreator(\''+p.id+'\')">VOIR PROFIL ET PUBLICATIONS</button><button type="button" class="secondary" onclick="adminToggleCreatorBlock(\''+p.id+'\','+(!p.bloque)+')">'+(p.bloque?'Débloquer':'Bloquer')+'</button><button type="button" class="danger" onclick="deleteCreatorPermanently(\''+p.id+'\')">Supprimer définitivement</button></div></div>').join(''):'Aucun profil trouvé pour ce nom.';
 };
 window.deleteCreatorPermanently=async(id)=>{if(!isAdmin)return alert('Accès administrateur refusé.');if(!confirm('SUPPRESSION DÉFINITIVE : ce profil, toutes ses vidéos, fichiers, commentaires, réactions, vues, messages privés, abonnements et preuves de paiement associés seront supprimés. Si ce profil est lié à un compte utilisateur dédié, ce compte sera également supprimé. Les statistiques quotidiennes historiques seront conservées. Cette action est irréversible. Continuer ?'))return;try{const {data,error}=await db.functions.invoke('albertka-admin-delete-creator',{body:{creator_id:id}});if(error){let detail=error.message;try{const j=await error.context?.json();if(j?.error)detail=j.error}catch{}throw new Error(detail)}if(data?.error)throw new Error(data.error);alert(data?.deleted_account?'Profil, publications et compte utilisateur supprimés définitivement.':'Profil et publications supprimés définitivement.');$('adminCreatorDetail').innerHTML='';await loadStats();await searchAdminCreators();loadFeed().catch(()=>{})}catch(e){alert('Suppression impossible : '+e.message)}};window.moderateComment=async(id,statut)=>{const {error}=await db.from('commentaires').update({statut}).eq('id',id);if(error)alert(error.message);else await adminTab('comments')};
