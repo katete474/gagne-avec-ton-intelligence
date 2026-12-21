@@ -1363,10 +1363,11 @@ async function loadMoreFeed(first=false){
    if(start&&typeof start.catch==='function')start.catch(()=>{firstPlayer.muted=true;firstPlayer.controls=true;const hint=firstCard.querySelector('.sound-hint');if(hint){hint.textContent='Touchez ▶ pour démarrer la vidéo';hint.classList.add('sound-ready')}const mutedStart=firstPlayer.play();if(mutedStart&&typeof mutedStart.catch==='function')mutedStart.catch(error=>{firstPlayer.controls=true;console.warn('Lecture automatique indisponible : utilisez les commandes du lecteur.',error)})});
   }
  });
- // Les autres cartes arrivent juste après le premier affichage, sans retarder la lecture.
+ // Créer toutes les cartes avant de charger les profils : sinon une réponse rapide
+ // du serveur pouvait arriver avant requestAnimationFrame et manquer les cartes suivantes.
  if(data.length>1){
-  const appendRemaining=()=>{for(let i=1;i<data.length;i++)feed.appendChild(createVideoCard(data[i],'metadata'));observeReelsVideos()};
-  if(typeof requestAnimationFrame==='function')requestAnimationFrame(appendRemaining);else setTimeout(appendRemaining,0);
+  for(let i=1;i<data.length;i++)feed.appendChild(createVideoCard(data[i],'metadata'));
+  observeReelsVideos();
  }
  // Charger les vraies photos de profil des auteurs sans retarder l’affichage des vidéos.
  const creatorIds=[...new Set(data.map(x=>x.createur_id).filter(Boolean))];
