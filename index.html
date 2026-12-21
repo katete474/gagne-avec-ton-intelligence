@@ -1181,16 +1181,35 @@ function createVideoCard(v,preload='metadata'){
    progress.disabled=!duration;
   };
   reelVideo.addEventListener('loadedmetadata',updateProgress);
-  // Certains fichiers WebM issus des publications photo/musique peuvent ne contenir aucune piste vidéo lisible sur Android. Ne pas laisser le visiteur bloqué sur un écran noir : détecter l'absence d'image et passer à la prochaine publication.
-  reelVideo.addEventListener('loadedmetadata',()=>{
-   setTimeout(()=>{
-    if(!reelVideo.isConnected||reelVideo.videoWidth>0&&reelVideo.videoHeight>0)return;
-    reelVideo.dataset.akMediaFailed='1';
+  // Sur réseau mobile lent, les métadonnées peuvent arriver bien avant la première image.
+  // Ne jamais déclarer une vidéo illisible après seulement 650 ms : attendre, retenter sans cache,
+  // puis passer à la suivante uniquement si aucune image n'arrive après deux délais complets.
+  reelVideo.__akArmMediaWatchdog=()=>{
+   clearTimeout(reelVideo.__akMediaWatchdog);
+   if(reelVideo.dataset.akMediaReady==='1'||reelVideo.dataset.akMediaFailed==='1')return;
+   reelVideo.__akMediaWatchdog=setTimeout(()=>{
+    if(!reelVideo.isConnected||reelVideo.videoWidth>0&&reelVideo.videoHeight>0&&reelVideo.readyState>=2)return;
     const hint=card.querySelector('.sound-hint');
-    if(hint){hint.textContent='Format vidéo non lisible · passage à la suivante…';hint.classList.remove('sound-ready')}
-    if(card===getVisibleReelCard())advanceReel(reelVideo);
-   },650);
-  },{once:true});
+    if(reelVideo.dataset.akMediaRetry!=='1'){
+     reelVideo.dataset.akMediaRetry='1';
+     if(hint){hint.textContent='Réseau lent · nouvelle tentative de chargement…';hint.classList.remove('sound-ready')}
+     try{
+      const retryUrl=new URL(url);retryUrl.searchParams.set('ak_retry',String(Date.now()));
+      reelVideo.src=retryUrl.toString();reelVideo.load();
+      if(card===getVisibleReelCard()){reelVideo.muted=true;const p=reelVideo.play();if(p?.catch)p.catch(()=>{})}
+      reelVideo.__akArmMediaWatchdog();
+     }catch(e){console.warn('Nouvelle tentative vidéo impossible',e)}
+    }else{
+     reelVideo.dataset.akMediaFailed='1';
+     if(hint){hint.textContent='Vidéo momentanément illisible · passage à la suivante…';hint.classList.remove('sound-ready')}
+     if(card===getVisibleReelCard())advanceReel(reelVideo);
+    }
+   },18000);
+  };
+  reelVideo.addEventListener('play',()=>reelVideo.__akArmMediaWatchdog());
+  reelVideo.addEventListener('loadeddata',()=>{
+   reelVideo.dataset.akMediaReady='1';clearTimeout(reelVideo.__akMediaWatchdog);
+  });
   reelVideo.addEventListener('durationchange',updateProgress);
   reelVideo.addEventListener('timeupdate',updateProgress);
   // Récupération d'une vidéo qui échoue à démarrer : une nouvelle tentative sans cache,
@@ -1205,6 +1224,7 @@ function createVideoCard(v,preload='metadata'){
    if(hint){hint.textContent='Chargement de la vidéo…';hint.classList.remove('sound-ready')}
   });
   reelVideo.addEventListener('playing',()=>{
+   reelVideo.dataset.akMediaReady='1';clearTimeout(reelVideo.__akMediaWatchdog);
    const hint=card.querySelector('.sound-hint');
    if(hint)hint.classList.add('sound-ready');
   });
