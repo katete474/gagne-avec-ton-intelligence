@@ -1112,7 +1112,8 @@ function submitVideo(){
 }
 window.submitVideo=submitVideo;
 const sharedVideoId=new URLSearchParams(location.search).get('video')||'';
-let feedOffset=0,feedPageSize=20,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
+function akNetworkProfile(){const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};const type=String(c.effectiveType||'').toLowerCase();const weak=!!c.saveData||/^(slow-2g|2g)$/.test(type);const medium=/^3g$/.test(type);return{weak,medium,type,saveData:!!c.saveData};}
+let feedOffset=0,feedPageSize=akNetworkProfile().weak?8:(akNetworkProfile().medium?12:16),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
 // Filet de sécurité : déclenche le lot suivant pendant le défilement, sans attendre la dernière vidéo.
 let feedScrollLoadQueued=false,feedLoopJumping=false;
 function checkFeedScrollForMore(){
@@ -1166,7 +1167,8 @@ async function loadFeed(){
  seedVideoSyncCursor();
  scheduleSilentVideoSync();
 }
-function createVideoCard(v,preload='metadata'){
+function createVideoCard(v,preload){
+   if(!preload)preload=akNetworkProfile().weak?'none':'metadata';
   const url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   card.className='video';card.dataset.videoId=v.id;card.dataset.createdAt=v.created_at||'';
   card.innerHTML='<video muted playsinline webkit-playsinline preload="'+preload+'" src="'+esc(url)+'"></video><input class="video-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Avancer ou reculer dans cette vidéo" title="Avancer ou reculer dans cette vidéo"><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'" data-avatar-fallback="'+esc((v.nom_createur||'ALBERT-KA').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK')+'">'+esc((v.nom_createur||'ALBERT-KA').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK')+'</div><div><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button><small>'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
@@ -1362,10 +1364,10 @@ async function loadMoreFeed(first=false){
   if(sharedIndex>0){const sharedItem=data.splice(sharedIndex,1)[0];data.unshift(sharedItem)}
  }
  // Afficher et démarrer la première vidéo immédiatement, sans attendre les autres cartes.
- const firstCard=createVideoCard(data[0],'auto');
+ const firstCard=createVideoCard(data[0],(akNetworkProfile().weak||akNetworkProfile().medium)?'metadata':'auto');
  const firstPlayer=firstCard.dataset.mediaType==='photo'?null:firstCard.querySelector('video');
  if(firstPlayer){
-  firstPlayer.muted=true;firstPlayer.autoplay=true;firstPlayer.playsInline=true;firstPlayer.setAttribute('autoplay','');firstPlayer.setAttribute('playsinline','');firstPlayer.preload='auto';firstPlayer.setAttribute('preload','auto');firstPlayer.setAttribute('fetchpriority','high');
+  const weakNetwork=akNetworkProfile().weak||akNetworkProfile().medium;firstPlayer.muted=true;firstPlayer.autoplay=true;firstPlayer.playsInline=true;firstPlayer.setAttribute('autoplay','');firstPlayer.setAttribute('playsinline','');firstPlayer.preload=weakNetwork?'metadata':'auto';firstPlayer.setAttribute('preload',weakNetwork?'metadata':'auto');firstPlayer.setAttribute('fetchpriority',weakNetwork?'low':'high');
   firstPlayer.addEventListener('canplay',()=>{const status=document.querySelector('#akSplash .ak-splash-progress');if(status)status.textContent='Première vidéo prête · ouverture du fil…'},{once:true});
   firstPlayer.addEventListener('error',()=>{firstPlayer.controls=true;const hint=firstCard.querySelector('.sound-hint');if(hint){hint.textContent='Lecture automatique indisponible · utilisez ▶ pour réessayer';hint.classList.add('sound-ready')}console.warn('La première vidéo rencontre une erreur média :',firstPlayer.error?.code,firstPlayer.currentSrc)},{once:true});
  }
@@ -1381,7 +1383,8 @@ async function loadMoreFeed(first=false){
  // Créer toutes les cartes avant de charger les profils : sinon une réponse rapide
  // du serveur pouvait arriver avant requestAnimationFrame et manquer les cartes suivantes.
  if(data.length>1){
-  for(let i=1;i<data.length;i++)feed.appendChild(createVideoCard(data[i],'metadata'));
+  const backgroundPreload=(akNetworkProfile().weak||akNetworkProfile().medium)?'none':'metadata';
+   for(let i=1;i<data.length;i++)feed.appendChild(createVideoCard(data[i],backgroundPreload));
   observeReelsVideos();
  }
  // Charger les vraies photos de profil des auteurs sans retarder l’affichage des vidéos.
@@ -1513,25 +1516,21 @@ async function syncNewPublishedVideosSilently(){
    const blocked=await db.from('createurs_bloques_public').select('createur_id');
    if(!blocked.error)blockedIds=(blocked.data||[]).map(row=>String(row.createur_id));
   }catch(e){console.info('Vérification des profils bloqués différée',e)}
-  const catalogue=[];let offset=0,batch=[];
-  do{
-   let request=db.from('videos')
-    .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
-    .eq('statut','publiee')
-    .order('created_at',{ascending:false})
-    .range(offset,offset+499);
-   if(blockedIds.length)request=request.not('createur_id','in','('+blockedIds.join(',')+')');
-   const result=await request;
-   if(result.error)throw result.error;
-   batch=result.data||[];
-   catalogue.push(...batch);
-   offset+=batch.length;
-  }while(batch.length===500);
-  // Recontrôle complet du catalogue publié : anciennes et nouvelles publications.
-  // On ne crée les cartes que par petits lots pour préserver la mémoire et les données mobiles.
+  const profile=akNetworkProfile();
+  let request=db.from('videos')
+   .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
+   .eq('statut','publiee')
+   .gt('created_at',lastVideoSyncAt||new Date(Date.now()-24*60*60*1000).toISOString())
+   .order('created_at',{ascending:false})
+   .limit(profile.weak?8:24);
+  if(blockedIds.length)request=request.not('createur_id','in','('+blockedIds.join(',')+')');
+  const result=await request;
+  if(result.error)throw result.error;
+  const catalogue=result.data||[];
+  // Récupérer uniquement les nouveautés depuis le dernier curseur, jamais tout le catalogue.
   const missing=catalogue.filter(item=>item.id&&item.fichier_path&&!known.has(String(item.id)));
   for(let i=missing.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[missing[i],missing[j]]=[missing[j],missing[i]]}
-  const selected=missing.slice(0,12);
+  const selected=missing.slice(0,profile.weak?3:(profile.medium?5:8));
   const sentinel=$('feedMore');
   const endNotice=[...feed.children].find(el=>el.classList.contains('notice')&&!el.id);
   for(const item of selected){
@@ -1554,9 +1553,10 @@ async function syncNewPublishedVideosSilently(){
  finally{silentVideoSyncBusy=false}
 }
 function scheduleSilentVideoSync(){
- if(silentVideoSyncTimer)clearInterval(silentVideoSyncTimer);
- silentVideoSyncTimer=setInterval(syncNewPublishedVideosSilently,45000);
-}
+  if(silentVideoSyncTimer)clearInterval(silentVideoSyncTimer);
+  const profile=akNetworkProfile();
+  silentVideoSyncTimer=setInterval(syncNewPublishedVideosSilently,profile.weak?180000:(profile.medium?120000:90000));
+ }
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible'){
   syncNewPublishedVideosSilently();
@@ -1936,7 +1936,7 @@ if('serviceWorker' in navigator){
   try{
    const registration=await navigator.serviceWorker.register('./sw.js');
    registration.update().catch(()=>{});
-   setInterval(()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})},60000);
+   setInterval(()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})},6*60*60*1000);
    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})});
   }catch(error){console.info('Mise à jour silencieuse indisponible',error)}
  });
@@ -2159,7 +2159,7 @@ function showNewPublishedNotice(){
  $('refreshPublishedFeed').addEventListener('click',()=>{notice.remove();loadFeed().catch(console.warn)});
 }
 // Filet de sécurité : récupère aussi les nouvelles publications si le temps réel est indisponible.
-setInterval(async()=>{const feed=$('feed');const connection=navigator.connection;if(!feed||document.hidden||!navigator.onLine||feedLoading||(connection?.saveData||/2g/.test(connection?.effectiveType||'')))return;try{const {data,error}=await db.from('videos').select('id').eq('statut','publiee').order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data)return;const first=feed.querySelector('.video[data-video-id]');if(!first||first.dataset.videoId!==data.id){if(feed.scrollTop<120)loadFeed().catch(e=>console.warn('Actualisation périodique',e));else showNewPublishedNotice()}}catch(e){console.warn('Vérification périodique des vidéos',e)}},60000);
+setInterval(async()=>{const feed=$('feed');const connection=navigator.connection;if(!feed||document.hidden||!navigator.onLine||feedLoading||(connection?.saveData||/slow-2g|2g|3g/.test(connection?.effectiveType||'')))return;try{const {data,error}=await db.from('videos').select('id').eq('statut','publiee').order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data)return;const first=feed.querySelector('.video[data-video-id]');if(!first||first.dataset.videoId!==data.id){if(feed.scrollTop<120)loadFeed().catch(e=>console.warn('Actualisation périodique',e));else showNewPublishedNotice()}}catch(e){console.warn('Vérification périodique des vidéos',e)}},60000);
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
 loadFeed().catch(e=>{feedLoading=false;window.hideAkSplash?.();const splash=document.getElementById('akSplash');if(splash){splash.style.pointerEvents='none';splash.remove()}console.warn('Démarrage du fil ALBERT-KA',e);showFeedStatus('Le fil vidéo n’a pas pu démarrer. Touchez Réessayer.',true,true);scheduleFeedRetry()});
