@@ -1521,7 +1521,7 @@ async function syncNewPublishedVideosSilently(){
    .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
    .eq('statut','publiee')
    .gt('created_at',lastVideoSyncAt||new Date(Date.now()-24*60*60*1000).toISOString())
-   .order('created_at',{ascending:false})
+   .order('created_at',{ascending:true})
    .limit(profile.weak?8:24);
   if(blockedIds.length)request=request.not('createur_id','in','('+blockedIds.join(',')+')');
   const result=await request;
