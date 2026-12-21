@@ -1190,12 +1190,13 @@ function createVideoCard(v,preload){
   reelVideo.__akArmMediaWatchdog=()=>{
    clearTimeout(reelVideo.__akMediaWatchdog);
    if(reelVideo.dataset.akMediaReady==='1'||reelVideo.dataset.akMediaFailed==='1')return;
+   const network=akNetworkProfile(),waitMs=network.weak?45000:(network.medium?30000:18000);
    reelVideo.__akMediaWatchdog=setTimeout(()=>{
     if(!reelVideo.isConnected||reelVideo.videoWidth>0&&reelVideo.videoHeight>0&&reelVideo.readyState>=2)return;
     const hint=card.querySelector('.sound-hint');
     if(reelVideo.dataset.akMediaRetry!=='1'){
      reelVideo.dataset.akMediaRetry='1';
-     if(hint){hint.textContent='Réseau lent · nouvelle tentative de chargement…';hint.classList.remove('sound-ready')}
+     if(hint){hint.textContent='Connexion lente · nouvelle tentative…';hint.classList.remove('sound-ready')}
      try{
       const retryUrl=new URL(url);retryUrl.searchParams.set('ak_retry',String(Date.now()));
       reelVideo.src=retryUrl.toString();reelVideo.load();
@@ -1203,11 +1204,10 @@ function createVideoCard(v,preload){
       reelVideo.__akArmMediaWatchdog();
      }catch(e){console.warn('Nouvelle tentative vidéo impossible',e)}
     }else{
-     reelVideo.dataset.akMediaFailed='1';
-     if(hint){hint.textContent='Vidéo momentanément illisible · passage à la suivante…';hint.classList.remove('sound-ready')}
-     if(card===getVisibleReelCard())advanceReel(reelVideo);
+     reelVideo.dataset.akMediaNeedsRetry='1';
+     if(hint){hint.textContent='La vidéo met du temps à charger. Touchez pour réessayer.';hint.classList.remove('sound-ready')}
     }
-   },18000);
+   },waitMs);
   };
   reelVideo.addEventListener('play',()=>reelVideo.__akArmMediaWatchdog());
   reelVideo.addEventListener('loadeddata',()=>{
@@ -1232,24 +1232,21 @@ function createVideoCard(v,preload){
    if(hint)hint.classList.add('sound-ready');
   });
   reelVideo.addEventListener('error',()=>{
-   const hint=card.querySelector('.sound-hint');
+   const hint=card.querySelector('.sound-hint'),mediaCode=reelVideo.error?.code;
    if(reelVideo.dataset.akMediaRetry!=='1'){
     reelVideo.dataset.akMediaRetry='1';
     if(hint){hint.textContent='Nouvelle tentative de lecture…';hint.classList.remove('sound-ready')}
     try{
-     const retryUrl=new URL(url);
-     retryUrl.searchParams.set('ak_retry',String(Date.now()));
-     reelVideo.src=retryUrl.toString();
-     reelVideo.load();
-     if(card===getVisibleReelCard()){
-      reelVideo.muted=true;
-      const retryPlay=reelVideo.play();
-      if(retryPlay?.catch)retryPlay.catch(()=>{});
-     }
+     const retryUrl=new URL(url);retryUrl.searchParams.set('ak_retry',String(Date.now()));
+     reelVideo.src=retryUrl.toString();reelVideo.load();
+     if(card===getVisibleReelCard()){reelVideo.muted=true;const retryPlay=reelVideo.play();if(retryPlay?.catch)retryPlay.catch(()=>{})}
     }catch(retryError){console.warn('Nouvelle tentative vidéo impossible',retryError)}
+   }else if(mediaCode===2||!navigator.onLine){
+    reelVideo.dataset.akMediaNeedsRetry='1';
+    if(hint){hint.textContent='Connexion interrompue · cette vidéo reprendra dès le retour du réseau.';hint.classList.remove('sound-ready')}
    }else{
     reelVideo.dataset.akMediaFailed='1';
-    if(hint){hint.textContent='Cette vidéo ne peut pas être lue. Passage à la suivante…';hint.classList.remove('sound-ready')}
+    if(hint){hint.textContent='Fichier vidéo illisible · passage à la publication suivante.';hint.classList.remove('sound-ready')}
     if(card===getVisibleReelCard())setTimeout(()=>advanceReel(reelVideo),1200);
    }
   });
@@ -1563,12 +1560,32 @@ document.addEventListener('visibilitychange',()=>{
   if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{});
  }
 });
-window.addEventListener('online',()=>syncNewPublishedVideosSilently());
+window.addEventListener('online',()=>{
+  const current=getVisibleReelCard()?.querySelector('video');
+  if(current?.dataset.akMediaNeedsRetry==='1'){
+   current.dataset.akMediaNeedsRetry='0';current.dataset.akMediaRetry='0';
+   try{const retryUrl=new URL(current.currentSrc||current.src,location.href);retryUrl.searchParams.set('ak_retry',String(Date.now()));current.src=retryUrl.toString();current.load();const play=current.play();if(play?.catch)play.catch(()=>{})}catch(e){console.warn('Reprise vidéo après reconnexion impossible',e)}
+  }
+  syncNewPublishedVideosSilently();
+ });
 
 function observeReelsVideos(){
  if(reelsObserver)reelsObserver.disconnect();if(viewObserver)viewObserver.disconnect();if(prefetchObserver)prefetchObserver.disconnect();
  const feed=$('feed'),videos=[...feed.querySelectorAll('video')].filter(v=>v.dataset.akPhoto!=='1');
- const activateSound=v=>{v.preload='auto';const hint=v.parentElement.querySelector('.sound-hint');v.muted=false;const attempt=v.play();if(attempt&&attempt.then)attempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{v.muted=true;const mutedAttempt=v.play();if(mutedAttempt&&mutedAttempt.then)mutedAttempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{if(hint)hint.classList.remove('sound-ready')});else if(hint)hint.classList.remove('sound-ready')})};
+ const activateSound=v=>{
+  if(!v)return;
+  v.preload='auto';const hint=v.parentElement.querySelector('.sound-hint');
+  if(v.dataset.akMediaNeedsRetry==='1'){
+   v.dataset.akMediaNeedsRetry='0';v.dataset.akMediaRetry='0';v.dataset.akMediaFailed='0';
+   try{const retryUrl=new URL(v.currentSrc||v.src,location.href);retryUrl.searchParams.set('ak_retry',String(Date.now()));v.src=retryUrl.toString();v.load()}catch(e){console.warn('Relance manuelle de la vidéo impossible',e)}
+  }
+  v.muted=false;const attempt=v.play();
+  if(attempt&&attempt.then)attempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{
+   v.muted=true;const mutedAttempt=v.play();
+   if(mutedAttempt&&mutedAttempt.then)mutedAttempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{if(hint)hint.classList.remove('sound-ready')});
+   else if(hint)hint.classList.remove('sound-ready')
+  });
+ };;
  videos.forEach(v=>{v.muted=false;if(v.dataset.reelEventsBound!=='1'){v.dataset.reelEventsBound='1';v.addEventListener('click',()=>{if(document.body.classList.contains('ak-interaction-open')){v.pause();return}activateSound(v);v.controls=true},{passive:true});v.addEventListener('playing',()=>{if(document.body.classList.contains('ak-interaction-open')){v.pause();return}v.closest('.video')?.classList.add('is-playing');const h=v.parentElement.querySelector('.sound-hint');if(h)h.classList.add('sound-ready')});v.addEventListener('pause',()=>v.closest('.video')?.classList.remove('is-playing'));v.addEventListener('ended',()=>v.closest('.video')?.classList.remove('is-playing'))}});
  // Tant que l'écran de présentation est visible, aucune vidéo ne doit démarrer.
  if(document.getElementById('akSplash'))return;
