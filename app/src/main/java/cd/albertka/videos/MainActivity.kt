@@ -163,9 +163,15 @@ private fun AlbertKaScreen() {
     var requestKey by remember { mutableIntStateOf(0) }
     var fullAppMode by remember { mutableStateOf(true) }
     var showNativeSplash by remember { mutableStateOf(true) }
+    var webPageReady by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        delay(12_000)
+        val startedAt = System.currentTimeMillis()
+        while (!webPageReady && System.currentTimeMillis() - startedAt < 20_000) {
+            delay(200)
+        }
+        val elapsed = System.currentTimeMillis() - startedAt
+        if (elapsed < 1_500) delay(1_500 - elapsed)
         showNativeSplash = false
     }
     val scope = rememberCoroutineScope()
@@ -235,7 +241,10 @@ private fun AlbertKaScreen() {
                 }
             }
             if (fullAppMode) {
-                CompleteWebExperience(onBack = { (context as? ComponentActivity)?.finish() })
+                CompleteWebExperience(
+                    onBack = { (context as? ComponentActivity)?.finish() },
+                    onPageReady = { webPageReady = true }
+                )
             } else {
             Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
@@ -382,7 +391,7 @@ private fun AlbertKaScreen() {
 }
 
 @Composable
-private fun CompleteWebExperience(onBack: () -> Unit) {
+private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
     var fileCallback by remember { mutableStateOf<android.webkit.ValueCallback<Array<Uri>>?>(null) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var pendingPermission by remember { mutableStateOf<android.webkit.PermissionRequest?>(null) }
@@ -417,7 +426,12 @@ private fun CompleteWebExperience(onBack: () -> Unit) {
                 settings.allowFileAccess = true
                 settings.javaScriptCanOpenWindowsAutomatically = false
                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                webViewClient = WebViewClient()
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        super.onPageFinished(view, url)
+                        if (url?.startsWith("https://katete474.github.io/gagne-avec-ton-intelligence/") == true) onPageReady()
+                    }
+                }
                 webChromeClient = object : WebChromeClient() {
                     override fun onPermissionRequest(request: android.webkit.PermissionRequest?) {
                         if (request == null) return
