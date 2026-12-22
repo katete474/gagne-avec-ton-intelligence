@@ -28,24 +28,41 @@ jobs:
         with:
           gradle-version: '8.13'
       - name: Prepare persistent signing key
-        if: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 != '' }}
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ALBERTKA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ALBERTKA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ALBERTKA_KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/albertka-release.jks"
-          echo "ALBERTKA_KEYSTORE_FILE=$RUNNER_TEMP/albertka-release.jks" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/albertka-release.jks"
+            echo "ALBERTKA_KEYSTORE_FILE=$RUNNER_TEMP/albertka-release.jks" >> "$GITHUB_ENV"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Build signed release APK
-        if: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 != '' && secrets.ALBERTKA_KEYSTORE_PASSWORD != '' && secrets.ALBERTKA_KEY_ALIAS != '' && secrets.ALBERTKA_KEY_PASSWORD != '' }}
+        if: steps.signing.outputs.ready == 'true'
         env:
           ALBERTKA_KEYSTORE_PASSWORD: ${{ secrets.ALBERTKA_KEYSTORE_PASSWORD }}
           ALBERTKA_KEY_ALIAS: ${{ secrets.ALBERTKA_KEY_ALIAS }}
           ALBERTKA_KEY_PASSWORD: ${{ secrets.ALBERTKA_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
       - name: Build debug APK (temporary signature; not for updating installed app)
-        if: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 == '' || secrets.ALBERTKA_KEYSTORE_PASSWORD == '' || secrets.ALBERTKA_KEY_ALIAS == '' || secrets.ALBERTKA_KEY_PASSWORD == '' }}
+        if: steps.signing.outputs.ready != 'true'
         run: gradle --no-daemon assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Upload signed release APK
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          name: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 != '' && secrets.ALBERTKA_KEYSTORE_PASSWORD != '' && secrets.ALBERTKA_KEY_ALIAS != '' && secrets.ALBERTKA_KEY_PASSWORD != '' && 'ALBERT-KA-Android-signed' || 'ALBERT-KA-Android-debug-UNSIGNED-FOR-UPDATES' }}
-          path: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 != '' && secrets.ALBERTKA_KEYSTORE_PASSWORD != '' && secrets.ALBERTKA_KEY_ALIAS != '' && secrets.ALBERTKA_KEY_PASSWORD != '' && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
+          name: ALBERT-KA-Android-signed
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - name: Upload debug APK (not for updates)
+        if: steps.signing.outputs.ready != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALBERT-KA-Android-debug-UNSIGNED-FOR-UPDATES
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
