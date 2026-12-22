@@ -149,6 +149,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AlbertKaScreen() {
+    val context = LocalContext.current
     var videos by remember { mutableStateOf<List<VideoItem>>(emptyList()) }
     var message by remember { mutableStateOf("Connexion à Supabase…") }
     var loading by remember { mutableStateOf(true) }
@@ -160,7 +161,7 @@ private fun AlbertKaScreen() {
     var profiles by remember { mutableStateOf<List<CreatorItem>>(emptyList()) }
     var profileMessage by remember { mutableStateOf("") }
     var requestKey by remember { mutableIntStateOf(0) }
-    var fullAppMode by remember { mutableStateOf(false) }
+    var fullAppMode by remember { mutableStateOf(true) }
     var showNativeSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
@@ -234,7 +235,7 @@ private fun AlbertKaScreen() {
                 }
             }
             if (fullAppMode) {
-                CompleteWebExperience(onBack = { fullAppMode = false })
+                CompleteWebExperience(onBack = { (context as? ComponentActivity)?.finish() })
             } else {
             Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
