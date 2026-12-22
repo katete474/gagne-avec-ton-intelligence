@@ -2028,12 +2028,40 @@ else if(tab==='payments'){const {data,error}=await db.from('demandes_paiement').
 else if(tab==='videos'){
  const {data,error}=await db.from('videos').select('id,titre,description,fichier_path,categorie,statut,duree_secondes,created_at').order('created_at',{ascending:false}).limit(100);
  if(error)return z.textContent=error.message;
- z.innerHTML='<h3>Vidéos reçues</h3><div class="tools"><button type="button" onclick="adminReloadAllVideos()">↻ RECHARGER TOUTES LES VIDÉOS</button></div><p class="small muted">Touchez « Lire cette vidéo » pour lancer une seule vidéo à la fois. Le rechargement ne modifie ni le statut ni les publications.</p>'+
+ z.innerHTML='<h3>Vidéos reçues</h3><div class="tools"><button type="button" onclick="adminReactivateAllVideos()">↻ RÉACTIVER TOUTES LES VIDÉOS</button><button type="button" class="secondary" onclick="adminReloadAllVideos()">RECHARGER LES LECTEURS</button></div><p class="small muted">Réactive les vidéos masquées et conserve celles déjà publiées. Les vidéos refusées ou supprimées ne sont pas republiées. Le fichier doit toujours exister dans le stockage pour être lisible.</p>'+
  (data.length?data.map(v=>'<div class="item" data-admin-video-item="'+esc(v.id)+'"><b>'+esc(v.titre)+'</b><p class="small muted">Catégorie : '+esc(v.categorie||'À vérifier')+' · '+esc(v.statut)+' · '+(v.duree_secondes!=null?durationLabel(v.duree_secondes):'durée ancienne non renseignée')+' · '+new Date(v.created_at).toLocaleString('fr-FR')+'</p><video id="admin-video-'+esc(v.id)+'" controls playsinline webkit-playsinline preload="metadata" src="'+esc(db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl)+'"></video><p class="small admin-video-diagnostic" aria-live="polite">Lecteur prêt — appuyez sur Lire cette vidéo.</p><button type="button" onclick="adminPlayListedVideo(\''+esc(v.id)+'\',this)">▶ LIRE CETTE VIDÉO</button><p>'+esc(v.description||'')+'</p><div class="row" style="flex-wrap:wrap">'+(v.statut!=='publiee'?'<button onclick="moderateVideo(\''+v.id+'\',\'publiee\')">Accepter et publier</button>':'')+(v.statut!=='refusee'?'<button class="danger" onclick="moderateVideo(\''+v.id+'\',\'refusee\')">Refuser</button>':'')+(v.statut==='publiee'?'<button class="secondary" onclick="moderateVideo(\''+v.id+'\',\'masquee\')">Masquer</button>':v.statut==='masquee'?'<button class="secondary" onclick="moderateVideo(\''+v.id+'\',\'publiee\')">Réactiver</button>':'')+'<button class="danger" onclick="deleteVideoPermanently(\''+v.id+'\')">Supprimer définitivement</button></div></div>').join(''):'<p>Aucune vidéo.</p>');
 }
 else if(tab==='creators'){z.innerHTML='<h3>Gestion des utilisateurs</h3><button type="button" onclick="adminLoadAllUsers()">☷ LISTE DES UTILISATEURS</button><p class="small muted">Tous les profils apparaissent sur une ligne horizontale. Touchez un nom pour ouvrir son dossier et gérer son profil et ses publications.</p><div id="adminAllUsers" class="admin-users-horizontal"><span class="small muted">Appuyez sur « Liste des utilisateurs » pour charger les profils.</span></div><p class="small muted" style="margin-top:16px">Ou recherchez directement un nom :</p><input class="field" id="adminCreatorSearch" type="search" placeholder="Rechercher le nom de l’utilisateur…" autocomplete="off"><div id="adminCreatorResults" class="creator-list">Tapez au moins 2 lettres pour rechercher.</div><div id="adminCreatorDetail"></div>';const input=$('adminCreatorSearch');let timer=null;input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>window.searchAdminCreators(),250)});}else if(tab==='comments'){const {data,error}=await db.from('commentaires').select('*').order('created_at',{ascending:false}).limit(150);if(error)return z.textContent=error.message;z.innerHTML='<h3>Commentaires</h3>'+(data.length?data.map(c=>'<div class="item"><b>'+esc(c.nom_auteur)+'</b><p>'+esc(c.contenu)+'</p><span class="small muted">'+esc(c.statut)+'</span><div class="row"><button class="danger" onclick="moderateComment(\''+c.id+'\',\'masque\')">Masquer</button><button class="secondary" onclick="moderateComment(\''+c.id+'\',\'publie\')">Afficher</button></div></div>').join(''):'<p>Aucun commentaire.</p>')}
 else{const {data,error}=await db.from('parametres_plateforme').select('valeur').eq('cle','paiement').maybeSingle();if(error)return z.textContent=error.message;const v=data?.valeur||paymentSettings;z.innerHTML='<h3>Paramètres de paiement</h3><label>Numéro Orange Money</label><input class="field" id="orangeNo" value="'+esc(v.orange||'')+'"><label>Numéro Airtel Money</label><input class="field" id="airtelNo" value="'+esc(v.airtel||'')+'"><label>Nom du bénéficiaire</label><input class="field" id="payee" value="'+esc(v.nom||'')+'"><label>Tarif par minute commencée (FC)</label><input class="field" id="rate" type="number" min="1" value="'+esc(v.tarif_minute_fc||100)+'"><button onclick="saveSettings()">Enregistrer les paramètres</button>'}if(requestId!==adminRequestId)return;}
 
+window.adminReactivateAllVideos=async()=>{
+ if(!isAdmin)return alert('Accès administrateur refusé.');
+ if(!confirm('Réactiver toutes les vidéos actuellement publiées ou masquées ? Les vidéos masquées redeviendront publiques. Les vidéos refusées et supprimées resteront inchangées.'))return;
+ const z=$('adminContent');if(z)z.insertAdjacentHTML('afterbegin','<p id="admin-reactivation-status" class="notice">Réactivation en cours…</p>');
+ try{
+  let from=0,total=0,changed=0;const pageSize=500;
+  while(true){
+   const {data,error}=await db.from('videos').select('id,statut').in('statut',['publiee','masquee']).order('created_at',{ascending:true}).range(from,from+pageSize-1);
+   if(error)throw error;
+   const rows=data||[];total+=rows.length;
+   const ids=rows.filter(v=>v.statut==='masquee').map(v=>v.id);
+   for(let i=0;i<ids.length;i+=100){
+    const batch=ids.slice(i,i+100);
+    const {error:updateError}=await db.from('videos').update({statut:'publiee',updated_at:new Date().toISOString()}).in('id',batch);
+    if(updateError)throw updateError;
+    changed+=batch.length;
+   }
+   if(rows.length<pageSize)break;
+   from+=pageSize;
+  }
+  await loadStats();await adminTab('videos');loadFeed().catch(()=>{});
+  alert('Actualisation terminée : '+total+' vidéo(s) déjà publiées ou masquées examinées ; '+changed+' vidéo(s) masquée(s) réactivée(s). Les fichiers supprimés ou absents ne peuvent pas être restaurés par ce bouton.');
+ }catch(e){
+  const status=document.getElementById('admin-reactivation-status');
+  if(status)status.textContent='Échec de la réactivation : '+(e.message||e);
+  else alert('Échec de la réactivation : '+(e.message||e));
+ }
+};
 window.adminReloadAllVideos=()=>{
  const videos=[...document.querySelectorAll('#adminContent video[id^="admin-video-"]')];
  if(!videos.length){alert('Aucune vidéo à recharger.');return}
