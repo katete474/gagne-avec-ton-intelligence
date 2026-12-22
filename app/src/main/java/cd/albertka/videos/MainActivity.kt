@@ -395,7 +395,7 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
     var pendingPermission by remember { mutableStateOf<android.webkit.PermissionRequest?>(null) }
     var pageLoadError by remember { mutableStateOf(false) }
     var pageTimedOut by remember { mutableStateOf(false) }
-    var pageLoaded by remember { mutableStateOf(false) }
+    var pageLoaded by remember { mutableStateOf(false) } // État réel du chargement de la page intégrée.
 
     LaunchedEffect(webViewRef, pageLoaded, pageLoadError) {
         if (webViewRef != null && !pageLoaded && !pageLoadError) {
