@@ -394,6 +394,15 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var pendingPermission by remember { mutableStateOf<android.webkit.PermissionRequest?>(null) }
     var pageLoadError by remember { mutableStateOf(false) }
+    var pageTimedOut by remember { mutableStateOf(false) }
+    var pageLoaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(webViewRef, pageLoaded, pageLoadError) {
+        if (webViewRef != null && !pageLoaded && !pageLoadError) {
+            delay(18_000)
+            if (!pageLoaded && !pageLoadError) pageTimedOut = true
+        }
+    }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         val request = pendingPermission
         if (request != null) {
@@ -473,7 +482,7 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
         },
         update = { webViewRef = it }
     )
-    if (pageLoadError) {
+    if (pageLoadError || pageTimedOut) {
         Column(
             Modifier.align(Alignment.Center).padding(24.dp)
                 .background(Color(0xFF111A2D), RoundedCornerShape(16.dp)).padding(20.dp),
@@ -483,7 +492,7 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Text("Vérifiez votre connexion puis réessayez.", color = Color.LightGray)
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { pageLoadError = false; webViewRef?.reload() }) {
+            Button(onClick = { pageLoadError = false; pageTimedOut = false; pageLoaded = false; webViewRef?.reload() }) {
                 Text("Réessayer")
             }
         }
