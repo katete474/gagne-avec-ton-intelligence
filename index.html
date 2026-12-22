@@ -1908,12 +1908,43 @@ window.closeCreatorProfile=()=>{
  resumeFeedAfterCreatorProfile();
 };
 window.toggleCreatorFollow=async()=>{const button=$("creatorFollowButton");if(!activePublicCreatorId||button.disabled)return;button.disabled=true;const follow=button.dataset.following!=="1";try{const data=await creatorSpaceApi("follow",{creator_id:activePublicCreatorId,follow,name:localStorage.getItem("albertka_private_sender_name")||"Visiteur"});button.dataset.following=follow?"1":"0";button.textContent=follow?"Abonné · Ne plus suivre":"Suivre";const first=$("publicCreatorStats").querySelector(".creator-stat");if(first)first.querySelector("b").textContent=Number(data.followers_count||0).toLocaleString("fr-FR")}catch(e){alert(e.message)}finally{button.disabled=false}};
-async function loadMoreCreatorVideos(){const box=$("publicCreatorVideos");$("creatorVideosMore").disabled=true;try{const data=await creatorSpaceApi("creator_videos",{creator_id:activePublicCreatorId,offset:creatorVideoOffset,limit:12});const videos=data.videos||[];box.insertAdjacentHTML("beforeend",videos.map(v=>'<div class="creator-list-item creator-video-item"><b>'+esc(v.titre||(v.is_photo?"Photo de célébration":"Vidéo de célébration"))+'</b><div class="small muted">'+new Date(v.created_at).toLocaleDateString("fr-FR")+'</div>'+(v.is_photo?'<img loading="lazy" alt="Photo de célébration" src="'+esc(v.video_url)+'" style="width:100%;max-height:70vh;object-fit:contain;background:#000;border-radius:12px">':'<video controls playsinline preload="metadata" src="'+esc(v.video_url)+'"></video>')+'</div>').join(""));
+window.retryCreatorProfileVideo=button=>{
+ const card=button?.closest(".creator-video-item"),player=card?.querySelector("video"),status=card?.querySelector(".creator-video-status");
+ if(!player)return;
+ if(status)status.textContent="Nouvelle tentative de lecture…";
+ player.dataset.profileRetryCount="0";
+ const original=player.dataset.profileOriginalUrl||player.getAttribute("src")||"";
+ if(!original)return;
+ player.src=original+(original.includes("?")?"&":"?")+"ak_profile_retry="+Date.now();
+ player.load();
+};
+async function loadMoreCreatorVideos(){const box=$("publicCreatorVideos");$("creatorVideosMore").disabled=true;try{const data=await creatorSpaceApi("creator_videos",{creator_id:activePublicCreatorId,offset:creatorVideoOffset,limit:12});const videos=data.videos||[];box.insertAdjacentHTML("beforeend",videos.map(v=>'<div class="creator-list-item creator-video-item"><b>'+esc(v.titre||(v.is_photo?"Photo de célébration":"Vidéo de célébration"))+'</b><div class="small muted">'+new Date(v.created_at).toLocaleDateString("fr-FR")+'</div>'+(v.is_photo?'<img loading="lazy" alt="Photo de célébration" src="'+esc(v.video_url)+'" style="width:100%;max-height:70vh;object-fit:contain;background:#000;border-radius:12px">':'<video controls playsinline webkit-playsinline preload="metadata" src="'+esc(v.video_url)+'"></video><div class="creator-video-status small muted" role="status" aria-live="polite">Appuyez sur lecture pour regarder cette vidéo.</div>')+'</div>').join(""));
  box.querySelectorAll("video:not([data-profile-audio-bound])").forEach(player=>{
   player.dataset.profileAudioBound="1";
+  player.dataset.profileOriginalUrl=player.getAttribute("src")||"";
+  const status=player.closest(".creator-video-item")?.querySelector(".creator-video-status");
   player.addEventListener("play",()=>{
    window.pauseBirthdayMusic?.();
    box.querySelectorAll("video").forEach(other=>{if(other!==player)other.pause()});
+   if(status)status.textContent="Lecture en cours…";
+  });
+  player.addEventListener("loadeddata",()=>{if(status)status.textContent="Vidéo prête."});
+  player.addEventListener("playing",()=>{if(status)status.textContent=""});
+  player.addEventListener("waiting",()=>{if(status)status.textContent="Chargement de la vidéo… patientez."});
+  player.addEventListener("stalled",()=>{if(status)status.textContent="Connexion lente : chargement en cours…"});
+  player.addEventListener("error",()=>{
+   const count=Number(player.dataset.profileRetryCount||"0");
+   if(count<1&&navigator.onLine){
+    player.dataset.profileRetryCount=String(count+1);
+    const original=player.dataset.profileOriginalUrl||"";
+    if(original){
+     if(status)status.textContent="Reconnexion à la vidéo…";
+     player.src=original+(original.includes("?")?"&":"?")+"ak_profile_retry="+Date.now();
+     player.load();
+     return;
+    }
+   }
+   if(status)status.innerHTML='Lecture impossible sur cette connexion. <button type="button" class="secondary" onclick="retryCreatorProfileVideo(this)">Réessayer</button>';
   });
  });
  creatorVideoOffset=data.next_offset||creatorVideoOffset;$("creatorVideosMore").classList.toggle("hidden",!data.has_more);if(!videos.length&&creatorVideoOffset===0)box.textContent="Aucune vidéo publiée pour le moment."}catch(e){box.insertAdjacentHTML("beforeend",'<p class="error">'+esc(e.message)+'</p>')}finally{$("creatorVideosMore").disabled=false}}
