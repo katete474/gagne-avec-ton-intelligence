@@ -69,6 +69,13 @@ data class FeedActionResponse(
 )
 
 @Serializable
+data class CommentPostResponse(
+    val ok: Boolean = false,
+    val error: String? = null,
+    val comments: Int? = null
+)
+
+@Serializable
 data class VideoItem(
     val id: String,
     val titre: String? = null,
@@ -260,14 +267,6 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
         return response.body<FeedActionResponse>()
     }
 
-    LaunchedEffect(video.id) {
-        try {
-            val stats = callAction("counters")
-            // Counters endpoint returns an array; the initial display remains zero until the first interaction.
-            if (!stats.ok && stats.error != null) actionMessage = stats.error
-        } catch (_: Exception) { }
-    }
-
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
             .background(Color(0xFF111A2D), RoundedCornerShape(14.dp))
@@ -355,7 +354,7 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
                                     put("content", commentText.trim())
                                 })
                             }
-                            val result = response.body<FeedActionResponse>()
+                            val result = response.body<CommentPostResponse>()
                             if (result.ok) {
                                 comments = comments + FeedComment("Visiteur ALBERT-KA", commentText.trim())
                                 commentText = ""
