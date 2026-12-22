@@ -171,7 +171,7 @@ private fun AlbertKaScreen() {
             delay(200)
         }
         val elapsed = System.currentTimeMillis() - startedAt
-        if (elapsed < 1_500) delay(1_500 - elapsed)
+        if (elapsed < 12_000) delay(12_000 - elapsed)
         showNativeSplash = false
     }
     val scope = rememberCoroutineScope()
