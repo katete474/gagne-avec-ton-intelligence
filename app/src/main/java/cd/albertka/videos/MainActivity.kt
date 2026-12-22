@@ -475,11 +475,11 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
                     }
                     override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
                         super.onReceivedError(view, request, error)
-                        if (request?.isForMainFrame == true) pageLoadError = true
+                        if (request?.isForMainFrame == true) { pageLoadError = true; onPageReady() }
                     }
                     override fun onReceivedHttpError(view: WebView?, request: android.webkit.WebResourceRequest?, response: android.webkit.WebResourceResponse?) {
                         super.onReceivedHttpError(view, request, response)
-                        if (request?.isForMainFrame == true && (response?.statusCode ?: 200) >= 400) pageLoadError = true
+                        if (request?.isForMainFrame == true && (response?.statusCode ?: 200) >= 400) { pageLoadError = true; onPageReady() }
                     }
                 }
                 webChromeClient = object : WebChromeClient() {
@@ -519,7 +519,7 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
         ) {
             Text("Connexion impossible", color = Color.White, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text(if (pageTimedOut) "Le fil vidéo ne s’est pas affiché après 18 secondes." else "Vérifiez votre connexion puis réessayez.", color = Color.LightGray)
+            Text(if (pageTimedOut) "Le démarrage du fil vidéo a dépassé 32 secondes." else "Vérifiez votre connexion puis réessayez.", color = Color.LightGray)
             Spacer(Modifier.height(12.dp))
             Button(onClick = { pageLoadError = false; pageTimedOut = false; pageLoaded = false; webViewRef?.reload() }) {
                 Text("Réessayer")
