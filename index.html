@@ -1369,6 +1369,8 @@ async function loadMoreFeed(first=false){
  const controller=new AbortController();
  const timeoutId=setTimeout(()=>controller.abort(),22000);
  try{
+  // Garantit qu'une session visiteur anonyme existe avant tout appel Edge Function.
+  await ensureVisitorSession();
   // Le fil passe désormais d'abord par une fonction serveur Supabase.
   // En cas d'indisponibilité de cette fonction, l'ancien accès direct reste disponible comme secours.
   const serverFeed=await Promise.race([
