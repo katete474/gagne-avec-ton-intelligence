@@ -115,6 +115,7 @@ data class VideoItem(
     val created_at: String? = null
 ) {
     val streamUrl: String get() = VIDEO_BUCKET_URL + fichier_path
+    val isPhoto: Boolean get() = fichier_path.substringBefore("?").lowercase().let { it.endsWith(".jpg") || it.endsWith(".jpeg") || it.endsWith(".png") || it.endsWith(".webp") }
 }
 
 class MainActivity : ComponentActivity() {
@@ -403,17 +404,17 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
     var actionMessage by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
 
-    val player = remember(video.id) {
-        ExoPlayer.Builder(context).build().apply {
+    val player = remember(video.id, video.isPhoto) {
+        if (video.isPhoto) null else ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(video.streamUrl))
             repeatMode = Player.REPEAT_MODE_OFF
             playWhenReady = autoplay
             prepare()
         }
     }
-    DisposableEffect(player) { onDispose { player.release() } }
-    LaunchedEffect(autoplay) {
-        if (autoplay) player.play() else player.pause()
+    DisposableEffect(player) { onDispose { player?.release() } }
+    LaunchedEffect(autoplay, player) {
+        if (autoplay) player?.play() else player?.pause()
     }
 
     suspend fun callAction(action: String, extra: Map<String, String> = emptyMap()): FeedActionResponse {
@@ -435,14 +436,23 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
             .background(Color(0xFF111A2D), RoundedCornerShape(14.dp))
     ) {
-        AndroidView(
-            factory = { ctx -> PlayerView(ctx).apply {
-                player.let { this.player = it }
-                useController = true
-                setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-            } },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 440.dp)
-        )
+        if (video.isPhoto) {
+            coil.compose.AsyncImage(
+                model = video.streamUrl,
+                contentDescription = video.titre ?: "Photo publiée sur ALBERT-KA",
+                modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 440.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+            )
+        } else {
+            AndroidView(
+                factory = { ctx -> PlayerView(ctx).apply {
+                    this.player = player
+                    useController = true
+                    setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                } },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 440.dp)
+            )
+        }
         Column(Modifier.padding(12.dp)) {
             Text(video.nom_createur ?: "Créateur ALBERT-KA", color = Color(0xFFFFD34E), fontWeight = FontWeight.Bold)
             if (!video.titre.isNullOrBlank()) {
