@@ -439,10 +439,16 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
                     override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                         super.onPageStarted(view, url, favicon)
                         pageLoadError = false
+                        pageTimedOut = false
+                        pageLoaded = false
                     }
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
-                        if (url?.startsWith("https://katete474.github.io/gagne-avec-ton-intelligence/") == true) onPageReady()
+                        if (url?.startsWith("https://katete474.github.io/gagne-avec-ton-intelligence/") == true) {
+                            pageLoaded = true
+                            pageTimedOut = false
+                            onPageReady()
+                        }
                     }
                     override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
                         super.onReceivedError(view, request, error)
@@ -490,7 +496,7 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
         ) {
             Text("Connexion impossible", color = Color.White, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text("Vérifiez votre connexion puis réessayez.", color = Color.LightGray)
+            Text(if (pageTimedOut) "Le fil vidéo ne s’est pas affiché après 18 secondes." else "Vérifiez votre connexion puis réessayez.", color = Color.LightGray)
             Spacer(Modifier.height(12.dp))
             Button(onClick = { pageLoadError = false; pageTimedOut = false; pageLoaded = false; webViewRef?.reload() }) {
                 Text("Réessayer")
