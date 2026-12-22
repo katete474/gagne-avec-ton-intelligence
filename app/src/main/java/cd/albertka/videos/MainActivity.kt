@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +53,19 @@ data class FeedResponse(
     val ok: Boolean = false,
     val videos: List<VideoItem> = emptyList(),
     val error: String? = null
+)
+
+
+@Serializable
+data class FeedComment(val nom_auteur: String = "Visiteur", val contenu: String = "", val created_at: String = "")
+
+@Serializable
+data class FeedActionResponse(
+    val ok: Boolean = false,
+    val error: String? = null,
+    val liked: Boolean? = null,
+    val likes: Int? = null,
+    val comments: List<FeedComment> = emptyList()
 )
 
 @Serializable
@@ -215,6 +230,15 @@ private fun AlbertKaScreen() {
 @Composable
 private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var liked by remember(video.id) { mutableStateOf(false) }
+    var likes by remember(video.id) { mutableIntStateOf(0) }
+    var comments by remember(video.id) { mutableStateOf<List<FeedComment>>(emptyList()) }
+    var commentsOpen by remember { mutableStateOf(false) }
+    var commentText by remember { mutableStateOf("") }
+    var actionMessage by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+
     val player = remember(video.id) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(video.streamUrl))
@@ -224,6 +248,26 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
         }
     }
     DisposableEffect(player) { onDispose { player.release() } }
+
+    suspend fun callAction(action: String, extra: Map<String, String> = emptyMap()): FeedActionResponse {
+        val response = withContext(Dispatchers.IO) {
+            supabase.functions.invoke("albertka-feed", body = buildJsonObject {
+                put("action", action)
+                put("video_id", video.id)
+                extra.forEach { (key, value) -> put(key, value) }
+            })
+        }
+        return response.body<FeedActionResponse>()
+    }
+
+    LaunchedEffect(video.id) {
+        try {
+            val stats = callAction("counters")
+            // Counters endpoint returns an array; the initial display remains zero until the first interaction.
+            if (!stats.ok && stats.error != null) actionMessage = stats.error
+        } catch (_: Exception) { }
+    }
+
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
             .background(Color(0xFF111A2D), RoundedCornerShape(14.dp))
@@ -243,6 +287,85 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
                 Text(video.description, color = Color.White)
             }
             Text("Vues : ${video.vues ?: 0}", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(enabled = !busy, onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            val result = callAction("like", mapOf("liked" to (!liked).toString()))
+                            if (result.ok) {
+                                liked = result.liked ?: !liked
+                                likes = result.likes ?: likes
+                                actionMessage = ""
+                            } else actionMessage = result.error ?: "Action impossible."
+                        } catch (_: Exception) { actionMessage = "Connexion impossible." }
+                        busy = false
+                    }
+                }) { Text(if (liked) "♥ Aimé ($likes)" else "♡ J’aime ($likes)", color = Color(0xFFFFD34E)) }
+                TextButton(onClick = {
+                    commentsOpen = true
+                    scope.launch {
+                        try {
+                            comments = callAction("comments").comments
+                        } catch (_: Exception) { actionMessage = "Commentaires indisponibles." }
+                    }
+                }) { Text("Commentaires", color = Color.White) }
+                TextButton(onClick = {
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_TEXT, "Regardez cette vidéo sur ALBERT-KA : ${video.streamUrl}")
+                    }
+                    context.startActivity(android.content.Intent.createChooser(send, "Partager la vidéo"))
+                }) { Text("Partager", color = Color.White) }
+            }
+            if (actionMessage.isNotBlank()) Text(actionMessage, color = Color(0xFFFFB4AB), style = MaterialTheme.typography.bodySmall)
         }
+    }
+
+    if (commentsOpen) {
+        AlertDialog(
+            onDismissRequest = { commentsOpen = false },
+            title = { Text("Commentaires") },
+            text = {
+                Column {
+                    if (comments.isEmpty()) Text("Aucun commentaire pour le moment.")
+                    else comments.forEach { c ->
+                        Text(c.nom_auteur, fontWeight = FontWeight.Bold)
+                        Text(c.contenu)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    OutlinedTextField(
+                        value = commentText,
+                        onValueChange = { commentText = it },
+                        label = { Text("Votre commentaire") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = commentText.isNotBlank() && !busy, onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            val response = withContext(Dispatchers.IO) {
+                                supabase.functions.invoke("albertka-feed", body = buildJsonObject {
+                                    put("action", "comment")
+                                    put("video_id", video.id)
+                                    put("name", "Visiteur ALBERT-KA")
+                                    put("content", commentText.trim())
+                                })
+                            }
+                            val result = response.body<FeedActionResponse>()
+                            if (result.ok) {
+                                comments = comments + FeedComment("Visiteur ALBERT-KA", commentText.trim())
+                                commentText = ""
+                            } else actionMessage = result.error ?: "Publication impossible."
+                        } catch (_: Exception) { actionMessage = "Connexion impossible." }
+                        busy = false
+                    }
+                }) { Text("Envoyer") }
+            },
+            dismissButton = { TextButton(onClick = { commentsOpen = false }) { Text("Fermer") } }
+        )
     }
 }
