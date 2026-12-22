@@ -1502,7 +1502,11 @@ async function loadMoreFeed(first=false){
  const timeoutId=setTimeout(()=>controller.abort(),22000);
  try{
   // Garantit qu'une session visiteur anonyme existe avant tout appel Edge Function.
-  await ensureVisitorSession();
+  // Ne jamais laisser l'écran de présentation bloqué si l'authentification visiteur ne répond pas.
+  await Promise.race([
+   ensureVisitorSession(),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Connexion au serveur trop lente. Réessayez.')),12000))
+  ]);
   // Le fil passe désormais d'abord par une fonction serveur Supabase.
   // En cas d'indisponibilité de cette fonction, l'ancien accès direct reste disponible comme secours.
   const serverFeed=await Promise.race([
