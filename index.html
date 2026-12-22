@@ -1516,15 +1516,10 @@ async function loadMoreFeed(first=false){
  // Les compteurs sont chargés après l'affichage des cartes.
  const ids=data.map(x=>x.id);
  (async()=>{try{
-  const [{data:{user:visitor}},{data:likeRows},{data:commentRows}]=await Promise.all([
-   db.auth.getUser(),
-   db.from('reactions').select('video_id,utilisateur_id').eq('type','jaime').in('video_id',ids),
-   db.from('commentaires').select('video_id').eq('statut','publie').in('video_id',ids)
-  ]);
-  const counts={},mine=new Set(),comments={};
-  (likeRows||[]).forEach(x=>{counts[x.video_id]=(counts[x.video_id]||0)+1;if(visitor&&x.utilisateur_id===visitor.id)mine.add(x.video_id)});
-  (commentRows||[]).forEach(x=>comments[x.video_id]=(comments[x.video_id]||0)+1);
-  for(const id of ids){const like=$('likes-'+id),comment=$('comment-count-'+id),btn=like?.closest('button'),state=pendingLikeSync.get(id);let total=counts[id]||0;if(state&&state.liked!==state.serverLiked)total=Math.max(0,total+(state.liked?1:-1));if(like)like.textContent=total;if(comment)comment.textContent=comments[id]||0;if(btn){const liked=state?state.liked:mine.has(id);btn.classList.toggle('liked',liked);btn.setAttribute('aria-pressed',String(liked));btn.firstChild.textContent=liked?'♥ ':'♡ '}}syncReelActionDock(getVisibleReelCard());
+  const counterResult=await db.functions.invoke('albertka-feed',{body:{action:'counters',video_ids:ids}});
+  if(counterResult.error||counterResult.data?.error)throw counterResult.error||new Error(counterResult.data.error);
+  const counterMap=new Map((counterResult.data?.counters||[]).map(x=>[String(x.video_id),x]));
+  for(const id of ids){const value=counterMap.get(String(id))||{likes:0,comments:0,liked:false},like=$('likes-'+id),comment=$('comment-count-'+id),btn=like?.closest('button'),state=pendingLikeSync.get(id);let total=Number(value.likes)||0;if(state&&state.liked!==state.serverLiked)total=Math.max(0,total+(state.liked?1:-1));if(like)like.textContent=total;if(comment)comment.textContent=Number(value.comments)||0;if(btn){const liked=state?state.liked:!!value.liked;btn.classList.toggle('liked',liked);btn.setAttribute('aria-pressed',String(liked));btn.firstChild.textContent=liked?'♥ ':'♡ '}}syncReelActionDock(getVisibleReelCard());
  }catch(e){console.warn('Compteurs différés',e)}})();
 }
 
@@ -1738,10 +1733,10 @@ function observeReelsVideos(){
   if(videos.length-index<=3&&!feedLoading&&!feedFinished&&!feedCreatorSearchActive)loadMoreFeed(false);
  },{root:feed,threshold:[0,0.65,1]});
  videos.forEach(v=>reelsObserver.observe(v));
- viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{const {data:{user}}=await db.auth.getUser();if(!user)continue;const {error}=await db.from('vues_videos').insert({video_id:id,visiteur_id:user.id});if(error){if(error.code!=='23505')console.warn('Vue non enregistrée',error.message)}else{const n=$('views-'+id);if(n)n.textContent=Number(n.textContent||0)+1}}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
+ viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{const {data:{user}}=await db.auth.getUser();if(!user)continue;const result=await db.functions.invoke('albertka-feed',{body:{action:'view',video_id:id}});if(result.error||result.data?.error)throw result.error||new Error(result.data.error);const n=$('views-'+id);if(n)n.textContent=Number(result.data?.views)||Number(n?.textContent||0)}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
 }
 
-async function refreshVideoCounters(id){const [l,c]=await Promise.all([db.from('reactions').select('id',{count:'exact',head:true}).eq('video_id',id).eq('type','jaime'),db.from('commentaires').select('id',{count:'exact',head:true}).eq('video_id',id).eq('statut','publie')]);if($('likes-'+id))$('likes-'+id).textContent=l.count||0;if($('comment-count-'+id))$('comment-count-'+id).textContent=c.count||0;const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');if(card)syncReelActionDock(card)}
+async function refreshVideoCounters(id){const r=await db.functions.invoke('albertka-feed',{body:{action:'counters',video_ids:[id]}});if(r.error||r.data?.error)throw r.error||new Error(r.data.error);const v=r.data?.counters?.[0]||{};if($('likes-'+id))$('likes-'+id).textContent=Number(v.likes)||0;if($('comment-count-'+id))$('comment-count-'+id).textContent=Number(v.comments)||0;const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');if(card){const b=card.querySelector('[data-action="like"]');if(b){b.classList.toggle('liked',!!v.liked);b.setAttribute('aria-pressed',String(!!v.liked));b.firstChild.textContent=v.liked?'♥ ':'♡ '}syncReelActionDock(card)}}
 window.shareApp=async function(){const shareData={title:'ALBERT-KA',text:'Découvrez ALBERT-KA : regardez et partagez les plus beaux moments de célébration !',url:'https://katete474.github.io/gagne-avec-ton-intelligence/'};const submitForm=document.getElementById('submitCard'),fromSubmit=!!submitForm&&!submitForm.classList.contains('hidden');const activeVideo=fromSubmit?null:getVisibleReelCard()?.querySelector('video');const wasPlaying=!!activeVideo&&!activeVideo.paused&&!activeVideo.ended;if(activeVideo)activeVideo.pause();window.startBirthdayMusic?.();try{if(navigator.share&&(!navigator.canShare||navigator.canShare(shareData))){await navigator.share(shareData)}else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(shareData.url);alert('Lien ALBERT-KA copié. Vous pouvez le partager sur WhatsApp, Facebook ou ailleurs.')}else{const input=document.createElement('textarea');input.value=shareData.url;input.style.position='fixed';input.style.opacity='0';document.body.appendChild(input);input.select();let copied=false;try{copied=document.execCommand('copy')}catch(e){}input.remove();alert(copied?'Lien ALBERT-KA copié. Vous pouvez le partager sur WhatsApp, Facebook ou ailleurs.':'Copiez ce lien pour partager ALBERT-KA : '+shareData.url)}}catch(e){if(e?.name!=='AbortError')console.warn('Partage de l’application impossible',e)}finally{window.stopBirthdayMusic?.();if(fromSubmit){window.closeSubmitForm?.()}else if(wasPlaying&&activeVideo?.isConnected){const p=activeVideo.play();if(p?.catch)p.catch(()=>{})}}};
 window.downloadVideo=(btn)=>{try{const raw=btn.dataset.videoUrl;if(!raw)throw new Error('Adresse de la vidéo introuvable.');const u=new URL(raw);let name=(btn.dataset.videoName||'video.mp4').replace(/[^a-zA-Z0-9._-]/g,'_');const dot=name.lastIndexOf('.');const base=dot>0?name.slice(0,dot):name;const ext=dot>0?name.slice(dot):'.mp4';name=(base.replace(/_ALBERT-KA$/i,'')+'_ALBERT-KA'+ext);u.searchParams.set('download',name);const a=document.createElement('a');a.href=u.toString();a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();}catch(e){alert('Téléchargement impossible : '+e.message)}};
 window.loadFeed=loadFeed;
@@ -1750,22 +1745,10 @@ async function syncPendingLike(id,btn,state){
  if(state.running)return;
  state.running=true;
  try{
-  const {data:{user},error:userError}=await db.auth.getUser();
-  if(userError||!user)throw userError||new Error('Session utilisateur introuvable.');
-  const {data:existing,error:readError}=await db.from('reactions').select('id').eq('video_id',id).eq('utilisateur_id',user.id).eq('type','jaime').limit(1).maybeSingle();
-  if(readError)throw readError;
-  let row=existing||null,serverLiked=!!row;
-  state.serverLiked=serverLiked;
-  while(state.liked!==serverLiked){
-   const target=state.liked;
-   if(target){
-    if(!row){const {data,error}=await db.from('reactions').insert({video_id:id,utilisateur_id:user.id,type:'jaime'}).select('id').single();if(error)throw error;row=data}
-   }else if(row){
-    const {error}=await db.from('reactions').delete().eq('id',row.id);if(error)throw error;row=null;
-   }
-   serverLiked=target;state.serverLiked=serverLiked;
-  }
-  await refreshVideoCounters(id);
+  const result=await db.functions.invoke('albertka-feed',{body:{action:'like',video_id:id,liked:state.liked}});
+  if(result.error||result.data?.error)throw result.error||new Error(result.data.error);
+  state.liked=!!result.data.liked;state.serverLiked=state.liked;
+  const count=$('likes-'+id);if(count)count.textContent=Number(result.data.likes)||0;
  }catch(e){
   const count=$('likes-'+id),displayed=Math.max(0,Number(count?.textContent)||0);
   if(state.liked!==state.serverLiked&&count)count.textContent=Math.max(0,displayed+(state.serverLiked?1:-1));
@@ -1823,14 +1806,14 @@ window.toggleComments=async id=>{
  if(close){close.classList.remove('hidden');close.onclick=()=>{box.classList.add('hidden');window.stopBirthdayMusic?.();endReelInteraction()};const actions=box.querySelector('.comment-form .form-action-row');if(actions&&close.parentElement!==actions)actions.appendChild(close)}
  await refreshComments(id);
 };
-async function refreshComments(id){const {data,error}=await db.from('commentaires').select('nom_auteur,contenu,created_at').eq('video_id',id).eq('statut','publie').order('created_at',{ascending:true}).limit(100);const list=$('comments-list-'+id);if(error){list.textContent='Erreur : '+error.message;return}list.innerHTML=data.length?data.map(c=>'<div class="comment"><b>'+esc(c.nom_auteur)+'</b><div>'+esc(c.contenu)+'</div></div>').join(''):'<p class="muted small">Soyez le premier à commenter.</p>';const n=$('comment-count-'+id);if(n)n.textContent=data.length;const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');if(card)syncReelActionDock(card)}
+async function refreshComments(id){const result=await db.functions.invoke('albertka-feed',{body:{action:'comments',video_id:id}});const list=$('comments-list-'+id);if(result.error||result.data?.error){list.textContent='Commentaires momentanément indisponibles.';return}const data=result.data?.comments||[];list.innerHTML=data.length?data.map(c=>'<div class="comment"><b>'+esc(c.nom_auteur)+'</b><div>'+esc(c.contenu)+'</div></div>').join(''):'<p class="muted small">Soyez le premier à commenter.</p>';const n=$('comment-count-'+id);if(n)n.textContent=data.length;const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');if(card)syncReelActionDock(card)}
 window.sendComment=async id=>{
  const profile=getActiveCreatorProfile(),name=profile?.nom_affiche||'Visiteur ALBERT-KA',body=$('comment-'+id).value.trim(),panel=$('comments-'+id);
  if(!body){const n=panel?.querySelector('.comment-send-status');if(n){n.textContent='Écrivez votre commentaire avant de l’envoyer.';n.classList.remove('hidden')}return}
  const send=panel?.querySelector('[data-action="send-comment"]');if(send){if(send.dataset.busy==='1')return;send.dataset.busy='1';send.disabled=true}
  let notice=panel?.querySelector('.comment-send-status');if(!notice&&panel){notice=document.createElement('div');notice.className='comment-send-status hidden';notice.setAttribute('role','status');panel.appendChild(notice)}
  try{
-  const {error}=await db.from('commentaires').insert({video_id:id,auteur_id:null,nom_auteur:name,contenu:body,statut:'publie'});if(error)throw error;
+  const result=await db.functions.invoke('albertka-feed',{body:{action:'comment',video_id:id,name,content:body}});if(result.error||result.data?.error)throw result.error||new Error(result.data.error);
   $('comment-'+id).value='';await refreshComments(id);if(notice){notice.textContent='Votre commentaire a bien été publié.';notice.classList.remove('hidden')}
  }catch(error){if(notice){notice.textContent='Envoi impossible : '+error.message;notice.classList.remove('hidden')}}
  finally{if(send){send.dataset.busy='0';send.disabled=false}}
