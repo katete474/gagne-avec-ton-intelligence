@@ -33,6 +33,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.ui.PlayerView
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
@@ -538,12 +539,34 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
     var actionMessage by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
 
+    var playbackError by remember(video.id) { mutableStateOf<String?>(null) }
+    var playbackState by remember(video.id) { mutableIntStateOf(Player.STATE_IDLE) }
     val player = remember(video.id, video.isPhoto) {
-        if (video.isPhoto) null else ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(video.streamUrl))
-            repeatMode = Player.REPEAT_MODE_OFF
-            playWhenReady = autoplay
-            prepare()
+        if (video.isPhoto) null else {
+            val renderers = DefaultRenderersFactory(context).setEnableDecoderFallback(true)
+            ExoPlayer.Builder(context, renderers).build().apply {
+                addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(state: Int) {
+                        playbackState = state
+                        if (state == Player.STATE_READY) playbackError = null
+                    }
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                        playbackError = when (error.errorCode) {
+                            androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+                            androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED ->
+                                "Ce format vidéo n’est pas pris en charge par ce téléphone."
+                            androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                            androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+                                "Connexion interrompue pendant le chargement de la vidéo."
+                            else -> "Cette vidéo n’a pas pu être lue. Vérifiez Internet puis réessayez."
+                        }
+                    }
+                })
+                setMediaItem(MediaItem.fromUri(video.streamUrl))
+                repeatMode = Player.REPEAT_MODE_OFF
+                playWhenReady = autoplay
+                prepare()
+            }
         }
     }
     DisposableEffect(player) { onDispose { player?.release() } }
@@ -578,14 +601,41 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit
             )
         } else {
-            AndroidView(
-                factory = { ctx -> PlayerView(ctx).apply {
-                    this.player = player
-                    useController = true
-                    setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                } },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 440.dp)
-            )
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 440.dp)
+                    .background(Color.Black),
+                contentAlignment = Alignment.Center
+            ) {
+                AndroidView(
+                    factory = { ctx -> PlayerView(ctx).apply {
+                        this.player = player
+                        useController = true
+                        setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
+                        setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        setKeepContentOnPlayerReset(true)
+                    } },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 440.dp)
+                )
+                if (playbackError != null) {
+                    Column(
+                        Modifier.align(Alignment.Center).padding(18.dp)
+                            .background(Color(0xDD10192B), RoundedCornerShape(14.dp))
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(playbackError ?: "Lecture impossible", color = Color.White)
+                        Spacer(Modifier.height(10.dp))
+                        Button(onClick = {
+                            playbackError = null
+                            player?.seekTo(0)
+                            player?.prepare()
+                            if (autoplay) player?.play()
+                        }) { Text("Réessayer la vidéo") }
+                    }
+                } else if (playbackState == Player.STATE_BUFFERING) {
+                    CircularProgressIndicator(color = Color(0xFFFFC928))
+                }
+            }
         }
         Column(Modifier.padding(12.dp)) {
             Text(video.nom_createur ?: "Créateur ALBERT-KA", color = Color(0xFFFFD34E), fontWeight = FontWeight.Bold)
