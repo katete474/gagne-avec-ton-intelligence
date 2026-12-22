@@ -1666,48 +1666,29 @@ async function reactivateStoredVideos(){
  const feed=$('feed');if(!feed||document.body.classList.contains('ak-interaction-open'))return;
  storedVideoReactivationBusy=true;
  try{
-  await ensureVisitorSession();
-  const result=await db.functions.invoke('albertka-feed',{body:{action:'catalogue',limit:500}});
-  if(result.error||result.data?.error)throw result.error||new Error(result.data.error);
-  const catalogue=Array.isArray(result.data?.videos)?result.data.videos:[];
-  const known=new Set([...feed.querySelectorAll('.video[data-video-id]')].map(card=>String(card.dataset.videoId)));
-  let added=0,retried=0;
-  const sentinel=$('feedMore');
-  const endNotice=[...feed.children].find(el=>el.classList.contains('notice')&&!el.id);
-  for(const item of catalogue){
-   if(!item?.id||!item.fichier_path)continue;
-   const id=String(item.id);
-   if(!known.has(id)){
-    const card=createVideoCard(item,'none');
-    if(sentinel&&sentinel.parentNode===feed)feed.insertBefore(card,sentinel);
-    else if(endNotice&&endNotice.parentNode===feed)feed.insertBefore(card,endNotice);
-    else feed.appendChild(card);
-    known.add(id);added++;
-    continue;
-   }
-   const card=feed.querySelector('.video[data-video-id="'+CSS.escape(id)+'"]');
-   const player=card?.querySelector('video');
+  // Réessayer uniquement les vidéos déjà chargées dans les petites pages du fil.
+  // Ne jamais rapatrier ni ajouter tout le catalogue en une seule fois.
+  const cards=[...feed.querySelectorAll('.video[data-video-id]')];
+  let retried=0;
+  for(const card of cards){
+   const player=card.querySelector('video');
    if(!player||card.dataset.mediaType==='photo')continue;
-   if(player.dataset.akMediaNeedsRetry==='1'||player.dataset.akMediaFailed==='1'){
-    player.dataset.akMediaNeedsRetry='0';player.dataset.akMediaFailed='0';
-    player.dataset.akMediaRetry='0';player.dataset.akMediaRetryCount='0';
-    const publicUrl=db.storage.from('albertka-videos').getPublicUrl(item.fichier_path).data.publicUrl;
-    try{
-     const retryUrl=new URL(publicUrl);retryUrl.searchParams.set('ak_reactivate',String(Date.now()));
-     player.src=retryUrl.toString();player.load();retried++;
-     if(card===getVisibleReelCard()){
-      player.muted=true;const play=player.play();if(play?.catch)play.catch(()=>{});
-     }
-    }catch(retryError){console.warn('Réactivation du média impossible',id,retryError)}
-   }
+   if(player.dataset.akMediaNeedsRetry!=='1'&&player.dataset.akMediaFailed!=='1')continue;
+   player.dataset.akMediaNeedsRetry='0';player.dataset.akMediaFailed='0';
+   player.dataset.akMediaRetry='0';player.dataset.akMediaRetryCount='0';
+   try{
+    const base=player.currentSrc||player.src;
+    if(!base)continue;
+    const retryUrl=new URL(base,location.href);
+    retryUrl.searchParams.set('ak_reactivate',String(Date.now()));
+    player.src=retryUrl.toString();player.load();retried++;
+    if(card===getVisibleReelCard()){
+     player.muted=true;const play=player.play();if(play?.catch)play.catch(()=>{});
+    }
+   }catch(retryError){console.warn('Réactivation du média impossible',card.dataset.videoId,retryError)}
   }
-  if(added||retried){
-   if(feedFinished&&added)feedFinished=false;
-   observeReelsVideos();
-   const count=$('feedCount');if(count)count.textContent=feed.querySelectorAll('.video[data-video-id]').length+' vidéo(s) disponibles';
-   console.info('Réactivation Supabase terminée',{catalogue:catalogue.length,added,retried});
-  }
- }catch(error){console.info('Réactivation périodique Supabase différée',error)}
+  if(retried)console.info('Réactivation des vidéos affichées terminée',{retried,loadedCards:cards.length});
+ }catch(error){console.info('Réactivation périodique des vidéos différée',error)}
  finally{storedVideoReactivationBusy=false}
 }
 function scheduleSilentVideoSync(){
