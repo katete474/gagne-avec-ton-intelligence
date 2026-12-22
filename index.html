@@ -589,6 +589,41 @@ body.admin-open #adminCard{display:flex!important;position:fixed!important;inset
 body.ak-submit-open #feedCreatorSearch,body.ak-interaction-open #feedCreatorSearch{display:none!important}
 @media(max-height:520px){#feedCreatorSearch{flex-basis:42px;padding:3px 8px}#feedCreatorSearch input,#feedCreatorSearch button{height:32px}}
 
+
+/* ALBERT-KA : bandeau supérieur compact pour agrandir la zone vidéo sur téléphone */
+@media(max-width:760px){
+ .app-header{
+  height:44px!important;min-height:44px!important;flex:0 0 44px!important;
+  padding:3px 6px!important;gap:5px!important;
+ }
+ .app-header .brand{gap:0!important;flex:0 0 auto!important}
+ .app-header .brand>div:last-child{display:none!important}
+ .app-header .logo{width:76px!important;height:34px!important;border-radius:8px!important;font-size:16px!important}
+ .app-header .logo small{font-size:6px!important}
+ .head-actions{gap:4px!important;scrollbar-width:none!important}
+ .head-actions::-webkit-scrollbar{display:none!important}
+ .head-actions button{min-height:29px!important;height:29px!important;padding:4px 7px!important;font-size:9px!important;border-radius:15px!important}
+ .head-actions .creator-space-dot{width:25px!important;height:25px!important;min-width:25px!important;font-size:8px!important}
+ #feedCreatorSearch{
+  flex:0 0 36px!important;height:36px!important;min-height:36px!important;
+  gap:5px!important;padding:3px 7px!important;
+ }
+ #feedCreatorSearch input{height:29px!important;min-height:29px!important;padding:4px 10px!important;font-size:12px!important}
+ #feedCreatorSearch button{height:29px!important;min-height:29px!important;padding:0 9px!important;font-size:10px!important}
+ .celebration-ticker{height:22px!important;min-height:22px!important;flex:0 0 22px!important}
+ .celebration-ticker-label{padding:0 6px!important;font-size:8px!important}
+ .celebration-ticker-item{font-size:9px!important}
+ .celebration-ticker-separator{font-size:8px!important}
+}
+@media(max-width:380px){
+ .app-header{padding-left:4px!important;padding-right:4px!important}
+ .app-header .logo{width:68px!important;height:32px!important;font-size:15px!important}
+ .head-actions{gap:3px!important}
+ .head-actions button{padding:4px 6px!important;font-size:8px!important}
+ #feedCreatorSearch{padding-left:5px!important;padding-right:5px!important}
+ #feedCreatorSearch button{padding-left:7px!important;padding-right:7px!important}
+}
+
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-orbit" role="presentation"></div><div class="ak-splash-progress">Préparation des premières vidéos…</div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false,ready=false,elapsed=false,callbacks=[];function finish(){if(done||!ready||!elapsed)return;done=true;window.stopBirthdayMusic?.();if(splash.parentNode)splash.parentNode.removeChild(splash);callbacks.splice(0).forEach(function(fn){try{fn()}catch(e){console.warn(e)}})}window.markAkSplashVideoReady=function(){ready=true;finish()};window.hideAkSplash=function(after){if(typeof after==="function"){if(done){try{after()}catch(e){console.warn(e)}}else callbacks.push(after)}ready=true;finish()};window.setTimeout(function(){elapsed=true;if(!ready){console.info("La présentation dure 12 secondes ; attente de la première vidéo prête.")}finish()},12000);window.setTimeout(function(){if(!done){ready=true;elapsed=true;finish()}},30000)})();</script><main class="wrap reels-app">
