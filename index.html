@@ -2119,18 +2119,29 @@ window.adminPlayListedVideo=async(id,button)=>{
  const note=item?.querySelector('.admin-video-diagnostic');
  if(!video)return;
  document.querySelectorAll('#adminContent video').forEach(other=>{if(other!==video)other.pause()});
- if(note)note.textContent='Chargement du fichier vidéo…';
+ document.querySelectorAll('#adminContent audio').forEach(other=>other.pause());
+ if(note)note.textContent='Vérification du fichier et chargement de la première image…';
  try{
   video.preload='auto';
   if(video.error||video.networkState===HTMLMediaElement.NETWORK_EMPTY)video.load();
+  const imageReady=new Promise((resolve,reject)=>{
+   let settled=false;
+   const finish=(ok,value)=>{if(settled)return;settled=true;clearTimeout(timer);video.removeEventListener('loadeddata',check);video.removeEventListener('canplay',check);video.removeEventListener('playing',check);video.removeEventListener('error',fail);ok?resolve(value):reject(value)};
+   const check=()=>{if(video.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA&&video.videoWidth>0&&video.videoHeight>0)finish(true,true)};
+   const fail=()=>finish(false,new Error('Le fichier est inaccessible ou le navigateur ne peut pas décoder la vidéo.'));
+   const timer=setTimeout(()=>finish(false,new Error('La lecture a démarré, mais aucune image vidéo décodée n’est arrivée après 15 secondes. Vérifiez le fichier stocké et sa compatibilité.')),15000);
+   video.addEventListener('loadeddata',check);video.addEventListener('canplay',check);video.addEventListener('playing',check);video.addEventListener('error',fail);
+   check();
+  });
   const playPromise=video.play();
   if(playPromise)await playPromise;
-  if(note)note.textContent='Lecture démarrée. Si l’image reste noire, le fichier stocké doit être vérifié.';
+  await imageReady;
+  if(note)note.textContent='Vidéo chargée : première image décodée ('+video.videoWidth+' × '+video.videoHeight+').';
   window.pauseBirthdayMusic?.();
  }catch(error){
   const code=video.error?.code;
-  const details=code===2?'Erreur réseau pendant le téléchargement.':code===3?'Fichier reçu mais décodage impossible (format/encodage).':code===4?'Fichier ou format non pris en charge, ou URL inaccessible.':'Le navigateur a bloqué la lecture ou le chargement.';
-  if(note)note.textContent=details+' '+(error?.message||'');
+  const details=code===2?'Erreur réseau pendant le téléchargement.':code===3?'Fichier reçu mais décodage impossible (format/encodage).':code===4?'Fichier ou format non pris en charge, ou URL inaccessible.':'Image non confirmée : ';
+  if(note)note.textContent=details+(error?.message||'Vérifiez le fichier stocké.');
  }
 };
 window.openPaymentProof=async(path)=>{const {data,error}=await db.storage.from('albertka-payment-proofs').createSignedUrl(path,300);if(error){alert('Impossible d’ouvrir la preuve : '+error.message);return}window.open(data.signedUrl,'_blank','noopener')};window.paymentStatus=async(id,statut)=>{const {error}=await db.from('demandes_paiement').update({statut}).eq('id',id);if(error){alert('Erreur : '+error.message);return}await loadStats();await adminTab('payments')};
