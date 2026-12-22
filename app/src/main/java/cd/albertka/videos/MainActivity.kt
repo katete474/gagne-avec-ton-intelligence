@@ -399,7 +399,7 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
 
     LaunchedEffect(webViewRef, pageLoaded, pageLoadError) {
         if (webViewRef != null && !pageLoaded && !pageLoadError) {
-            delay(18_000)
+            delay(32_000)
             if (!pageLoaded && !pageLoadError) pageTimedOut = true
         }
     }
@@ -445,9 +445,26 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
                         if (url?.startsWith("https://katete474.github.io/gagne-avec-ton-intelligence/") == true) {
-                            pageLoaded = true
-                            pageTimedOut = false
-                            onPageReady()
+                            // Ne pas confondre HTML téléchargé et application réellement démarrée.
+                            // Le site positionne __akStartupReady après le premier rendu du fil,
+                            // ou __akStartupErrorShown si une erreur JavaScript est interceptée.
+                            fun verifyStartup(attempt: Int) {
+                                val current = view ?: return
+                                current.evaluateJavascript(
+                                    "(function(){return !!window.__akStartupReady || !!window.__akStartupErrorShown;})()"
+                                ) { result ->
+                                    if (result == "true") {
+                                        pageLoaded = true
+                                        pageTimedOut = false
+                                        onPageReady()
+                                    } else if (attempt < 60) {
+                                        current.postDelayed({ verifyStartup(attempt + 1) }, 500)
+                                    } else {
+                                        pageTimedOut = true
+                                    }
+                                }
+                            }
+                            verifyStartup(0)
                         }
                     }
                     override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
