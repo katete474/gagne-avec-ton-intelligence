@@ -165,11 +165,17 @@ private fun AlbertKaScreen() {
     var showNativeSplash by remember { mutableStateOf(true) }
     var webPageReady by remember { mutableStateOf(false) }
 
-    // L'écran de présentation Android ne doit jamais attendre le réseau.
-    // Il reste visible 12 secondes maximum, puis révèle l'interface et son état
-    // de chargement/erreur afin d'éviter un blocage permanent sur le logo.
+    // Garder l'écran de présentation jusqu'à ce que la page web confirme
+    // que le fil est réellement initialisé. Un délai fixe de 12 s révélait
+    // auparavant une WebView encore vide sur les téléphones/réseaux lents.
+    // Le délai maximal évite toutefois un écran de présentation permanent :
+    // CompleteWebExperience affiche alors son panneau de connexion/réessai.
     LaunchedEffect(Unit) {
-        delay(12_000)
+        var waited = 0
+        while (!webPageReady && waited < 40_000) {
+            delay(250)
+            waited += 250
+        }
         showNativeSplash = false
     }
     val scope = rememberCoroutineScope()
