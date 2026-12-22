@@ -2220,14 +2220,15 @@ if('serviceWorker' in navigator){
   }catch(error){console.info('Synchronisation automatique des mises à jour différée',error)}
  });
 }
-// Accès discret : dix pressions rapides sur le logo ALBERT-KA ouvrent l’administration.
-let adminLogoTapCount=0,adminLogoTapTimer=null;
-document.querySelector('.app-header .logo')?.addEventListener('click',()=>{
- adminLogoTapCount++;
- clearTimeout(adminLogoTapTimer);
- if(adminLogoTapCount>=10){adminLogoTapCount=0;openAdmin();return;}
- adminLogoTapTimer=setTimeout(()=>{adminLogoTapCount=0},4000);
-});
+// Accès discret : cinq pressions rapides n’importe où ouvrent l’administration (protégée par son code).
+let adminGlobalTapCount=0,adminGlobalTapTimer=null;
+document.addEventListener('click',()=>{
+ if(!$('adminCard')?.classList.contains('hidden'))return;
+ adminGlobalTapCount++;
+ clearTimeout(adminGlobalTapTimer);
+ if(adminGlobalTapCount>=5){adminGlobalTapCount=0;openAdmin();return;}
+ adminGlobalTapTimer=setTimeout(()=>{adminGlobalTapCount=0},4000);
+},true);
 let adminFeedReturnState=null;
 function pauseAllVideosForAdmin(){
  const feed=$('feed');
