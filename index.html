@@ -1417,8 +1417,9 @@ async function loadMoreFeed(first=false){
  let data=Array.isArray(rawData)?rawData:[];
  if(!error&&first&&sharedVideoId&&Array.isArray(data)){
   try{
-   const sharedResult=await db.from('videos').select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at').eq('id',sharedVideoId).eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','').maybeSingle();
-   if(sharedResult.data&&!data.some(item=>String(item.id)===String(sharedVideoId)))data.unshift(sharedResult.data);
+   const sharedResult=await db.functions.invoke('albertka-feed',{body:{action:'video',video_id:sharedVideoId}});
+   const sharedVideo=sharedResult.data?.video;
+   if(!sharedResult.error&&sharedVideo&&!data.some(item=>String(item.id)===String(sharedVideoId)))data.unshift(sharedVideo);
   }catch(sharedError){console.warn('Vidéo partagée momentanément introuvable',sharedError)}
  }
  if(error){
@@ -1600,22 +1601,14 @@ async function syncNewPublishedVideosSilently(){
  silentVideoSyncBusy=true;
  try{
   const known=new Set([...feed.querySelectorAll('.video[data-video-id]')].map(card=>String(card.dataset.videoId)));
-  let blockedIds=[];
-  try{
-   const blocked=await db.from('createurs_bloques_public').select('createur_id');
-   if(!blocked.error)blockedIds=(blocked.data||[]).map(row=>String(row.createur_id));
-  }catch(e){console.info('Vérification des profils bloqués différée',e)}
   const profile=akNetworkProfile();
-  let request=db.from('videos')
-   .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
-   .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
-   .gt('created_at',lastVideoSyncAt||new Date(Date.now()-24*60*60*1000).toISOString())
-   .order('created_at',{ascending:true})
-   .limit(profile.weak?8:24);
-  if(blockedIds.length)request=request.not('createur_id','in','('+blockedIds.join(',')+')');
-  const result=await request;
-  if(result.error)throw result.error;
-  const catalogue=result.data||[];
+  const syncResult=await db.functions.invoke('albertka-feed',{body:{
+   action:'feed_since',
+   since:lastVideoSyncAt||new Date(Date.now()-24*60*60*1000).toISOString(),
+   limit:profile.weak?8:24
+  }});
+  if(syncResult.error||syncResult.data?.error)throw syncResult.error||new Error(syncResult.data.error);
+  const catalogue=syncResult.data?.videos||[];
   // Récupérer uniquement les nouveautés depuis le dernier curseur, jamais tout le catalogue.
   const missing=catalogue.filter(item=>item.id&&item.fichier_path&&!known.has(String(item.id)));
   for(let i=missing.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[missing[i],missing[j]]=[missing[j],missing[i]]}
