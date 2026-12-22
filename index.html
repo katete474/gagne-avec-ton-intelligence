@@ -729,6 +729,12 @@ window.addEventListener('unhandledrejection',function(event){
   window.__akShowStartupError(reason&&reason.message?reason.message:'Une opération de démarrage a échoué.');
  }
 });
+/* Watchdog : si le fil ne signale jamais son démarrage, afficher une récupération au lieu du noir. */
+window.setTimeout(function(){
+ if(!window.__akStartupReady&&!window.__akStartupErrorShown){
+  window.__akShowStartupError('Le fil vidéo met trop de temps à démarrer. Vérifiez Internet puis touchez Recharger.');
+ }
+},18000);
 </script>
 <main class="wrap reels-app">
 <header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary creator-space-dot" type="button" onclick="openCreatorSpace()" title="Mon espace" aria-label="Mon espace">●</button><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" type="button" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button></div></header>
