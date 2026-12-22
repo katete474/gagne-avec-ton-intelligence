@@ -682,12 +682,25 @@ body.ak-submit-open #feedCreatorSearch,body.ak-interaction-open #feedCreatorSear
 /* Commandes d’ajout disponibles immédiatement, même si Supabase met du temps à démarrer. */
 (function(){
   const byId=id=>document.getElementById(id);
-  // Piste audio de la vidéo « Anniversaire de ma fille » publiée par Willy Mukendi.
-  // Le lecteur vidéo reste invisible : seule sa piste sonore accompagne le formulaire.
+  // Deux mélodies d'anniversaire alternent d'une ouverture de l'application à l'autre.
+  // Les fichiers originaux restent intacts ; un seul lecteur sonore est actif par session.
+  const birthdayTracks=[
+    {name:'Willy Mukendi',src:'https://gvuvtsbnxoqmbvjpfrjo.supabase.co/storage/v1/object/public/albertka-videos/visiteurs/2273a884-cf23-4538-b372-875e1d6d122f/1797618240561-1000005711.mp4'},
+    {name:'Amanda',src:'https://gvuvtsbnxoqmbvjpfrjo.supabase.co/storage/v1/object/public/albertka-videos/visiteurs/6d7d43c0-3c33-46f3-9ddd-3ea0f423ae55/1797833548576-1000006298.mp4'}
+  ];
+  let birthdayTrackIndex=0;
+  try{
+    const key='ak_birthday_track_next';
+    birthdayTrackIndex=Number(localStorage.getItem(key)||0)%birthdayTracks.length;
+    localStorage.setItem(key,String((birthdayTrackIndex+1)%birthdayTracks.length));
+  }catch(_){
+    birthdayTrackIndex=(new Date().getDate()+new Date().getMonth())%birthdayTracks.length;
+  }
   const birthdayAudio=document.createElement('video');
   window.birthdayAudio=birthdayAudio;
+  window.birthdayTrackName=birthdayTracks[birthdayTrackIndex].name;
   birthdayAudio.crossOrigin='anonymous';
-  birthdayAudio.src='https://gvuvtsbnxoqmbvjpfrjo.supabase.co/storage/v1/object/public/albertka-videos/visiteurs/2273a884-cf23-4538-b372-875e1d6d122f/1797618240561-1000005711.mp4';
+  birthdayAudio.src=birthdayTracks[birthdayTrackIndex].src;
   birthdayAudio.loop=true;
   birthdayAudio.playsInline=true;
   birthdayAudio.preload='none';
