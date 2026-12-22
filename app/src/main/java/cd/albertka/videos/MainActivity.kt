@@ -206,7 +206,7 @@ private fun AlbertKaScreen() {
                 }
             }
             if (fullAppMode) {
-                CompleteWebExperience()
+                CompleteWebExperience(onBack = { fullAppMode = false })
             } else {
             Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
@@ -327,16 +327,25 @@ private fun AlbertKaScreen() {
 }
 
 @Composable
-private fun CompleteWebExperience() {
+private fun CompleteWebExperience(onBack: () -> Unit) {
     var fileCallback by remember { mutableStateOf<android.webkit.ValueCallback<Array<Uri>>?>(null) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var pendingPermission by remember { mutableStateOf<android.webkit.PermissionRequest?>(null) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val request = pendingPermission
+        if (request != null) {
+            val granted = result.values.all { it }
+            if (granted) request.grant(request.resources) else request.deny()
+            pendingPermission = null
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         fileCallback?.onReceiveValue(if (uri == null) null else arrayOf(uri))
         fileCallback = null
     }
     BackHandler(enabled = true) {
         val web = webViewRef
-        if (web != null && web.canGoBack()) web.goBack()
+        if (web != null && web.canGoBack()) web.goBack() else onBack()
     }
     AndroidView(
         modifier = Modifier.fillMaxSize(),
@@ -352,6 +361,18 @@ private fun CompleteWebExperience() {
                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 webViewClient = WebViewClient()
                 webChromeClient = object : WebChromeClient() {
+                    override fun onPermissionRequest(request: android.webkit.PermissionRequest?) {
+                        if (request == null) return
+                        val needed = mutableListOf<String>()
+                        if (request.resources.contains(android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE)) needed.add(android.Manifest.permission.CAMERA)
+                        if (request.resources.contains(android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE)) needed.add(android.Manifest.permission.RECORD_AUDIO)
+                        if (needed.isEmpty()) { request.deny(); return }
+                        val missing = needed.filter { androidx.core.content.ContextCompat.checkSelfPermission(context, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+                        if (missing.isEmpty()) request.grant(request.resources) else {
+                            pendingPermission = request
+                            permissionLauncher.launch(missing.toTypedArray())
+                        }
+                    }
                     override fun onShowFileChooser(
                         webView: WebView?,
                         callback: android.webkit.ValueCallback<Array<Uri>>?,
