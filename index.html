@@ -2432,7 +2432,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)recordDail
 ensureVisitorSession().then(async()=>{await recordDailyAppOpen();if(!getActiveCreatorProfile()){const savedCode=localStorage.getItem('albertka_creator_access_code')||'';if(/^[A-Z0-9]{4}$/i.test(savedCode)){try{const {data,error}=await db.functions.invoke('albertka-creator-space',{body:{action:'lookup_profiles',method:'code',code:savedCode.toUpperCase()}});const profile=data?.profiles?.[0];if(!error&&profile?.id)setActiveCreatorProfile(profile,savedCode.toUpperCase(),'code')}catch(e){console.info('Restauration du profil actif différée',e)}}}}).catch(e=>console.warn('Session visiteur indisponible',e));
 loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
 window.addEventListener('online',()=>{if(!feedLoading&&!feedFinished&&feedOffset===0)scheduleFeedRetry()});
-const networkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-networkInfo?.addEventListener?.('change',()=>{const profile=akNetworkProfile();feedPageSize=profile.weak?8:(profile.medium?12:16);scheduleSilentVideoSync();});
+const syncNetworkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+syncNetworkInfo?.addEventListener?.('change',()=>{const profile=akNetworkProfile();feedPageSize=profile.weak?8:(profile.medium?12:16);scheduleSilentVideoSync();});
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
 </script></body></html>
