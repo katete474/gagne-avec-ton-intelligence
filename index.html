@@ -2202,13 +2202,22 @@ window.installApp=async()=>{
 window.addEventListener('appinstalled',()=>{installPrompt=null;hideInstallNotice();try{sessionStorage.setItem(installNoticeDismissKey,'1')}catch(_){}});
 
 if('serviceWorker' in navigator){
+ // Les mises à jour du site sont appliquées automatiquement, sans réinstaller l'APK.
+ let akSwReloading=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(akSwReloading)return;
+  akSwReloading=true;
+  window.location.reload();
+ });
  window.addEventListener('load',async()=>{
   try{
-   const registration=await navigator.serviceWorker.register('./sw.js');
-   registration.update().catch(()=>{});
-   setInterval(()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})},6*60*60*1000);
-   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})});
-  }catch(error){console.info('Mise à jour silencieuse indisponible',error)}
+   const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+   await registration.update().catch(()=>{});
+   // Vérification légère à l'ouverture, au retour dans l'app et après reconnexion.
+   setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)registration.update().catch(()=>{})},15*60*1000);
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine)registration.update().catch(()=>{})});
+   window.addEventListener('online',()=>registration.update().catch(()=>{}));
+  }catch(error){console.info('Synchronisation automatique des mises à jour différée',error)}
  });
 }
 // Accès discret : dix pressions rapides sur le logo ALBERT-KA ouvrent l’administration.
