@@ -76,6 +76,21 @@ data class CommentPostResponse(
 )
 
 @Serializable
+data class CreatorItem(
+    val id: String,
+    val nom_affiche: String,
+    val avatar_url: String? = null,
+    val bio: String? = null
+)
+
+@Serializable
+data class CreatorLookupResponse(
+    val ok: Boolean = false,
+    val error: String? = null,
+    val profiles: List<CreatorItem> = emptyList()
+)
+
+@Serializable
 data class VideoItem(
     val id: String,
     val titre: String? = null,
@@ -107,7 +122,11 @@ private fun AlbertKaScreen() {
     var hasMore by remember { mutableStateOf(true) }
     var searchText by remember { mutableStateOf("") }
     var searchMode by remember { mutableStateOf(false) }
+    var profilesMode by remember { mutableStateOf(false) }
+    var profiles by remember { mutableStateOf<List<CreatorItem>>(emptyList()) }
+    var profileMessage by remember { mutableStateOf("") }
     var requestKey by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
     suspend fun loadPage(reset: Boolean, query: String? = null) {
@@ -184,11 +203,62 @@ private fun AlbertKaScreen() {
                 }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC928), contentColor = Color.Black)) {
                     Text("OK")
                 }
-                if (searchMode) TextButton(onClick = {
-                    searchMode = false; searchText = ""; requestKey++
+                TextButton(onClick = {
+                    if (searchText.trim().length >= 2) {
+                        scope.launch {
+                            profilesMode = true
+                            profileMessage = "Recherche des profils…"
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    if (supabase.auth.currentSessionOrNull() == null) supabase.auth.signInAnonymously()
+                                }
+                                val response = withContext(Dispatchers.IO) {
+                                    supabase.functions.invoke("albertka-creator-space", body = buildJsonObject {
+                                        put("action", "lookup_profiles")
+                                        put("method", "name")
+                                        put("name", searchText.trim())
+                                    })
+                                }
+                                val result = response.body<CreatorLookupResponse>()
+                                profiles = result.profiles
+                                profileMessage = result.error ?: if (profiles.isEmpty()) "Aucun profil trouvé." else ""
+                            } catch (_: Exception) { profileMessage = "Recherche des profils impossible." }
+                        }
+                    }
+                }) { Text("Profils", color = Color.White) }
+                if (searchMode || profilesMode) TextButton(onClick = {
+                    searchMode = false; profilesMode = false; searchText = ""; profiles = emptyList(); requestKey++
                 }) { Text("Fil", color = Color.White) }
             }
             when {
+                profilesMode -> {
+                    if (profiles.isEmpty()) {
+                        Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
+                            Text(profileMessage, color = Color.White)
+                        }
+                    } else {
+                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
+                            itemsIndexed(profiles, key = { _, p -> p.id }) { _, profile ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF17233A)),
+                                    onClick = {
+                                        profilesMode = false
+                                        searchMode = true
+                                        searchText = profile.nom_affiche
+                                        requestKey++
+                                    }
+                                ) {
+                                    Column(Modifier.padding(14.dp)) {
+                                        Text(profile.nom_affiche, color = Color.White, fontWeight = FontWeight.Bold)
+                                        if (!profile.bio.isNullOrBlank()) Text(profile.bio, color = Color.LightGray)
+                                        Text("Voir les vidéos de ce profil", color = Color(0xFFFFD34E), style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = Color(0xFFFFC928))
                 }
