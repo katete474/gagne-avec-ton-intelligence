@@ -1188,6 +1188,8 @@ function akNetworkProfile(){const c=navigator.connection||navigator.mozConnectio
 let feedOffset=0,feedPageSize=akNetworkProfile().weak?3:(akNetworkProfile().medium?4:5),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
 // Chargement progressif : petits lots, sans boucle automatique en fin de fil.
 let feedScrollLoadQueued=false;
+const networkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+networkInfo?.addEventListener?.('change',()=>{if(!feedLoading){const p=akNetworkProfile();feedPageSize=p.weak?3:(p.medium?4:5)}});
 function checkFeedScrollForMore(){
  const feed=$('feed');if(!feed)return;
  const remaining=feed.scrollHeight-(feed.scrollTop+feed.clientHeight);
