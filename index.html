@@ -1221,7 +1221,7 @@ async function searchFeedCreator(){
   feedOffset=matches.length;feedLoading=false;feedFinished=true;box.scrollTop=0;
   const count=$('feedCount');if(count)count.textContent=matches.length+' vidéo(s) de '+(matches[0]?.nom_createur||queryText);
   observeReelsVideos();
-  const first=box.querySelector('.video[data-video-id] video');
+  const first=box.querySelector('.video[data-video-id] video:not([data-ak-photo="1"])');
   if(first){first.muted=true;first.autoplay=true;first.preload='auto';first.setAttribute('fetchpriority','high');const p=first.play();if(p?.catch)p.catch(()=>{})}
  }catch(error){
   if(requestId===feedCreatorSearchRequest){feedLoading=false;showFeedStatus('Recherche impossible pour le moment. Vérifiez votre connexion et réessayez.',true,true);console.warn('Recherche dans le fil ALBERT-KA',error)}
