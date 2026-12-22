@@ -450,26 +450,21 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
                         if (url?.startsWith("https://katete474.github.io/gagne-avec-ton-intelligence/") == true) {
-                            // Ne pas confondre HTML téléchargé et application réellement démarrée.
-                            // Le site positionne __akStartupReady après le premier rendu du fil,
-                            // ou __akStartupErrorShown si une erreur JavaScript est interceptée.
-                            fun verifyStartup(attempt: Int) {
-                                val current = view ?: return
-                                current.evaluateJavascript(
-                                    "(function(){return !!window.__akStartupReady || !!window.__akStartupErrorShown;})()"
-                                ) { result ->
-                                    if (result == "true") {
+                            // Le HTML terminé suffit : ne pas attendre un indicateur JavaScript
+                            // absent qui laisserait une couche d'attente devant le fil vidéo.
+                            view?.evaluateJavascript("(function(){return document.readyState})()") { state ->
+                                if (state == "\"complete\"") {
+                                    pageLoaded = true
+                                    pageTimedOut = false
+                                    onPageReady()
+                                } else {
+                                    view?.postDelayed({
                                         pageLoaded = true
                                         pageTimedOut = false
                                         onPageReady()
-                                    } else if (attempt < 60) {
-                                        current.postDelayed({ verifyStartup(attempt + 1) }, 500)
-                                    } else {
-                                        pageTimedOut = true
-                                    }
+                                    }, 700)
                                 }
                             }
-                            verifyStartup(0)
                         }
                     }
                     override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
@@ -505,7 +500,7 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
                         return true
                     }
                 }
-                loadUrl("https://katete474.github.io/gagne-avec-ton-intelligence/")
+                loadUrl("https://katete474.github.io/gagne-avec-ton-intelligence/?v=20261222-rebuild")
             }
         },
         update = { webViewRef = it }

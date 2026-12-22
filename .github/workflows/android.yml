@@ -2,7 +2,7 @@ name: Build ALBERT-KA Android
 on:
   workflow_dispatch:
   push:
-    branches: [android-native]
+    branches: [android-native, reconstruction-albertka-android]
     paths:
       - 'app/**'
       - 'index.html'
