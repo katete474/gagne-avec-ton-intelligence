@@ -668,9 +668,46 @@ html,body{width:100%;height:100%;height:100dvh;min-height:100%;margin:0;overflow
  .video-body{padding-bottom:48px!important}
 }
 
+
+/* Présentation premium plein écran + démarrage progressif sur réseau mobile */
+#akSplash{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+ min-height:100svh!important;z-index:30000!important;overflow:hidden!important;isolation:isolate!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ padding:calc(22px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom))!important;
+ background:radial-gradient(ellipse at 50% 18%,#31588c 0%,#172f53 31%,#09172d 67%,#030813 100%)!important;
+}
+#akSplash:before,#akSplash:after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(1px)}
+#akSplash:before{width:min(105vw,560px);aspect-ratio:1;left:50%;top:48%;transform:translate(-50%,-50%);border:1px solid #f7d47a30;box-shadow:0 0 0 22px #f7d47a08,0 0 0 58px #f7d47a06,0 0 90px #4e9aff24;animation:akSplashAura 7s ease-in-out infinite alternate}
+#akSplash:after{width:150vw;height:45vh;left:-25vw;bottom:-20vh;background:radial-gradient(ellipse,#d39b3430,transparent 68%)}
+@keyframes akSplashAura{from{transform:translate(-50%,-50%) scale(.94);opacity:.65}to{transform:translate(-50%,-50%) scale(1.06);opacity:1}}
+#akSplash .ak-splash-inner{width:min(100%,440px)!important;max-height:100%!important;overflow:visible!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:0!important;padding:10px 0!important}
+#akSplash .ak-splash-kicker{margin:0 0 clamp(15px,4vh,30px);font-size:10px;font-weight:900;letter-spacing:3px;color:#d9e8ff;text-shadow:0 2px 12px #0008}
+#akSplash .ak-splash-emblem{width:clamp(138px,39vw,190px)!important;height:clamp(138px,39vw,190px)!important;flex:0 0 auto!important;margin:0 auto clamp(22px,4vh,34px)!important;border:1px solid #ffe39b!important;border-radius:42px!important;background:linear-gradient(145deg,#243e61 0%,#0b172b 55%,#050b16 100%)!important;box-shadow:0 0 0 7px #ffd16616,0 18px 65px #0009,inset 0 1px 0 #fff3!important;position:relative!important;overflow:hidden!important}
+#akSplash .ak-splash-emblem:before{content:"";position:absolute;inset:-50%;background:linear-gradient(115deg,transparent 40%,#fff2 50%,transparent 60%);transform:translateX(-65%);animation:akSplashShine 4.5s ease-in-out infinite}
+@keyframes akSplashShine{0%,35%{transform:translateX(-65%)}75%,100%{transform:translateX(65%)}}
+#akSplash .ak-splash-crown{font-size:clamp(23px,7vw,32px)!important;color:#ffe08a!important;text-shadow:0 0 20px #ffd16688!important}
+#akSplash .ak-splash-ak{font-size:clamp(65px,19vw,88px)!important;letter-spacing:-6px!important;color:#ffda70!important;text-shadow:0 3px 0 #95641c,0 9px 25px #000!important}
+#akSplash .ak-splash-name{font-size:clamp(13px,4vw,17px)!important;letter-spacing:3px!important;margin-top:7px!important}
+#akSplash .ak-splash-title{font-size:clamp(30px,9vw,43px)!important;line-height:1.05!important;letter-spacing:2px!important;color:#ffe08a!important;text-shadow:0 4px 24px #0009!important}
+#akSplash .ak-splash-sub{margin-top:10px!important;font-size:clamp(15px,4.4vw,19px)!important;font-weight:800!important;color:#fff!important}
+#akSplash .ak-splash-tag{margin-top:clamp(13px,3vh,22px)!important;font-size:clamp(12px,3.5vw,14px)!important;color:#d7e5f8!important;letter-spacing:.2px!important}
+#akSplash .ak-splash-feature-row{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:20px}
+#akSplash .ak-splash-feature-row span{padding:7px 10px;border:1px solid #ffffff25;border-radius:99px;background:#ffffff0d;color:#ffe6ad;font-size:10px;font-weight:750;white-space:nowrap}
+#akSplash .ak-splash-loading{display:flex;align-items:center;justify-content:center;gap:11px;margin-top:clamp(25px,5vh,40px);min-height:38px}
+#akSplash .ak-splash-orbit{width:27px!important;height:27px!important;flex:0 0 27px!important;margin:0!important;border:2px solid #ffffff30!important;border-top-color:#ffe08a!important;border-right-color:#ffe08a!important;animation:akSplashSpin .8s linear infinite!important}
+#akSplash .ak-splash-progress{margin:0!important;color:#edf4ff!important;font-size:12px!important;letter-spacing:.15px!important;text-align:left}
+#akSplash .ak-splash-loader{width:min(68vw,250px)!important;height:3px!important;margin:16px auto 0!important;background:#ffffff24!important;border-radius:99px!important;overflow:hidden!important}
+#akSplash .ak-splash-loader span{display:block;width:34%;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd166,#fff1bd);box-shadow:0 0 14px #ffd16699;animation:akSplashProgress 1.8s ease-in-out infinite}
+@keyframes akSplashProgress{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
+#akSplash .ak-splash-foot{margin-top:clamp(20px,4vh,32px);font-size:9px;font-weight:900;letter-spacing:2.5px;color:#91a8c8}
+@media(max-height:650px){#akSplash .ak-splash-kicker{margin-bottom:10px}#akSplash .ak-splash-emblem{width:118px!important;height:118px!important;margin-bottom:14px!important;border-radius:28px!important}#akSplash .ak-splash-ak{font-size:58px!important}#akSplash .ak-splash-crown{font-size:21px!important}#akSplash .ak-splash-feature-row{margin-top:10px}#akSplash .ak-splash-loading{margin-top:15px}#akSplash .ak-splash-foot{margin-top:12px}}
+@media(orientation:landscape) and (max-height:520px){#akSplash .ak-splash-inner{display:grid!important;grid-template-columns:140px 1fr;grid-template-rows:auto auto auto auto;column-gap:20px;text-align:left!important;justify-items:start}#akSplash .ak-splash-kicker{grid-column:2;margin:0 0 4px}#akSplash .ak-splash-emblem{grid-column:1;grid-row:1/6;width:126px!important;height:126px!important;margin:0!important}#akSplash .ak-splash-title,#akSplash .ak-splash-sub,#akSplash .ak-splash-tag,#akSplash .ak-splash-feature-row,#akSplash .ak-splash-loading,#akSplash .ak-splash-loader,#akSplash .ak-splash-foot{grid-column:2;margin-left:0!important;margin-right:0!important}#akSplash .ak-splash-title{font-size:28px!important}#akSplash .ak-splash-feature-row{justify-content:flex-start;margin-top:7px}#akSplash .ak-splash-loading{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){#akSplash:before,#akSplash .ak-splash-emblem:before,#akSplash .ak-splash-loader span{animation:none!important}}
+
 </style>
 </head>
-<body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-orbit" role="presentation"></div><div class="ak-splash-progress">Préparation des premières vidéos…</div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false,ready=false,elapsed=false,callbacks=[];function finish(){if(done||!ready||!elapsed)return;done=true;window.stopBirthdayMusic?.();if(splash.parentNode)splash.parentNode.removeChild(splash);callbacks.splice(0).forEach(function(fn){try{fn()}catch(e){console.warn(e)}})}window.markAkSplashVideoReady=function(){ready=true;finish()};window.hideAkSplash=function(after){if(typeof after==="function"){if(done){try{after()}catch(e){console.warn(e)}}else callbacks.push(after)}ready=true;finish()};window.setTimeout(function(){elapsed=true;if(!ready){console.info("La présentation dure 12 secondes ; attente de la première vidéo prête.")}finish()},12000);window.setTimeout(function(){if(!done){ready=true;elapsed=true;finish()}},30000)})();</script><main class="wrap reels-app">
+<body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-kicker">VOTRE ESPACE DE CÉLÉBRATION</div><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div><span class="ak-splash-emblem-glow"></span></div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Les plus beaux moments prennent vie ici.</div><div class="ak-splash-feature-row"><span>✦ Anniversaires</span><span>✦ Mariages</span><span>✦ Fêtes</span></div><div class="ak-splash-loading"><div class="ak-splash-orbit" role="presentation"></div><div class="ak-splash-progress" aria-live="polite">Préparation de votre espace…</div></div><div class="ak-splash-loader"><span></span></div><div class="ak-splash-foot">CÉLÉBREZ · PARTAGEZ · REVIVEZ</div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false,ready=false,elapsed=false,callbacks=[];function finish(){if(done||!ready||!elapsed)return;done=true;window.stopBirthdayMusic?.();if(splash.parentNode)splash.parentNode.removeChild(splash);callbacks.splice(0).forEach(function(fn){try{fn()}catch(e){console.warn(e)}})}window.markAkSplashVideoReady=function(){ready=true;finish()};window.hideAkSplash=function(after){if(typeof after==="function"){if(done){try{after()}catch(e){console.warn(e)}}else callbacks.push(after)}ready=true;finish()};window.setTimeout(function(){elapsed=true;if(!ready){console.info("La présentation dure 12 secondes ; attente de la première vidéo prête.")}finish()},3800);window.setTimeout(function(){if(!done){ready=true;elapsed=true;finish()}},18000)})();</script><main class="wrap reels-app">
 <header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary creator-space-dot" type="button" onclick="openCreatorSpace()" title="Mon espace" aria-label="Mon espace">●</button><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" type="button" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button></div></header>
 <div id="installNotice" class="install-notice hidden" role="status" aria-live="polite"><span class="install-notice-text">Installer ALBERT-KA sur ce téléphone</span><button type="button" class="install-notice-action" onclick="installApp()">Installer</button><button type="button" class="install-notice-close" aria-label="Fermer" onclick="dismissInstallNotice()">×</button></div>
 <div id="celebrationTicker" class="celebration-ticker" role="region" aria-label="Types de célébrations autorisées">
@@ -1229,11 +1266,11 @@ function submitVideo(){
 window.submitVideo=submitVideo;
 const sharedVideoId=new URLSearchParams(location.search).get('video')||'';
 function akNetworkProfile(){const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};const type=String(c.effectiveType||'').toLowerCase();const weak=!!c.saveData||/^(slow-2g|2g)$/.test(type);const medium=/^3g$/.test(type);return{weak,medium,type,saveData:!!c.saveData};}
-let feedOffset=0,feedPageSize=akNetworkProfile().weak?3:(akNetworkProfile().medium?4:5),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
+let feedOffset=0,feedPageSize=akNetworkProfile().weak?2:(akNetworkProfile().medium?3:5),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
 // Chargement progressif : petits lots, sans boucle automatique en fin de fil.
 let feedScrollLoadQueued=false;
 const networkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-networkInfo?.addEventListener?.('change',()=>{if(!feedLoading){const p=akNetworkProfile();feedPageSize=p.weak?3:(p.medium?4:5)}});
+networkInfo?.addEventListener?.('change',()=>{if(!feedLoading){const p=akNetworkProfile();feedPageSize=p.weak?2:(p.medium?3:5)}});
 function checkFeedScrollForMore(){
  const feed=$('feed');if(!feed)return;
  const remaining=feed.scrollHeight-(feed.scrollTop+feed.clientHeight);
@@ -1822,10 +1859,13 @@ function observeReelsVideos(){
   active.playbackRate=1;
   activateSound(active);
   const index=Array.prototype.indexOf.call(videos,active);
-  // Garder au maximum deux vidéos suivantes en préparation : trois fichiers au plus ensemble.
-  for(let offset=1;offset<=2;offset++){
+  // Préparation adaptative : aucun téléchargement anticipé sur réseau très faible,
+  // une seule vidéo en métadonnées sur 3G, deux vidéos sur réseau rapide.
+  const network=akNetworkProfile(),prefetchCount=network.weak?0:(network.medium?1:2);
+  for(let offset=1;offset<=prefetchCount;offset++){
    const upcoming=videos[index+offset];if(!upcoming)continue;
-   upcoming.preload='auto';upcoming.setAttribute('preload','auto');upcoming.setAttribute('fetchpriority','low');
+   const mode=network.medium?'metadata':'auto';
+   upcoming.preload=mode;upcoming.setAttribute('preload',mode);upcoming.setAttribute('fetchpriority','low');
    if(upcoming.readyState===0&&upcoming.networkState===HTMLMediaElement.NETWORK_EMPTY){try{upcoming.load()}catch(preloadError){console.info('Préchargement différé',preloadError)}}
   }
   if(videos.length-index<=1&&!feedLoading&&!feedFinished&&!feedCreatorSearchActive)loadMoreFeed(false);
