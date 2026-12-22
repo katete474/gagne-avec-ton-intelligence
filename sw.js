@@ -1,4 +1,4 @@
-const CACHE='albertka-cache-v174';
+const CACHE='albertka-cache-v175';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
