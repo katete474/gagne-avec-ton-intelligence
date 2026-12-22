@@ -161,22 +161,19 @@ private fun AlbertKaScreen() {
     var profiles by remember { mutableStateOf<List<CreatorItem>>(emptyList()) }
     var profileMessage by remember { mutableStateOf("") }
     var requestKey by remember { mutableIntStateOf(0) }
-    var fullAppMode by remember { mutableStateOf(true) }
+    var fullAppMode by remember { mutableStateOf(false) }
     var showNativeSplash by remember { mutableStateOf(true) }
     var webPageReady by remember { mutableStateOf(false) }
 
-    // Garder l'écran de présentation jusqu'à ce que la page web confirme
-    // que le fil est réellement initialisé. Un délai fixe de 12 s révélait
-    // auparavant une WebView encore vide sur les téléphones/réseaux lents.
-    // Le délai maximal évite toutefois un écran de présentation permanent :
-    // CompleteWebExperience affiche alors son panneau de connexion/réessai.
-    LaunchedEffect(Unit) {
-        var waited = 0
-        while (!webPageReady && waited < 40_000) {
-            delay(250)
-            waited += 250
+    // Le fil natif est l'écran principal : masquer la présentation dès
+    // que le premier chargement Supabase finit, avec une limite anti-écran noir.
+    LaunchedEffect(loading) {
+        if (!loading) {
+            showNativeSplash = false
+        } else {
+            delay(25_000)
+            showNativeSplash = false
         }
-        showNativeSplash = false
     }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
