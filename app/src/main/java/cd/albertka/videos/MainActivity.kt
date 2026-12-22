@@ -291,7 +291,14 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
                     scope.launch {
                         busy = true
                         try {
-                            val result = callAction("like", mapOf("liked" to (!liked).toString()))
+                            val response = withContext(Dispatchers.IO) {
+                                supabase.functions.invoke("albertka-feed", body = buildJsonObject {
+                                    put("action", "like")
+                                    put("video_id", video.id)
+                                    put("liked", !liked)
+                                })
+                            }
+                            val result = response.body<FeedActionResponse>()
                             if (result.ok) {
                                 liked = result.liked ?: !liked
                                 likes = result.likes ?: likes
