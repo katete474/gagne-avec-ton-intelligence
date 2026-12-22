@@ -39,5 +39,6 @@ dependencies {
     implementation("io.ktor:ktor-client-android:3.0.3")
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-ui:1.11.1")
+    implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
 }
