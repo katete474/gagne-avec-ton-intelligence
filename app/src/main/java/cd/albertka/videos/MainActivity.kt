@@ -34,7 +34,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
-import androidx.media3.ui.PlayerView
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
@@ -608,20 +607,35 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
             ) {
                 AndroidView(
                     factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            // TextureView évite que la surface vidéo native passe au-dessus
-                            // des couches Compose et masque l'image par un rectangle noir.
-                            setVideoTextureView(android.view.TextureView(ctx))
+                        android.view.TextureView(ctx).apply {
+                            // Surface vidéo directement attachée à ExoPlayer :
+                            // elle reste dans la hiérarchie de vues, sans volet noir PlayerView.
                             setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                            setKeepContentOnPlayerReset(true)
-                            setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
-                            useController = true
-                            this.player = player
+                            player?.setVideoTextureView(this)
                         }
                     },
+                    update = { view -> player?.setVideoTextureView(view) },
                     modifier = Modifier.fillMaxWidth().height(360.dp)
                 )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = {
+                        if (player?.isPlaying == true) player.pause() else player?.play()
+                    }) {
+                        Text(if (player?.isPlaying == true) "Pause" else "Lire la vidéo", color = Color(0xFFFFD34E))
+                    }
+                    TextButton(onClick = {
+                        playbackError = null
+                        player?.seekTo(0)
+                        player?.prepare()
+                        if (autoplay) player?.play()
+                    }) {
+                        Text("Recommencer", color = Color.White)
+                    }
+                }
                 if (playbackError != null) {
                     Column(
                         Modifier.align(Alignment.Center).padding(18.dp)
