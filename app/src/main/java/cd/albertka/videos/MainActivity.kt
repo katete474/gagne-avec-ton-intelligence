@@ -165,13 +165,11 @@ private fun AlbertKaScreen() {
     var showNativeSplash by remember { mutableStateOf(true) }
     var webPageReady by remember { mutableStateOf(false) }
 
+    // L'écran de présentation Android ne doit jamais attendre le réseau.
+    // Il reste visible 12 secondes maximum, puis révèle l'interface et son état
+    // de chargement/erreur afin d'éviter un blocage permanent sur le logo.
     LaunchedEffect(Unit) {
-        val startedAt = System.currentTimeMillis()
-        while (!webPageReady && System.currentTimeMillis() - startedAt < 20_000) {
-            delay(200)
-        }
-        val elapsed = System.currentTimeMillis() - startedAt
-        if (elapsed < 12_000) delay(12_000 - elapsed)
+        delay(12_000)
         showNativeSplash = false
     }
     val scope = rememberCoroutineScope()
