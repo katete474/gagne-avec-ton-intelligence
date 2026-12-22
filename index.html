@@ -1312,10 +1312,13 @@ function checkFeedScrollForMore(){
 }
 function showFeedStatus(message,isError=false,withRetry=false){
  const feed=$('feed');if(!feed)return;
+ // Ne jamais poser l'écran de chargement par-dessus une vidéo déjà affichée.
+ const hasVideo=!!feed.querySelector('.video[data-video-id]');
+ if(hasVideo&&!isError&&!withRetry){clearFeedStatus();return}
  let box=$('feedStatus');
  if(!box){box=document.createElement('div');box.id='feedStatus';box.className='feed-status';feed.prepend(box)}
  box.classList.toggle('feed-error',!!isError);
- const loading=!isError&&!withRetry;
+ const loading=!isError&&!withRetry&&!hasVideo;
  box.classList.toggle('feed-loading',loading);
  box.innerHTML=loading
   ? '<div class="feed-loading-title">Ajoutez votre vidéo</div><div class="feed-loading-spinner" role="status" aria-label="Chargement"></div><div class="feed-loading-subtitle">Connexion au serveur ALBERT-KA et chargement des vidéos…</div>'
@@ -1323,6 +1326,15 @@ function showFeedStatus(message,isError=false,withRetry=false){
  const retry=$('retryFeedButton');if(retry)retry.addEventListener('click',()=>loadFeed());
 }
 function clearFeedStatus(){const box=$('feedStatus');if(box)box.remove()}
+$('feed')?.addEventListener('playing',event=>{
+ if(event.target instanceof HTMLVideoElement)clearFeedStatus();
+},true);
+$('feed')?.addEventListener('canplay',event=>{
+ if(event.target instanceof HTMLVideoElement)clearFeedStatus();
+},true);
+$('feed')?.addEventListener('loadeddata',event=>{
+ if(event.target instanceof HTMLVideoElement)clearFeedStatus();
+},true);
 function scheduleFeedRetry(){
  if(feedRetryTimer)clearTimeout(feedRetryTimer);
  feedRetryTimer=setTimeout(()=>{feedRetryTimer=null;if(!feedLoading&&!feedFinished&&feedOffset===0)loadMoreFeed(true)},feedRetryDelay);
