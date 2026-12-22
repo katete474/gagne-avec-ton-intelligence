@@ -1,6 +1,7 @@
 package cd.albertka.videos
 
 import android.os.Bundle
+import android.view.View
 import android.net.Uri
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -119,11 +120,29 @@ data class VideoItem(
 }
 
 class MainActivity : ComponentActivity() {
+    @Suppress("DEPRECATION")
+    private fun applyImmersiveViewing() {
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(8, 13, 27)
-        window.navigationBarColor = android.graphics.Color.rgb(8, 13, 27)
+        window.statusBarColor = android.graphics.Color.BLACK
+        window.navigationBarColor = android.graphics.Color.BLACK
+        applyImmersiveViewing()
         setContent { AlbertKaScreen() }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyImmersiveViewing()
     }
 }
 
