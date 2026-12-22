@@ -607,14 +607,20 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
                 contentAlignment = Alignment.Center
             ) {
                 AndroidView(
-                    factory = { ctx -> PlayerView(ctx).apply {
-                        this.player = player
-                        useController = true
-                        setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
-                        setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                        setKeepContentOnPlayerReset(true)
-                    } },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 440.dp)
+                    factory = { ctx ->
+                        PlayerView(ctx).apply {
+                            // TextureView évite que la surface vidéo native passe au-dessus
+                            // des couches Compose et masque l'image par un rectangle noir.
+                            setVideoTextureView(android.view.TextureView(ctx))
+                            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            setKeepContentOnPlayerReset(true)
+                            setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                            useController = true
+                            this.player = player
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(360.dp)
                 )
                 if (playbackError != null) {
                     Column(
