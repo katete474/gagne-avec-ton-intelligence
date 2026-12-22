@@ -647,9 +647,10 @@ body.admin-open #adminCard{display:flex!important;position:fixed!important;inset
   birthdayAudio.setAttribute('aria-hidden','true');
   birthdayAudio.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;bottom:0';
   document.body.appendChild(birthdayAudio);
-  // Règle audio globale : une seule source sonore peut jouer à la fois.
-  // Cela couvre la mélodie ALBERT-KA, les vidéos du fil, les profils et les lecteurs secondaires.
-  document.addEventListener('play',event=>{
+  // Exclusivité audio : attendre le démarrage réel avant d'arrêter les autres pistes.
+  // Écouter "playing" plutôt que "play" évite d'interrompre une promesse play()
+  // encore en attente, ce qui provoquait "play() request was interrupted by pause()".
+  document.addEventListener('playing',event=>{
     const current=event.target;
     if(!(current instanceof HTMLMediaElement))return;
     document.querySelectorAll('audio,video').forEach(other=>{
@@ -1857,10 +1858,10 @@ async function creatorSpaceApi(action,body={}){
  if(error)throw new Error(data?.error||error.message||"Service temporairement indisponible.");if(data?.error)throw new Error(data.error);return data||{};
 }
 // Dans les espaces créateur, une vidéo prend la priorité sur la mélodie de fond.
-document.addEventListener("play",event=>{
+document.addEventListener("playing",event=>{
  const v=event.target;if(!(v instanceof HTMLVideoElement))return;
  if(v.closest("#creatorSpaceCard,#myVideosCard,#creatorProfileCard")){
-  document.querySelectorAll("#creatorSpaceCard video,#myVideosCard video,#creatorProfileCard video").forEach(other=>{if(other!==v)other.pause()});
+  document.querySelectorAll("#creatorSpaceCard video,#myVideosCard video,#creatorProfileCard video").forEach(other=>{if(other!==v&&!other.paused)other.pause()});
   window.pauseBirthdayMusic?.();
  }
 },true);
@@ -1869,7 +1870,7 @@ document.addEventListener("pause",event=>{
  if(v.closest("#creatorSpaceCard,#myVideosCard,#creatorProfileCard")){
   setTimeout(()=>{
    const overlay=document.querySelector("#creatorSpaceCard:not(.hidden),#myVideosCard:not(.hidden),#creatorProfileCard:not(.hidden)");
-   const playing=[...document.querySelectorAll("#creatorSpaceCard video,#myVideosCard video,#creatorProfileCard video")].some(x=>!x.paused&&!x.ended);
+   const playing=[...document.querySelectorAll("video")].some(x=>!x.paused&&!x.ended);
    if(overlay&&!playing)window.startBirthdayMusic?.();
   },80);
  }
