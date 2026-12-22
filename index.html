@@ -1650,6 +1650,7 @@ let reelsObserver=null,viewObserver=null,prefetchObserver=null,countedViews=new 
 /* Synchronisation silencieuse des nouvelles publications : ajout en bas du fil,
    sans déplacer la vidéo actuellement regardée ni réinitialiser sa lecture. */
 let silentVideoSyncBusy=false;
+let storedVideoReactivationBusy=false;
 let silentVideoSyncTimer=null;
 let lastVideoSyncAt='';
 function seedVideoSyncCursor(){
@@ -1695,14 +1696,65 @@ async function syncNewPublishedVideosSilently(){
  }catch(error){console.info('Actualisation complète du catalogue différée',error)}
  finally{silentVideoSyncBusy=false}
 }
+async function reactivateStoredVideos(){
+ if(storedVideoReactivationBusy||document.visibilityState!=='visible'||!navigator.onLine||feedCreatorSearchActive)return;
+ const feed=$('feed');if(!feed||document.body.classList.contains('ak-interaction-open'))return;
+ storedVideoReactivationBusy=true;
+ try{
+  await ensureVisitorSession();
+  const result=await db.functions.invoke('albertka-feed',{body:{action:'catalogue',limit:500}});
+  if(result.error||result.data?.error)throw result.error||new Error(result.data.error);
+  const catalogue=Array.isArray(result.data?.videos)?result.data.videos:[];
+  const known=new Set([...feed.querySelectorAll('.video[data-video-id]')].map(card=>String(card.dataset.videoId)));
+  let added=0,retried=0;
+  const sentinel=$('feedMore');
+  const endNotice=[...feed.children].find(el=>el.classList.contains('notice')&&!el.id);
+  for(const item of catalogue){
+   if(!item?.id||!item.fichier_path)continue;
+   const id=String(item.id);
+   if(!known.has(id)){
+    const card=createVideoCard(item,'none');
+    if(sentinel&&sentinel.parentNode===feed)feed.insertBefore(card,sentinel);
+    else if(endNotice&&endNotice.parentNode===feed)feed.insertBefore(card,endNotice);
+    else feed.appendChild(card);
+    known.add(id);added++;
+    continue;
+   }
+   const card=feed.querySelector('.video[data-video-id="'+CSS.escape(id)+'"]');
+   const player=card?.querySelector('video');
+   if(!player||card.dataset.mediaType==='photo')continue;
+   if(player.dataset.akMediaNeedsRetry==='1'||player.dataset.akMediaFailed==='1'){
+    player.dataset.akMediaNeedsRetry='0';player.dataset.akMediaFailed='0';
+    player.dataset.akMediaRetry='0';player.dataset.akMediaRetryCount='0';
+    const publicUrl=db.storage.from('albertka-videos').getPublicUrl(item.fichier_path).data.publicUrl;
+    try{
+     const retryUrl=new URL(publicUrl);retryUrl.searchParams.set('ak_reactivate',String(Date.now()));
+     player.src=retryUrl.toString();player.load();retried++;
+     if(card===getVisibleReelCard()){
+      player.muted=true;const play=player.play();if(play?.catch)play.catch(()=>{});
+     }
+    }catch(retryError){console.warn('Réactivation du média impossible',id,retryError)}
+   }
+  }
+  if(added||retried){
+   if(feedFinished&&added)feedFinished=false;
+   observeReelsVideos();
+   const count=$('feedCount');if(count)count.textContent=feed.querySelectorAll('.video[data-video-id]').length+' vidéo(s) disponibles';
+   console.info('Réactivation Supabase terminée',{catalogue:catalogue.length,added,retried});
+  }
+ }catch(error){console.info('Réactivation périodique Supabase différée',error)}
+ finally{storedVideoReactivationBusy=false}
+}
 function scheduleSilentVideoSync(){
   if(silentVideoSyncTimer)clearInterval(silentVideoSyncTimer);
   const profile=akNetworkProfile();
-  silentVideoSyncTimer=setInterval(syncNewPublishedVideosSilently,profile.weak?180000:(profile.medium?120000:90000));
+  silentVideoSyncTimer=setInterval(()=>{syncNewPublishedVideosSilently();reactivateStoredVideos()},180000);
+  setTimeout(reactivateStoredVideos,12000);
  }
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible'){
   syncNewPublishedVideosSilently();
+  reactivateStoredVideos();
   if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{});
  }
 });
@@ -1713,6 +1765,7 @@ window.addEventListener('online',()=>{
    try{const retryUrl=new URL(current.currentSrc||current.src,location.href);retryUrl.searchParams.set('ak_retry',String(Date.now()));current.src=retryUrl.toString();current.load();const play=current.play();if(play?.catch)play.catch(()=>{})}catch(e){console.warn('Reprise vidéo après reconnexion impossible',e)}
   }
   syncNewPublishedVideosSilently();
+  reactivateStoredVideos();
  });
 
 function observeReelsVideos(){
