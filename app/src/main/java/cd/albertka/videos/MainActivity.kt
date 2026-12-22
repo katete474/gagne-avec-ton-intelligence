@@ -7,7 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,17 +39,19 @@ import kotlinx.serialization.json.put
 private const val PROJECT_URL = "https://gvuvtsbnxoqmbvjpfrjo.supabase.co"
 private const val PUBLISHABLE_KEY = "sb_publishable_D7LXRc7ILYmo3U1bxn74cg_51L0qcG8"
 private const val VIDEO_BUCKET_URL = "$PROJECT_URL/storage/v1/object/public/albertka-videos/"
+private const val PAGE_SIZE = 3
 
-private val supabase = createSupabaseClient(
-    supabaseUrl = PROJECT_URL,
-    supabaseKey = PUBLISHABLE_KEY
-) {
+private val supabase = createSupabaseClient(PROJECT_URL, PUBLISHABLE_KEY) {
     install(Auth)
     install(Functions)
 }
 
 @Serializable
-data class FeedResponse(val ok: Boolean = false, val videos: List<VideoItem> = emptyList(), val error: String? = null)
+data class FeedResponse(
+    val ok: Boolean = false,
+    val videos: List<VideoItem> = emptyList(),
+    val error: String? = null
+)
 
 @Serializable
 data class VideoItem(
@@ -77,30 +81,52 @@ private fun AlbertKaScreen() {
     var videos by remember { mutableStateOf<List<VideoItem>>(emptyList()) }
     var message by remember { mutableStateOf("Connexion à Supabase…") }
     var loading by remember { mutableStateOf(true) }
+    var loadingMore by remember { mutableStateOf(false) }
+    var hasMore by remember { mutableStateOf(true) }
+    var searchText by remember { mutableStateOf("") }
+    var searchMode by remember { mutableStateOf(false) }
+    var requestKey by remember { mutableIntStateOf(0) }
+    val listState = rememberLazyListState()
 
-    LaunchedEffect(Unit) {
+    suspend fun loadPage(reset: Boolean, query: String? = null) {
+        if (reset) { loading = true; hasMore = true } else loadingMore = true
         try {
             withContext(Dispatchers.IO) {
-                if (supabase.auth.currentSessionOrNull() == null) {
-                    supabase.auth.signInAnonymously()
-                }
-                val response = supabase.functions.invoke(
-                    function = "albertka-feed",
-                    body = buildJsonObject {
-                        put("action", "feed")
-                        put("offset", 0)
-                        put("limit", 3)
-                    }
-                )
-                val result = response.body<FeedResponse>()
-                videos = result.videos
-                message = if (videos.isEmpty()) "Aucune vidéo disponible pour le moment." else ""
+                if (supabase.auth.currentSessionOrNull() == null) supabase.auth.signInAnonymously()
             }
-        } catch (e: Exception) {
-            message = "Connexion impossible : ${e.message ?: "réessayez."}"
+            val offset = if (reset) 0 else videos.size
+            val response = withContext(Dispatchers.IO) {
+                supabase.functions.invoke("albertka-feed", body = buildJsonObject {
+                    if (!query.isNullOrBlank()) {
+                        put("action", "search")
+                        put("query", query)
+                    } else {
+                        put("action", "feed")
+                        put("offset", offset)
+                        put("limit", PAGE_SIZE)
+                    }
+                })
+            }
+            val result = response.body<FeedResponse>()
+            if (!result.ok && result.error != null) error(result.error)
+            val incoming = result.videos
+            videos = if (reset) incoming else {
+                val existing = videos.mapTo(mutableSetOf()) { it.id }
+                videos + incoming.filterNot { it.id in existing }
+            }
+            hasMore = query.isNullOrBlank() && incoming.size == PAGE_SIZE
+            message = if (videos.isEmpty()) "Aucune vidéo disponible pour le moment." else ""
+        } catch (_: Exception) {
+            message = "Chargement impossible. Vérifiez la connexion puis réessayez."
+            if (reset) videos = emptyList()
         } finally {
             loading = false
+            loadingMore = false
         }
+    }
+
+    LaunchedEffect(requestKey) {
+        loadPage(true, if (searchMode) searchText.trim().takeIf { it.length >= 2 } else null)
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -110,7 +136,7 @@ private fun AlbertKaScreen() {
     )) {
         Column(Modifier.fillMaxSize().background(Color(0xFF080D1B))) {
             Row(
-                Modifier.fillMaxWidth().background(Color(0xFF10192B)).padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().background(Color(0xFF10192B)).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("AK", color = Color(0xFFFFC928), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
@@ -120,22 +146,65 @@ private fun AlbertKaScreen() {
                     Text("Application des vidéos", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
                 }
             }
-            if (loading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicTextField(
+                    value = searchText, onValueChange = { searchText = it }, singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+                    modifier = Modifier.weight(1f).background(Color(0xFF17233A), RoundedCornerShape(10.dp)).padding(12.dp),
+                    decorationBox = { inner ->
+                        if (searchText.isEmpty()) Text("Rechercher une vidéo ou un créateur…", color = Color.LightGray)
+                        inner()
+                    }
+                )
+                Spacer(Modifier.width(6.dp))
+                Button(onClick = {
+                    if (searchText.trim().length >= 2) { searchMode = true; requestKey++ }
+                }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC928), contentColor = Color.Black)) {
+                    Text("OK")
+                }
+                if (searchMode) TextButton(onClick = {
+                    searchMode = false; searchText = ""; requestKey++
+                }) { Text("Fil", color = Color.White) }
+            }
+            when {
+                loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = Color(0xFFFFC928))
                 }
-            } else if (videos.isEmpty()) {
-                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text(message, color = Color.White)
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                videos.isEmpty() -> Column(
+                    Modifier.fillMaxSize().padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    itemsIndexed(videos, key = { _, video -> video.id }) { index, video ->
-                        NativeVideoCard(video = video, autoplay = index == 0)
+                    Text(message.ifBlank { "Aucun résultat." }, color = Color.White)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { requestKey++ }) { Text("Réessayer") }
+                }
+                else -> {
+                    LazyColumn(
+                        state = listState, modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 24.dp, top = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        itemsIndexed(videos, key = { _, video -> video.id }) { index, video ->
+                            NativeVideoCard(video, autoplay = index == 0)
+                        }
+                        if (loadingMore) item {
+                            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = Color(0xFFFFC928))
+                            }
+                        }
+                        if (!hasMore && !searchMode) item {
+                            Text("Fin des vidéos disponibles.", color = Color.LightGray, modifier = Modifier.padding(18.dp))
+                        }
+                    }
+                    LaunchedEffect(listState, videos.size, loading, loadingMore, searchMode) {
+                        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+                            .collect { last ->
+                                if (!loading && !loadingMore && hasMore && !searchMode &&
+                                    videos.isNotEmpty() && last >= videos.size - 2) {
+                                    loadPage(false)
+                                }
+                            }
                     }
                 }
             }
@@ -154,22 +223,17 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
             prepare()
         }
     }
-    DisposableEffect(player) {
-        onDispose { player.release() }
-    }
-
+    DisposableEffect(player) { onDispose { player.release() } }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
             .background(Color(0xFF111A2D), RoundedCornerShape(14.dp))
     ) {
         AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    this.player = player
-                    useController = true
-                    setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                }
-            },
+            factory = { ctx -> PlayerView(ctx).apply {
+                player.let { this.player = it }
+                useController = true
+                setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+            } },
             modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 440.dp)
         )
         Column(Modifier.padding(12.dp)) {
