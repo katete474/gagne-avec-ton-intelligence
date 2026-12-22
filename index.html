@@ -577,6 +577,18 @@ body.admin-open #adminCard{display:flex!important;position:fixed!important;inset
 #adminCreatorDetail .admin-media-author{position:absolute;left:7px;right:7px;bottom:7px;z-index:2;display:block;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.78);color:#fff;text-align:left;font-size:12px;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
 #adminCreatorDetail .admin-media-preview .admin-media-thumb{border-radius:8px}
 
+
+.reels-section{display:flex!important;flex-direction:column!important;min-height:0!important}
+#feedCreatorSearch{position:relative;z-index:8;flex:0 0 48px;display:flex;align-items:center;gap:7px;padding:5px 9px;background:#080d1b;border-bottom:1px solid #293a58}
+#feedCreatorSearch input{flex:1;min-width:0;height:36px;margin:0;padding:7px 12px;border:1px solid #526789;border-radius:20px;background:#101a2c;color:#fff;font-size:13px;outline:none}
+#feedCreatorSearch input:focus{border-color:#63d8df}
+#feedCreatorSearch button{flex:0 0 auto;height:35px;padding:0 12px;border-radius:18px;font-size:11px}
+#feedCreatorSearch .feed-search-back{background:#263754;color:#fff}
+#feed{flex:1 1 0;height:auto!important;min-height:0!important}
+.reels-section .video{height:100%!important;min-height:420px}
+body.ak-submit-open #feedCreatorSearch,body.ak-interaction-open #feedCreatorSearch{display:none!important}
+@media(max-height:520px){#feedCreatorSearch{flex-basis:42px;padding:3px 8px}#feedCreatorSearch input,#feedCreatorSearch button{height:32px}}
+
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-orbit" role="presentation"></div><div class="ak-splash-progress">Préparation des premières vidéos…</div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false,ready=false,elapsed=false,callbacks=[];function finish(){if(done||!ready||!elapsed)return;done=true;window.stopBirthdayMusic?.();if(splash.parentNode)splash.parentNode.removeChild(splash);callbacks.splice(0).forEach(function(fn){try{fn()}catch(e){console.warn(e)}})}window.markAkSplashVideoReady=function(){ready=true;finish()};window.hideAkSplash=function(after){if(typeof after==="function"){if(done){try{after()}catch(e){console.warn(e)}}else callbacks.push(after)}ready=true;finish()};window.setTimeout(function(){elapsed=true;if(!ready){console.info("La présentation dure 12 secondes ; attente de la première vidéo prête.")}finish()},12000);window.setTimeout(function(){if(!done){ready=true;elapsed=true;finish()}},30000)})();</script><main class="wrap reels-app">
@@ -621,7 +633,7 @@ body.admin-open #adminCard{display:flex!important;position:fixed!important;inset
 <div id="submitMsg" class="notice hidden" aria-live="polite"></div><div id="creatorCodeBox" class="notice hidden"></div>
 <div class="submit-help"><span>Besoin d’aide ?</span><a href="https://wa.me/243816419442?text=Bonjour%20le%20service%20client%20ALBERT-KA%2C%20j%27ai%20besoin%20d%27aide%20pour%20soumettre%20une%20vid%C3%A9o." target="_blank" rel="noopener noreferrer">Service client WhatsApp · 0816419442</a></div></div>
 </section>
-<section class="section reels-section"><div id="feed" class="reels-feed" aria-label="Fil des vidéos"></div><div id="reelNavFixed" class="reel-nav-controls" aria-label="Navigation entre les vidéos"><button type="button" id="reelPrev" aria-label="Vidéo précédente">↑</button><button type="button" id="reelNext" aria-label="Vidéo suivante">↓</button></div><div id="reelActionDock" class="reel-action-dock" aria-label="Commandes de la vidéo"><button type="button" id="reelLike" aria-pressed="false">♡ <span id="reelLikeCount">0</span> J’aime</button><button type="button" id="reelComments">💬 <span id="reelCommentCount">0</span> Commentaires</button><button type="button" id="reelPrivate">✉ Message privé</button><button type="button" id="reelShare">↗ Partager</button><button type="button" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button type="button" id="reelDownload">⬇ Télécharger</button></div><span id="feedCount" class="feed-count"></span><button id="plusBtn" type="button" aria-label="Ajouter une vidéo"><span aria-hidden="true" style="font-size:14px;line-height:1">＋</span><span>Ajouter</span></button></section>
+<section class="section reels-section"><form id="feedCreatorSearch" role="search" onsubmit="return false"><input id="feedCreatorSearchInput" type="search" autocomplete="off" maxlength="80" placeholder="⌕ Rechercher un auteur…" aria-label="Rechercher les vidéos d’un auteur"><button type="button" id="feedCreatorSearchButton">Rechercher</button><button type="button" id="feedCreatorSearchBack" class="feed-search-back" hidden>Retour</button></form><div id="feed" class="reels-feed" aria-label="Fil des vidéos"></div><div id="reelNavFixed" class="reel-nav-controls" aria-label="Navigation entre les vidéos"><button type="button" id="reelPrev" aria-label="Vidéo précédente">↑</button><button type="button" id="reelNext" aria-label="Vidéo suivante">↓</button></div><div id="reelActionDock" class="reel-action-dock" aria-label="Commandes de la vidéo"><button type="button" id="reelLike" aria-pressed="false">♡ <span id="reelLikeCount">0</span> J’aime</button><button type="button" id="reelComments">💬 <span id="reelCommentCount">0</span> Commentaires</button><button type="button" id="reelPrivate">✉ Message privé</button><button type="button" id="reelShare">↗ Partager</button><button type="button" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button type="button" id="reelDownload">⬇ Télécharger</button></div><span id="feedCount" class="feed-count"></span><button id="plusBtn" type="button" aria-label="Ajouter une vidéo"><span aria-hidden="true" style="font-size:14px;line-height:1">＋</span><span>Ajouter</span></button></section>
 <section id="myVideosCard" class="card hidden" style="position:fixed;inset:0;z-index:55;overflow:auto;margin:0;border-radius:0;background:#080d1b;padding-bottom:90px"><div class="admin-top"><h2>Retrouver mes vidéos</h2><button class="secondary" onclick="closeMyVideos()">Fermer</button></div><p class="small muted">Entrez le nom utilisé lors de l’envoi de vos vidéos.</p><input id="myVideosName" class="field" maxlength="120" placeholder="Votre nom"><button onclick="findMyVideos()">Rechercher</button><div id="myVideosResults"></div><div style="position:sticky;bottom:8px;z-index:10060;margin-top:18px"><button type="button" onclick="closeMyVideos()" style="width:100%;min-height:54px;border:2px solid #ffe08a;border-radius:16px;background:#f5c84c;color:#101827;font-size:16px;font-weight:800">← RETOUR AU FIL DES VIDÉOS</button></div><div id="myVideoViewer" class="hidden" style="position:fixed;inset:0;z-index:10070;background:#05070c;display:none;flex-direction:column;padding:12px;box-sizing:border-box"><div style="display:flex;align-items:center;gap:10px;padding:8px 0"><button type="button" onclick="closeMyVideoClip()" style="min-height:48px;padding:0 18px;border:2px solid #ffe08a;border-radius:14px;background:#f5c84c;color:#101827;font-weight:800">← RETOUR AUX VIDÉOS</button><b id="myVideoViewerTitle" style="color:white;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b></div><video id="myVideoViewerPlayer" controls playsinline style="width:100%;height:calc(100% - 75px);object-fit:contain;background:#000;border-radius:12px"></video><img id="myVideoViewerImage" alt="Photo publiée" style="display:none;width:100%;height:calc(100% - 75px);object-fit:contain;background:#000;border-radius:12px"></div></section>
 <section id="privateMessageCard" class="card hidden" style="position:fixed;inset:0;z-index:58;overflow:auto;margin:0;border-radius:0;background:#080d1b"><div class="admin-top panel-backbar"><h2>Message privé</h2><button type="button" class="secondary" onclick="closePrivateMessage()">← Retour aux vidéos</button></div><p class="small muted">Votre message sera envoyé directement à l’auteur. Il ne sera pas visible dans les commentaires publics.</p><div id="privateSenderIdentity" class="notice">Identité active : Visiteur ALBERT-KA</div><input id="privateSenderName" type="hidden"><label>Votre message</label><div id="privateVisitorThread" class="notice">Vos échanges privés avec l’auteur apparaîtront ici.</div><textarea id="privateMessageText" class="field" maxlength="2000" placeholder="Écrivez votre message privé…"></textarea><button type="button" class="secondary private-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row private-action-row"><button type="button" onclick="sendPrivateMessage()">Envoyer le message privé</button><button type="button" class="secondary" onclick="closePrivateMessage()">← Retour aux vidéos</button></div><div id="privateMessageNotice" class="notice hidden"></div></section>
 <section id="privateInboxCard" class="card hidden" style="position:fixed;inset:0;z-index:59;overflow:auto;margin:0;border-radius:0;background:#080d1b"><div class="admin-top panel-backbar"><h2>Ma boîte de réception</h2><button type="button" class="secondary" onclick="closePrivateInbox()">← Retour aux vidéos</button></div><p class="small muted">Entrez votre code secret de 4 caractères pour retrouver toutes vos conversations depuis n’importe quel téléphone.</p><label>Code secret personnel</label><input id="privateInboxCode" class="field" maxlength="4" autocapitalize="characters" type="password" placeholder="A7K2"><button onclick="loadPrivateInbox()">Ouvrir ma boîte de réception</button><div id="privateInboxContent" class="notice">Vos conversations privées apparaîtront ici.</div></section>
@@ -1168,7 +1180,62 @@ function scheduleFeedRetry(){
  feedRetryDelay=Math.min(feedRetryDelay*1.7,15000);
 }
 $('feed')?.addEventListener('scroll',checkFeedScrollForMore,{passive:true});
+
+let feedCreatorSearchActive=false,feedCreatorSearchRequest=0;
+async function searchFeedCreator(){
+ const input=$('feedCreatorSearchInput'),box=$('feed'),queryText=(input?.value||'').trim();
+ if(!input||!box)return;if(queryText.length<2){input.focus();return}
+ const requestId=++feedCreatorSearchRequest,query=normalizeCreatorSearch(queryText);
+ const button=$('feedCreatorSearchButton'),back=$('feedCreatorSearchBack');
+ if(button)button.disabled=true;if(back)back.hidden=false;
+ feedCreatorSearchActive=true;feedLoading=true;feedFinished=true;feedOffset=0;
+ if(feedMoreObserver)feedMoreObserver.disconnect();box.innerHTML='';
+ showFeedStatus('Recherche des vidéos de '+queryText+'…');
+ try{
+  const columns='id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at';
+  let {data,error}=await db.from('videos').select(columns).eq('statut','publiee')
+   .not('fichier_path','is',null).neq('fichier_path','')
+   .ilike('nom_createur','%'+queryText.replace(/[,%_]/g,' ')+'%')
+   .order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;if(requestId!==feedCreatorSearchRequest)return;
+  let matches=data||[];
+  if(!matches.length){
+   let all=[],from=0,pageSize=500;
+   while(from<1500){
+    const page=await db.from('videos').select(columns).eq('statut','publiee')
+     .not('fichier_path','is',null).neq('fichier_path','')
+     .order('created_at',{ascending:false}).range(from,from+pageSize-1);
+    if(page.error)throw page.error;all=all.concat(page.data||[]);
+    if(!page.data||page.data.length<pageSize)break;from+=pageSize;
+   }
+   matches=all.map(v=>({...v,_score:creatorSearchScore(query,normalizeCreatorSearch(v.nom_createur))}))
+    .filter(v=>v._score>=70).sort((a,b)=>b._score-a._score);
+  }
+  const seen=new Set();
+  matches=matches.filter(v=>v.id&&!seen.has(String(v.id))&&seen.add(String(v.id)))
+   .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,100);
+  if(requestId!==feedCreatorSearchRequest)return;box.innerHTML='';
+  if(!matches.length){showFeedStatus('Aucune vidéo trouvée pour « '+queryText+' ». Vérifiez le nom et réessayez.');feedLoading=false;feedFinished=true;return}
+  for(let i=matches.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[matches[i],matches[j]]=[matches[j],matches[i]]}
+  clearFeedStatus();matches.forEach((item,index)=>box.appendChild(createVideoCard(item,index<3?'auto':'metadata')));
+  feedOffset=matches.length;feedLoading=false;feedFinished=true;box.scrollTop=0;
+  const count=$('feedCount');if(count)count.textContent=matches.length+' vidéo(s) de '+(matches[0]?.nom_createur||queryText);
+  observeReelsVideos();
+  const first=box.querySelector('.video[data-video-id] video');
+  if(first){first.muted=true;first.autoplay=true;first.preload='auto';first.setAttribute('fetchpriority','high');const p=first.play();if(p?.catch)p.catch(()=>{})}
+ }catch(error){
+  if(requestId===feedCreatorSearchRequest){feedLoading=false;showFeedStatus('Recherche impossible pour le moment. Vérifiez votre connexion et réessayez.',true,true);console.warn('Recherche dans le fil ALBERT-KA',error)}
+ }finally{if(requestId===feedCreatorSearchRequest&&button)button.disabled=false}
+}
+$('feedCreatorSearchButton')?.addEventListener('click',searchFeedCreator);
+$('feedCreatorSearchInput')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();searchFeedCreator()}});
+$('feedCreatorSearchBack')?.addEventListener('click',()=>{
+ feedCreatorSearchRequest++;feedCreatorSearchActive=false;$('feedCreatorSearchInput').value='';$('feedCreatorSearchBack').hidden=true;
+ loadFeed().catch(error=>console.warn('Retour au fil normal impossible',error));
+});
+
 async function loadFeed(){
+ feedCreatorSearchActive=false;const back=$('feedCreatorSearchBack');if(back)back.hidden=true;
  const feed=$('feed');if(!feed)return;
  if(feedRetryTimer){clearTimeout(feedRetryTimer);feedRetryTimer=null}
  feedRetryDelay=2500;feedOffset=0;feedLoading=false;feedFinished=false;
@@ -1284,7 +1351,7 @@ function createVideoCard(v,preload){
  }
 
 async function loadMoreFeed(first=false){
- if(feedLoading||feedFinished)return;
+ if(feedCreatorSearchActive||feedLoading||feedFinished)return;
  feedLoading=true;
  const feed=$('feed');if(!feed){feedLoading=false;return}
  let sentinel=$('feedMore');if(sentinel)sentinel.remove();
@@ -1644,9 +1711,13 @@ function observeReelsVideos(){
   active.playbackRate=1;
   activateSound(active);
   const index=Array.prototype.indexOf.call(videos,active);
-  const upcoming=videos[index+1];
-  if(upcoming)upcoming.preload=saveData?'metadata':'auto';
-  if(videos.length-index<=3&&!feedLoading&&!feedFinished)loadMoreFeed(false);
+  // Garder exactement les deux vidéos suivantes en préparation, même sur réseau lent.
+  for(let offset=1;offset<=2;offset++){
+   const upcoming=videos[index+offset];if(!upcoming)continue;
+   upcoming.preload='auto';upcoming.setAttribute('preload','auto');upcoming.setAttribute('fetchpriority','low');
+   if(upcoming.readyState===0&&upcoming.networkState===HTMLMediaElement.NETWORK_EMPTY){try{upcoming.load()}catch(preloadError){console.info('Préchargement différé',preloadError)}}
+  }
+  if(videos.length-index<=3&&!feedLoading&&!feedFinished&&!feedCreatorSearchActive)loadMoreFeed(false);
  },{root:feed,threshold:[0,0.65,1]});
  videos.forEach(v=>reelsObserver.observe(v));
  viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{const {data:{user}}=await db.auth.getUser();if(!user)continue;const {error}=await db.from('vues_videos').insert({video_id:id,visiteur_id:user.id});if(error){if(error.code!=='23505')console.warn('Vue non enregistrée',error.message)}else{const n=$('views-'+id);if(n)n.textContent=Number(n.textContent||0)+1}}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
