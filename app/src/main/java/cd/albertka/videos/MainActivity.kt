@@ -139,7 +139,7 @@ private fun AlbertKaScreen() {
     var profiles by remember { mutableStateOf<List<CreatorItem>>(emptyList()) }
     var profileMessage by remember { mutableStateOf("") }
     var requestKey by remember { mutableIntStateOf(0) }
-    var fullAppMode by remember { mutableStateOf(false) }
+    var fullAppMode by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
