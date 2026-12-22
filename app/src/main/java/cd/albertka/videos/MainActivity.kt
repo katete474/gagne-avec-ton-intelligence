@@ -52,7 +52,10 @@ private val supabase = createSupabaseClient(PROJECT_URL, PUBLISHABLE_KEY) {
 data class FeedResponse(
     val ok: Boolean = false,
     val videos: List<VideoItem> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val count: Int? = null,
+    val offset: Int? = null,
+    val limit: Int? = null
 )
 
 
