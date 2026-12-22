@@ -1192,6 +1192,7 @@ async function searchFeedCreator(){
  if(feedMoreObserver)feedMoreObserver.disconnect();box.innerHTML='';
  showFeedStatus('Recherche des vidéos de '+queryText+'…');
  try{
+  await ensureVisitorSession();
   let matches=[];
   const serverSearch=await db.functions.invoke('albertka-feed',{body:{action:'search',query:queryText}});
   if(!serverSearch.error&&!serverSearch.data?.error){
