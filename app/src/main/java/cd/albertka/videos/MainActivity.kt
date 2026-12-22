@@ -41,6 +41,7 @@ import io.github.jan.supabase.auth.signInAnonymously
 import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.functions.functions
 import io.ktor.client.call.body
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -160,6 +161,12 @@ private fun AlbertKaScreen() {
     var profileMessage by remember { mutableStateOf("") }
     var requestKey by remember { mutableIntStateOf(0) }
     var fullAppMode by remember { mutableStateOf(false) }
+    var showNativeSplash by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        delay(12_000)
+        showNativeSplash = false
+    }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -209,6 +216,7 @@ private fun AlbertKaScreen() {
         background = Color(0xFF080D1B),
         surface = Color(0xFF111A2D)
     )) {
+        Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().background(Color(0xFF080D1B))) {
             if (!fullAppMode) Row(
                 Modifier.fillMaxWidth().background(Color(0xFF10192B)).padding(horizontal = 16.dp, vertical = 10.dp),
@@ -342,6 +350,32 @@ private fun AlbertKaScreen() {
                 }
             }
             }
+        }
+        if (showNativeSplash) {
+            Box(
+                Modifier.fillMaxSize().background(Color(0xFF070B16)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        Modifier.size(112.dp).background(Color(0xFFFFC928), RoundedCornerShape(30.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("AK", color = Color(0xFF080D1B), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Black)
+                    }
+                    Spacer(Modifier.height(22.dp))
+                    Text("ALBERT-KA", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                    Text("APPLICATION DES VIDÉOS", color = Color(0xFFFFD34E), style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.height(28.dp))
+                    CircularProgressIndicator(color = Color(0xFFFFC928), strokeWidth = 3.dp)
+                    Spacer(Modifier.height(12.dp))
+                    Text("Préparation de votre fil vidéo…", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
         }
     }
 }
