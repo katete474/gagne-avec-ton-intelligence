@@ -647,6 +647,17 @@ body.admin-open #adminCard{display:flex!important;position:fixed!important;inset
   birthdayAudio.setAttribute('aria-hidden','true');
   birthdayAudio.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;bottom:0';
   document.body.appendChild(birthdayAudio);
+  // Règle audio globale : une seule source sonore peut jouer à la fois.
+  // Cela couvre la mélodie ALBERT-KA, les vidéos du fil, les profils et les lecteurs secondaires.
+  document.addEventListener('play',event=>{
+    const current=event.target;
+    if(!(current instanceof HTMLMediaElement))return;
+    document.querySelectorAll('audio,video').forEach(other=>{
+      if(other!==current&&!other.paused){
+        try{other.pause()}catch(error){console.warn('Arrêt de la piste audio concurrente impossible',error)}
+      }
+    });
+  },true);
   let birthdayMusicOn=false;
   window.startBirthdayMusic=async function(){
     try{
