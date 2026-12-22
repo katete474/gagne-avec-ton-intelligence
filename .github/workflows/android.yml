@@ -27,10 +27,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Build debug APK
+      - name: Prepare persistent signing key
+        if: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/albertka-release.jks"
+          echo "ALBERTKA_KEYSTORE_FILE=$RUNNER_TEMP/albertka-release.jks" >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        if: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 != '' && secrets.ALBERTKA_KEYSTORE_PASSWORD != '' && secrets.ALBERTKA_KEY_ALIAS != '' && secrets.ALBERTKA_KEY_PASSWORD != '' }}
+        env:
+          ALBERTKA_KEYSTORE_PASSWORD: ${{ secrets.ALBERTKA_KEYSTORE_PASSWORD }}
+          ALBERTKA_KEY_ALIAS: ${{ secrets.ALBERTKA_KEY_ALIAS }}
+          ALBERTKA_KEY_PASSWORD: ${{ secrets.ALBERTKA_KEY_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
+      - name: Build debug APK (temporary signature; not for updating installed app)
+        if: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 == '' || secrets.ALBERTKA_KEYSTORE_PASSWORD == '' || secrets.ALBERTKA_KEY_ALIAS == '' || secrets.ALBERTKA_KEY_PASSWORD == '' }}
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: ALBERT-KA-Android-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 != '' && secrets.ALBERTKA_KEYSTORE_PASSWORD != '' && secrets.ALBERTKA_KEY_ALIAS != '' && secrets.ALBERTKA_KEY_PASSWORD != '' && 'ALBERT-KA-Android-signed' || 'ALBERT-KA-Android-debug-UNSIGNED-FOR-UPDATES' }}
+          path: ${{ secrets.ALBERTKA_KEYSTORE_BASE64 != '' && secrets.ALBERTKA_KEYSTORE_PASSWORD != '' && secrets.ALBERTKA_KEY_ALIAS != '' && secrets.ALBERTKA_KEY_PASSWORD != '' && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
           if-no-files-found: error
