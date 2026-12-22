@@ -969,8 +969,7 @@ function observeReelsVideos(){
   });
  };;
  videos.forEach(v=>{v.muted=false;if(v.dataset.reelEventsBound!=='1'){v.dataset.reelEventsBound='1';v.addEventListener('click',()=>{if(document.body.classList.contains('ak-interaction-open')){v.pause();return}activateSound(v);v.controls=true},{passive:true});v.addEventListener('playing',()=>{if(document.body.classList.contains('ak-interaction-open')){v.pause();return}v.closest('.video')?.classList.add('is-playing');const h=v.parentElement.querySelector('.sound-hint');if(h)h.classList.add('sound-ready')});v.addEventListener('pause',()=>v.closest('.video')?.classList.remove('is-playing'));v.addEventListener('ended',()=>v.closest('.video')?.classList.remove('is-playing'))}});
- // Tant que l'écran de présentation est visible, aucune vidéo ne doit démarrer.
- if(document.getElementById('akSplash'))return;
+ // Le fil n'est jamais bloqué par un écran de présentation superposé.
  if(!('IntersectionObserver' in window)){if(videos[0])activateSound(videos[0]);videos.forEach((v,i)=>{if(i>0)v.preload='metadata'});return}
  // Précharge uniquement les vidéos proches de l'écran, jamais tout le catalogue à la fois.
  const connection=navigator.connection||{};
