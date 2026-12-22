@@ -1192,25 +1192,33 @@ async function searchFeedCreator(){
  if(feedMoreObserver)feedMoreObserver.disconnect();box.innerHTML='';
  showFeedStatus('Recherche des vidéos de '+queryText+'…');
  try{
-  const columns='id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at';
-  let {data,error}=await db.from('videos').select(columns).eq('statut','publiee')
-   .not('fichier_path','is',null).neq('fichier_path','')
-   .ilike('nom_createur','%'+queryText.replace(/[,%_]/g,' ')+'%')
-   .order('created_at',{ascending:false}).limit(100);
-  if(error)throw error;if(requestId!==feedCreatorSearchRequest)return;
-  let matches=data||[];
-  if(!matches.length){
-   let all=[],from=0,pageSize=500;
-   while(from<1500){
-    const page=await db.from('videos').select(columns).eq('statut','publiee')
-     .not('fichier_path','is',null).neq('fichier_path','')
-     .order('created_at',{ascending:false}).range(from,from+pageSize-1);
-    if(page.error)throw page.error;all=all.concat(page.data||[]);
-    if(!page.data||page.data.length<pageSize)break;from+=pageSize;
+  let matches=[];
+  const serverSearch=await db.functions.invoke('albertka-feed',{body:{action:'search',query:queryText}});
+  if(!serverSearch.error&&!serverSearch.data?.error){
+   matches=serverSearch.data?.videos||[];
+  }else{
+   console.warn('Recherche centralisée indisponible, utilisation du chemin de secours.',serverSearch.error||serverSearch.data?.error);
+   const columns='id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at';
+   let {data,error}=await db.from('videos').select(columns).eq('statut','publiee')
+    .not('fichier_path','is',null).neq('fichier_path','')
+    .ilike('nom_createur','%'+queryText.replace(/[,%_]/g,' ')+'%')
+    .order('created_at',{ascending:false}).limit(100);
+   if(error)throw error;
+   matches=data||[];
+   if(!matches.length){
+    let all=[],from=0,pageSize=500;
+    while(from<1500){
+     const page=await db.from('videos').select(columns).eq('statut','publiee')
+      .not('fichier_path','is',null).neq('fichier_path','')
+      .order('created_at',{ascending:false}).range(from,from+pageSize-1);
+     if(page.error)throw page.error;all=all.concat(page.data||[]);
+     if(!page.data||page.data.length<pageSize)break;from+=pageSize;
+    }
+    matches=all.map(v=>({...v,_score:creatorSearchScore(query,normalizeCreatorSearch(v.nom_createur))}))
+     .filter(v=>v._score>=70).sort((a,b)=>b._score-a._score);
    }
-   matches=all.map(v=>({...v,_score:creatorSearchScore(query,normalizeCreatorSearch(v.nom_createur))}))
-    .filter(v=>v._score>=70).sort((a,b)=>b._score-a._score);
   }
+  if(requestId!==feedCreatorSearchRequest)return;
   const seen=new Set();
   matches=matches.filter(v=>v.id&&!seen.has(String(v.id))&&seen.add(String(v.id)))
    .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,100);
@@ -1361,30 +1369,40 @@ async function loadMoreFeed(first=false){
  const controller=new AbortController();
  const timeoutId=setTimeout(()=>controller.abort(),22000);
  try{
-  let blockedIds=[];
-  try{
-   // Cette liste est facultative pour afficher le fil : elle ne doit jamais bloquer les vidéos.
-   let blockedTimer;
-   const blockedResult=await Promise.race([
-    db.from('createurs_bloques_public').select('createur_id'),
-    new Promise((_,reject)=>{blockedTimer=setTimeout(()=>reject(new Error('Délai de la liste des profils bloqués dépassé')),2500)})
+  // Le fil passe désormais d'abord par une fonction serveur Supabase.
+  // En cas d'indisponibilité de cette fonction, l'ancien accès direct reste disponible comme secours.
+  const serverFeed=await Promise.race([
+   db.functions.invoke('albertka-feed',{body:{action:'feed',offset:from,limit:feedPageSize}}),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai du service vidéo dépassé.')),20000))
+  ]).catch(error=>({error,data:null}));
+  if(!serverFeed.error&&!serverFeed.data?.error){
+   result={data:serverFeed.data?.videos||[],error:null};
+  }else{
+   console.warn('Service vidéo centralisé indisponible, bascule vers le secours direct.',serverFeed.error||serverFeed.data?.error);
+   let blockedIds=[];
+   try{
+    let blockedTimer;
+    const blockedResult=await Promise.race([
+     db.from('createurs_bloques_public').select('createur_id'),
+     new Promise((_,reject)=>{blockedTimer=setTimeout(()=>reject(new Error('Délai de la liste des profils bloqués dépassé')),2500)})
+    ]);
+    clearTimeout(blockedTimer);
+    const {data:blockedRows,error:blockedError}=blockedResult||{};
+    if(blockedError)throw blockedError;
+    blockedIds=(blockedRows||[]).map(x=>String(x.createur_id));
+   }catch(blockedError){console.warn('Liste des profils bloqués indisponible; chargement des vidéos poursuivi.',blockedError);}
+   let request=db.from('videos')
+    .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
+    .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
+    .order('created_at',{ascending:false})
+    .range(from,to)
+    .abortSignal(controller.signal);
+   if(blockedIds.length)request=request.not('createur_id','in','('+blockedIds.join(',')+')');
+   result=await Promise.race([
+    request,
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Le serveur vidéo ne répond pas assez vite.')),20000))
    ]);
-   clearTimeout(blockedTimer);
-   const {data:blockedRows,error:blockedError}=blockedResult||{};
-   if(blockedError)throw blockedError;
-   blockedIds=(blockedRows||[]).map(x=>String(x.createur_id));
-  }catch(blockedError){console.warn('Liste des profils bloqués indisponible; chargement des vidéos poursuivi.',blockedError);}
-  let request=db.from('videos')
-   .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
-   .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
-   .order('created_at',{ascending:false})
-   .range(from,to)
-   .abortSignal(controller.signal);
-  if(blockedIds.length)request=request.not('createur_id','in','('+blockedIds.join(',')+')');
-  result=await Promise.race([
-   request,
-   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Le serveur vidéo ne répond pas assez vite.')),20000))
-  ]);
+  }
  }catch(e){
   controller.abort();clearTimeout(timeoutId);feedLoading=false;
   window.hideAkSplash?.();
