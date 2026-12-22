@@ -11,6 +11,9 @@ on:
       - '.github/workflows/android.yml'
 permissions:
   contents: read
+concurrency:
+  group: albertka-android-build
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
