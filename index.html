@@ -1356,22 +1356,32 @@ function createVideoCard(v,preload){
   });
   reelVideo.addEventListener('error',()=>{
    const hint=card.querySelector('.sound-hint'),mediaCode=reelVideo.error?.code;
-   if(reelVideo.dataset.akMediaRetry!=='1'){
-    reelVideo.dataset.akMediaRetry='1';
-    if(hint){hint.textContent='Nouvelle tentative de lecture…';hint.classList.remove('sound-ready')}
-    try{
-     const retryUrl=new URL(url);retryUrl.searchParams.set('ak_retry',String(Date.now()));
-     reelVideo.src=retryUrl.toString();reelVideo.load();
-     if(card===getVisibleReelCard()){reelVideo.muted=true;const retryPlay=reelVideo.play();if(retryPlay?.catch)retryPlay.catch(()=>{})}
-    }catch(retryError){console.warn('Nouvelle tentative vidéo impossible',retryError)}
-   }else if(mediaCode===2||!navigator.onLine){
+   const retryCount=Number(reelVideo.dataset.akMediaRetryCount||0);
+   // Une erreur de lecture ne doit jamais faire défiler silencieusement une carte vide.
+   // On retente trois fois avec un délai progressif, puis on garde la carte à l'écran.
+   if((mediaCode===2||!navigator.onLine)){
     reelVideo.dataset.akMediaNeedsRetry='1';
-    if(hint){hint.textContent='Connexion interrompue · cette vidéo reprendra dès le retour du réseau.';hint.classList.remove('sound-ready')}
-   }else{
-    reelVideo.dataset.akMediaFailed='1';
-    if(hint){hint.textContent='Fichier vidéo illisible · passage à la publication suivante.';hint.classList.remove('sound-ready')}
-    if(card===getVisibleReelCard())setTimeout(()=>advanceReel(reelVideo),1200);
+    if(hint){hint.textContent='Connexion interrompue · touchez la vidéo pour reprendre le chargement.';hint.classList.remove('sound-ready')}
+    return;
    }
+   if(retryCount<3){
+    reelVideo.dataset.akMediaRetryCount=String(retryCount+1);
+    reelVideo.dataset.akMediaRetry='1';
+    if(hint){hint.textContent='Chargement vidéo · nouvelle tentative '+(retryCount+1)+'/3…';hint.classList.remove('sound-ready')}
+    const delay=[1500,3500,7000][retryCount];
+    setTimeout(()=>{
+     if(!reelVideo.isConnected||reelVideo.dataset.akMediaReady==='1')return;
+     try{
+      const retryUrl=new URL(url);retryUrl.searchParams.set('ak_retry',String(Date.now()));
+      reelVideo.src=retryUrl.toString();reelVideo.load();
+      if(card===getVisibleReelCard()){reelVideo.muted=true;const retryPlay=reelVideo.play();if(retryPlay?.catch)retryPlay.catch(()=>{})}
+     }catch(retryError){console.warn('Nouvelle tentative vidéo impossible',retryError)}
+    },delay);
+    return;
+   }
+   reelVideo.dataset.akMediaFailed='1';
+   reelVideo.dataset.akMediaNeedsRetry='1';
+   if(hint){hint.textContent='Cette vidéo ne répond pas. Touchez la vidéo pour réessayer ; elle ne sera pas passée automatiquement.';hint.classList.remove('sound-ready')}
   });
   reelVideo.addEventListener('seeking',updateProgress);
   reelVideo.addEventListener('seeked',updateProgress);
@@ -1699,7 +1709,7 @@ function observeReelsVideos(){
   if(!v)return;
   v.preload='auto';const hint=v.parentElement.querySelector('.sound-hint');
   if(v.dataset.akMediaNeedsRetry==='1'){
-   v.dataset.akMediaNeedsRetry='0';v.dataset.akMediaRetry='0';v.dataset.akMediaFailed='0';
+   v.dataset.akMediaNeedsRetry='0';v.dataset.akMediaRetry='0';v.dataset.akMediaRetryCount='0';v.dataset.akMediaFailed='0';
    try{const retryUrl=new URL(v.currentSrc||v.src,location.href);retryUrl.searchParams.set('ak_retry',String(Date.now()));v.src=retryUrl.toString();v.load()}catch(e){console.warn('Relance manuelle de la vidéo impossible',e)}
   }
   v.muted=false;const attempt=v.play();
