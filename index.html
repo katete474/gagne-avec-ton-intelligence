@@ -624,6 +624,50 @@ body.ak-submit-open #feedCreatorSearch,body.ak-interaction-open #feedCreatorSear
  #feedCreatorSearch button{padding-left:7px!important;padding-right:7px!important}
 }
 
+
+/* Présentation plein écran ALBERT-KA : grande zone vidéo, commandes accessibles */
+html,body{width:100%;height:100%;height:100dvh;min-height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+#akSplash{position:fixed!important;inset:0!important;z-index:30000!important;width:100vw!important;height:100vh!important;height:100dvh!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:24px!important;padding-top:calc(24px + env(safe-area-inset-top))!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important;background:radial-gradient(ellipse at 50% 35%,#263e66 0%,#101d35 42%,#050914 100%)!important}
+#akSplash .ak-splash-inner{width:min(100%,480px)!important;max-height:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;text-align:center!important}
+.reels-app{width:100%!important;max-width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+.app-header{height:44px!important;min-height:44px!important;flex:0 0 44px!important;padding:3px 7px!important;padding-top:max(3px,env(safe-area-inset-top))!important;overflow:hidden!important}
+.head-actions{display:flex!important;flex:1 1 auto!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;touch-action:pan-x!important;scrollbar-width:none!important}
+.head-actions button{flex:0 0 auto!important;min-height:30px!important;padding:5px 8px!important;font-size:10px!important}
+#installNotice{flex:0 0 30px!important;height:30px!important;min-height:30px!important}
+.celebration-ticker{flex:0 0 18px!important;height:18px!important;min-height:18px!important}
+.celebration-ticker-label{font-size:7px!important;padding:0 5px!important}
+.celebration-ticker-item{font-size:8px!important}
+.reels-section{position:relative!important;display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:auto!important;overflow:hidden!important}
+#feedCreatorSearch{flex:0 0 32px!important;height:32px!important;min-height:32px!important;padding:2px 7px!important}
+#feedCreatorSearch input,#feedCreatorSearch button{height:27px!important;min-height:27px!important}
+#feed{flex:1 1 0!important;min-height:0!important;height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;scroll-snap-type:y mandatory!important;scroll-snap-stop:always!important;scroll-behavior:smooth!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important}
+.reels-section .video{width:100%!important;height:100%!important;min-height:100%!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;scroll-snap-align:start!important;scroll-snap-stop:always!important;position:relative!important;overflow:hidden!important;background:#000!important}
+.reels-section .video>video{display:block!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;flex:1 1 auto!important;object-fit:contain!important;object-position:center center!important;background:#000!important}
+.reel-action-dock{left:7px!important;right:52px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;max-width:none!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x!important;padding:5px!important;z-index:60!important}
+.reel-action-dock button{min-height:35px!important;padding:7px 10px!important;font-size:10px!important;flex:0 0 auto!important}
+.reel-nav-controls{right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;top:auto!important;z-index:61!important;gap:7px!important}
+.reel-nav-controls button{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;font-size:19px!important;touch-action:manipulation!important}
+.reels-section>#plusBtn{right:8px!important;top:8px!important;bottom:auto!important;width:84px!important;min-width:84px!important;height:32px!important;min-height:32px!important;border-radius:18px!important;font-size:10px!important;z-index:62!important}
+.video-body{padding:46px 58px calc(58px + env(safe-area-inset-bottom)) 10px!important;pointer-events:none!important}
+.video-body .actions{display:none!important}
+.video-progress{bottom:calc(52px + env(safe-area-inset-bottom))!important}
+@media(max-width:380px){
+ .app-header{padding-left:4px!important;padding-right:4px!important}
+ .app-header .logo{width:65px!important;height:31px!important}
+ .head-actions{gap:3px!important}
+ .head-actions button{padding:4px 6px!important;font-size:9px!important}
+ .reel-action-dock{left:5px!important;right:48px!important;gap:4px!important}
+ .reel-action-dock button{padding:6px 8px!important;font-size:9px!important}
+ .reel-nav-controls{right:6px!important}
+}
+@media(orientation:landscape){
+ .app-header{height:40px!important;min-height:40px!important;flex-basis:40px!important}
+ #feedCreatorSearch{flex-basis:28px!important;height:28px!important;min-height:28px!important}
+ #feedCreatorSearch input,#feedCreatorSearch button{height:24px!important;min-height:24px!important}
+ .reel-action-dock{bottom:calc(4px + env(safe-area-inset-bottom))!important}
+ .video-body{padding-bottom:48px!important}
+}
+
 </style>
 </head>
 <body><div id="akSplash" role="status" aria-label="Bienvenue sur ALBERT-KA"><div class="ak-splash-inner"><div class="ak-splash-emblem"><div class="ak-splash-crown">♛</div><div class="ak-splash-ak">AK</div><div class="ak-splash-name">ALBERT-KA</div></div><div class="ak-splash-play">▶</div><div class="ak-splash-title">ALBERT-KA</div><div class="ak-splash-sub">Application des vidéos</div><div class="ak-splash-tag">Vos plus beaux souvenirs méritent d’être partagés !</div><div class="ak-splash-tag">Célébrez, partagez, revivez chaque instant avec ALBERT-KA.</div><div class="ak-splash-orbit" role="presentation"></div><div class="ak-splash-progress">Préparation des premières vidéos…</div></div></div><script>(function(){var splash=document.getElementById("akSplash");if(!splash)return;var done=false,ready=false,elapsed=false,callbacks=[];function finish(){if(done||!ready||!elapsed)return;done=true;window.stopBirthdayMusic?.();if(splash.parentNode)splash.parentNode.removeChild(splash);callbacks.splice(0).forEach(function(fn){try{fn()}catch(e){console.warn(e)}})}window.markAkSplashVideoReady=function(){ready=true;finish()};window.hideAkSplash=function(after){if(typeof after==="function"){if(done){try{after()}catch(e){console.warn(e)}}else callbacks.push(after)}ready=true;finish()};window.setTimeout(function(){elapsed=true;if(!ready){console.info("La présentation dure 12 secondes ; attente de la première vidéo prête.")}finish()},12000);window.setTimeout(function(){if(!done){ready=true;elapsed=true;finish()}},30000)})();</script><main class="wrap reels-app">
