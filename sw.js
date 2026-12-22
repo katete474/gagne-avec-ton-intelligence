@@ -1,4 +1,4 @@
-const CACHE='albertka-cache-v175';
+const CACHE='albertka-cache-v176';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
@@ -31,11 +31,23 @@ self.addEventListener('fetch',event=>{
    if(response&&response.ok)cache.put(cacheKey,response.clone()).catch(()=>{});
    return response;
   });
-  if(cached){
-   // Afficher immédiatement la version locale, actualiser silencieusement pour la prochaine ouverture.
-   network.catch(()=>{});
-   return cached;
+  if(isNavigation){
+   // Version récente en priorité ; après 2,5 s sans réseau, afficher la copie locale.
+   let timeoutId;
+   const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('network-timeout')),2500)});
+   try{
+    const response=await Promise.race([network,timeout]);
+    clearTimeout(timeoutId);
+    return response;
+   }catch(error){
+    clearTimeout(timeoutId);
+    if(cached){network.catch(()=>{});return cached;}
+    try{return await network}catch(networkError){
+     return new Response('ALBERT-KA est momentanément hors connexion. Réessayez dès que le réseau revient.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+    }
+   }
   }
+  if(cached){network.catch(()=>{});return cached;}
   try{return await network}catch(error){
    const fallback=await cache.match('./index.html');
    if(fallback)return fallback;
