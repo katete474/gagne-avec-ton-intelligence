@@ -65,7 +65,9 @@ data class FeedActionResponse(
     val error: String? = null,
     val liked: Boolean? = null,
     val likes: Int? = null,
-    val comments: List<FeedComment> = emptyList()
+    val comments: List<FeedComment> = emptyList(),
+    val views: Int? = null,
+    val counted: Boolean? = null
 )
 
 @Serializable
@@ -335,6 +337,10 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
             })
         }
         return response.body<FeedActionResponse>()
+    }
+
+    LaunchedEffect(video.id) {
+        try { callAction("view") } catch (_: Exception) { }
     }
 
     Column(
