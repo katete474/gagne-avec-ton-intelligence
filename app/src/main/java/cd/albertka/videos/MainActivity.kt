@@ -191,7 +191,7 @@ private fun AlbertKaScreen() {
         surface = Color(0xFF111A2D)
     )) {
         Column(Modifier.fillMaxSize().background(Color(0xFF080D1B))) {
-            Row(
+            if (!fullAppMode) Row(
                 Modifier.fillMaxWidth().background(Color(0xFF10192B)).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -353,6 +353,9 @@ private fun CompleteWebExperience(onBack: () -> Unit) {
         factory = { context ->
             WebView(context).apply {
                 webViewRef = this
+                setBackgroundColor(android.graphics.Color.BLACK)
+                overScrollMode = WebView.OVER_SCROLL_NEVER
+                isVerticalScrollBarEnabled = false
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.databaseEnabled = true
