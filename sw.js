@@ -1,4 +1,4 @@
-const CACHE='albertka-cache-v178';
+const CACHE='albertka-cache-v179';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
@@ -32,9 +32,9 @@ self.addEventListener('fetch',event=>{
    return response;
   });
   if(isNavigation){
-   // Version récente en priorité ; après 2,5 s sans réseau, afficher la copie locale.
+   // Version récente en priorité ; après 15 s sans réseau, afficher la copie locale.
    let timeoutId;
-   const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('network-timeout')),2500)});
+   const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('network-timeout')),15000)});
    try{
     const response=await Promise.race([network,timeout]);
     clearTimeout(timeoutId);
