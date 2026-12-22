@@ -299,7 +299,7 @@ private fun AlbertKaScreen() {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         itemsIndexed(videos, key = { _, video -> video.id }) { index, video ->
-                            NativeVideoCard(video, autoplay = index == 0)
+                            NativeVideoCard(video, autoplay = index == listState.firstVisibleItemIndex)
                         }
                         if (loadingMore) item {
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
@@ -412,6 +412,9 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
         }
     }
     DisposableEffect(player) { onDispose { player.release() } }
+    LaunchedEffect(autoplay) {
+        if (autoplay) player.play() else player.pause()
+    }
 
     suspend fun callAction(action: String, extra: Map<String, String> = emptyMap()): FeedActionResponse {
         val response = withContext(Dispatchers.IO) {
@@ -442,6 +445,10 @@ private fun NativeVideoCard(video: VideoItem, autoplay: Boolean) {
         )
         Column(Modifier.padding(12.dp)) {
             Text(video.nom_createur ?: "Créateur ALBERT-KA", color = Color(0xFFFFD34E), fontWeight = FontWeight.Bold)
+            if (!video.titre.isNullOrBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(video.titre, color = Color.White, fontWeight = FontWeight.SemiBold)
+            }
             if (!video.description.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
                 Text(video.description, color = Color.White)
