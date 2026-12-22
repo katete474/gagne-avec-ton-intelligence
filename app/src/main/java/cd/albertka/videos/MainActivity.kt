@@ -161,8 +161,8 @@ private fun AlbertKaScreen() {
     var profiles by remember { mutableStateOf<List<CreatorItem>>(emptyList()) }
     var profileMessage by remember { mutableStateOf("") }
     var requestKey by remember { mutableIntStateOf(0) }
-    var fullAppMode by remember { mutableStateOf(false) }
-    var showNativeSplash by remember { mutableStateOf(true) }
+    var fullAppMode by remember { mutableStateOf(true) }
+    var showNativeSplash by remember { mutableStateOf(false) }
     var webPageReady by remember { mutableStateOf(false) }
 
     // Le fil natif est l'écran principal : masquer la présentation dès
@@ -215,8 +215,10 @@ private fun AlbertKaScreen() {
         }
     }
 
-    LaunchedEffect(requestKey) {
-        loadPage(true, if (searchMode) searchText.trim().takeIf { it.length >= 2 } else null)
+    LaunchedEffect(requestKey, fullAppMode) {
+        if (!fullAppMode) {
+            loadPage(true, if (searchMode) searchText.trim().takeIf { it.length >= 2 } else null)
+        }
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
