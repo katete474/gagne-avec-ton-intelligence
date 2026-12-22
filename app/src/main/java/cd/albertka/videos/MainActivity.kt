@@ -395,6 +395,7 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
     var fileCallback by remember { mutableStateOf<android.webkit.ValueCallback<Array<Uri>>?>(null) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var pendingPermission by remember { mutableStateOf<android.webkit.PermissionRequest?>(null) }
+    var pageLoadError by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         val request = pendingPermission
         if (request != null) {
@@ -411,6 +412,7 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
         val web = webViewRef
         if (web != null && web.canGoBack()) web.goBack() else onBack()
     }
+    Box(Modifier.fillMaxSize()) {
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { context ->
@@ -427,9 +429,21 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
                 settings.javaScriptCanOpenWindowsAutomatically = false
                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 webViewClient = object : WebViewClient() {
+                    override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                        super.onPageStarted(view, url, favicon)
+                        pageLoadError = false
+                    }
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
                         if (url?.startsWith("https://katete474.github.io/gagne-avec-ton-intelligence/") == true) onPageReady()
+                    }
+                    override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
+                        super.onReceivedError(view, request, error)
+                        if (request?.isForMainFrame == true) pageLoadError = true
+                    }
+                    override fun onReceivedHttpError(view: WebView?, request: android.webkit.WebResourceRequest?, response: android.webkit.WebResourceResponse?) {
+                        super.onReceivedHttpError(view, request, response)
+                        if (request?.isForMainFrame == true && (response?.statusCode ?: 200) >= 400) pageLoadError = true
                     }
                 }
                 webChromeClient = object : WebChromeClient() {
@@ -461,6 +475,22 @@ private fun CompleteWebExperience(onBack: () -> Unit, onPageReady: () -> Unit) {
         },
         update = { webViewRef = it }
     )
+    if (pageLoadError) {
+        Column(
+            Modifier.align(Alignment.Center).padding(24.dp)
+                .background(Color(0xFF111A2D), RoundedCornerShape(16.dp)).padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Connexion impossible", color = Color.White, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text("Vérifiez votre connexion puis réessayez.", color = Color.LightGray)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { pageLoadError = false; webViewRef?.reload() }) {
+                Text("Réessayer")
+            }
+        }
+    }
+    }
 }
 
 @Composable
