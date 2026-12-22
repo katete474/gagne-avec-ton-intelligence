@@ -1,7 +1,15 @@
 package cd.albertka.videos
 
 import android.os.Bundle
+import android.net.Uri
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.WebSettings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -131,6 +139,7 @@ private fun AlbertKaScreen() {
     var profiles by remember { mutableStateOf<List<CreatorItem>>(emptyList()) }
     var profileMessage by remember { mutableStateOf("") }
     var requestKey by remember { mutableIntStateOf(0) }
+    var fullAppMode by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
@@ -191,7 +200,14 @@ private fun AlbertKaScreen() {
                     Text("ALBERT-KA", color = Color.White, fontWeight = FontWeight.Bold)
                     Text("Application des vidéos", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
                 }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { fullAppMode = !fullAppMode }) {
+                    Text(if (fullAppMode) "Fil natif" else "Toutes fonctions", color = Color(0xFFFFD34E))
+                }
             }
+            if (fullAppMode) {
+                CompleteWebExperience()
+            } else {
             Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
                     value = searchText, onValueChange = { searchText = it }, singleLine = true,
@@ -305,8 +321,53 @@ private fun AlbertKaScreen() {
                     }
                 }
             }
+            }
         }
     }
+}
+
+@Composable
+private fun CompleteWebExperience() {
+    var fileCallback by remember { mutableStateOf<android.webkit.ValueCallback<Array<Uri>>?>(null) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        fileCallback?.onReceiveValue(if (uri == null) null else arrayOf(uri))
+        fileCallback = null
+    }
+    BackHandler(enabled = true) {
+        val web = webViewRef
+        if (web != null && web.canGoBack()) web.goBack()
+    }
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { context ->
+            WebView(context).apply {
+                webViewRef = this
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.databaseEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                settings.allowFileAccess = true
+                settings.javaScriptCanOpenWindowsAutomatically = false
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                webViewClient = WebViewClient()
+                webChromeClient = object : WebChromeClient() {
+                    override fun onShowFileChooser(
+                        webView: WebView?,
+                        callback: android.webkit.ValueCallback<Array<Uri>>?,
+                        params: FileChooserParams?
+                    ): Boolean {
+                        fileCallback?.onReceiveValue(null)
+                        fileCallback = callback
+                        picker.launch("*/*")
+                        return true
+                    }
+                }
+                loadUrl("https://katete474.github.io/gagne-avec-ton-intelligence/")
+            }
+        },
+        update = { webViewRef = it }
+    )
 }
 
 @Composable
