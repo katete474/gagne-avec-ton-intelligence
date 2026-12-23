@@ -10,12 +10,12 @@
 <meta name="description" content="ALBERT-KA : regardez et partagez les plus beaux moments de célébration.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=2">
+<link rel="stylesheet" href="./app.css?v=3">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
 <main class="wrap reels-app">
-<header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary creator-space-dot" type="button" onclick="openCreatorSpace()" title="Mon espace" aria-label="Mon espace">●</button><button class="secondary" onclick="shareApp()">↗ Partager</button><button class="secondary" type="button" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button class="secondary" onclick="openMyVideos()">Mes vidéos</button><button class="secondary" onclick="openPrivateInbox()">Messages</button></div></header>
+<header class="app-header"><div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div><div class="head-actions"><button class="secondary creator-space-dot" type="button" onclick="openCreatorSpace()" title="Mon espace" aria-label="Mon espace">●</button><button class="secondary" type="button" onclick="shareApp()" title="Partager l’application" aria-label="Partager l’application">↗</button><button class="secondary" type="button" data-music-toggle onclick="toggleBirthdayMusic()" title="Musique" aria-label="Musique">♫</button><button class="secondary" type="button" onclick="openMyVideos()" title="Mes vidéos" aria-label="Mes vidéos">▣</button><button class="secondary" type="button" onclick="openPrivateInbox()" title="Messages" aria-label="Messages">✉</button></div></header>
 <div id="installNotice" class="install-notice hidden" role="status" aria-live="polite"><span class="install-notice-text">Installer ALBERT-KA sur ce téléphone</span><button type="button" class="install-notice-action" onclick="installApp()">Installer</button><button type="button" class="install-notice-close" aria-label="Fermer" onclick="dismissInstallNotice()">×</button></div>
 <div id="celebrationTicker" class="celebration-ticker" role="region" aria-label="Types de célébrations autorisées">
  <span class="celebration-ticker-label">FÊTES AUTORISÉES</span>
