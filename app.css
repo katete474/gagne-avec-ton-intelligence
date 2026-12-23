@@ -254,3 +254,35 @@ label{display:block;margin-top:8px;color:#e3eaf5;font-size:12px;font-weight:750}
 #privateMessageNotice{flex:0 0 auto;margin:0}
 @media(min-width:600px){.app-header{flex-direction:row;align-items:center;gap:14px}.head-actions{width:auto;min-width:380px}.head-actions button{height:42px}.chat-thread{max-height:55vh}}
 @media(max-height:620px){.app-header{padding:4px 7px;gap:4px}.head-actions button{height:34px}.head-actions button small{font-size:7px}.chat-thread{max-height:34vh}.chat-composer textarea{min-height:65px}}
+
+/* ALBERT-KA : navigation sans chevauchement et panneaux homogènes */
+.app-header{position:relative!important;z-index:30!important;display:flex!important;flex:0 0 auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;height:auto!important;min-height:0!important;padding:9px 10px!important;box-sizing:border-box!important}
+.app-header .brand{display:flex!important;align-items:center!important;min-width:0!important;width:100%!important;min-height:36px!important;gap:9px!important;flex:0 0 auto!important}
+.app-header .brand>div:last-child{min-width:0!important;display:flex!important;flex-direction:column!important;line-height:1.15!important}
+.app-header .brand strong{font-size:15px!important;white-space:nowrap!important}
+.app-header .brand small{font-size:10px!important;white-space:normal!important}
+.head-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:minmax(43px,auto)!important;gap:6px!important;width:100%!important;max-width:none!important;min-width:0!important;overflow:visible!important;padding:0!important;box-sizing:border-box!important}
+.head-actions button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:6px!important;width:100%!important;min-width:0!important;max-width:none!important;height:43px!important;min-height:43px!important;padding:5px 4px!important;overflow:hidden!important;white-space:normal!important;text-overflow:clip!important;border:1px solid #3b506e!important;border-radius:10px!important;background:#17263d!important;color:#fff!important;font-size:11px!important;line-height:1.1!important}
+.head-actions button>span{display:inline-block!important;flex:0 0 auto!important;font-size:16px!important;line-height:1!important}
+.head-actions button small{display:inline!important;min-width:0!important;font-size:10px!important;line-height:1.15!important;font-weight:800!important;color:#e5edf8!important;white-space:normal!important;text-align:left!important}
+.head-actions button:active{background:#2b4364!important}
+.ak-utility-panel{position:fixed!important;inset:0!important;z-index:10090!important;display:flex;flex-direction:column;gap:16px;overflow-y:auto!important;overscroll-behavior:contain;margin:0!important;padding:calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))!important;border:0!important;border-radius:0!important;background:#080f1e!important;box-sizing:border-box!important}
+.ak-utility-panel.hidden{display:none!important}
+.ak-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:13px;border-bottom:1px solid #344762}
+.ak-panel-heading small{font-size:9px;letter-spacing:1.2px;font-weight:900;color:#ffd166}
+.ak-panel-heading h2{margin:4px 0 0;font-size:21px}
+.ak-panel-heading button{flex:0 0 auto;min-height:42px}
+.ak-panel-actions{display:flex;flex-direction:column;gap:10px}
+.ak-panel-actions button,.ak-panel-link{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:12px;border:1px solid #405675;border-radius:13px;background:#192b45;color:#fff;text-align:center;text-decoration:none;font-size:14px;font-weight:800;box-sizing:border-box}
+.ak-panel-actions button:first-child{background:#f4c84e;color:#152033;border-color:#ffe08a}
+.ak-panel-actions button.secondary{background:#192b45;color:#fff}
+.ak-panel-link{background:#173d35;border-color:#397765}
+.ak-return-button{width:100%;min-height:50px;margin-top:auto;border:2px solid #ffe08a;border-radius:13px;background:#f4c84e;color:#152033;font-size:14px;font-weight:900}
+.ak-music-card{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #354b69;border-radius:15px;background:#14243a}
+.ak-music-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:#f4c84e;color:#172238;font-size:27px}
+.ak-music-card p{margin:5px 0 0}
+#myVideosCard,#privateInboxCard,.creator-overlay{z-index:10080!important;box-sizing:border-box!important;padding:calc(14px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))!important}
+#myVideosCard .admin-top,#privateInboxCard .admin-top,.creator-overlay .admin-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0 12px;background:#080d1b}
+#myVideosCard .admin-top h2,#privateInboxCard .admin-top h2,.creator-overlay .admin-top h2{min-width:0;font-size:18px}
+#myVideosCard button,#privateInboxCard button,.creator-overlay button{max-width:100%}
+@media(min-width:600px){.app-header{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:16px!important}.app-header .brand{width:auto!important;flex:0 1 auto!important}.head-actions{width:min(68%,600px)!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-rows:44px!important}.head-actions button{height:44px!important;min-height:44px!important}.ak-utility-panel{inset:4vh max(calc((100vw - 560px)/2),16px)!important;border:1px solid #344762!important;border-radius:18px!important;max-height:92vh!important}}
