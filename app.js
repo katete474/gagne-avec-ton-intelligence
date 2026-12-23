@@ -676,7 +676,28 @@ function createVideoCard(v,preload){
   sendButton.addEventListener('click',()=>sendComment(v.id));
   const actionsBar=card.querySelector('.actions');
   const creatorNameButton=card.querySelector('.creator-name-link');if(creatorNameButton&&v.createur_id)creatorNameButton.addEventListener('click',()=>openCreatorProfile(v.createur_id));
-  reelVideo.addEventListener('ended',()=>{reelVideo.pause();try{reelVideo.currentTime=0}catch(_){}const hint=card.querySelector('.sound-hint');if(hint){hint.textContent='Vidéo terminée · touchez pour revoir ou utilisez ↑ ↓';hint.classList.remove('sound-ready')}card.classList.remove('is-playing')});
+  reelVideo.dataset.akCompletedPlays='0';
+  reelVideo.addEventListener('ended',()=>{
+   const completed=(Number(reelVideo.dataset.akCompletedPlays)||0)+1;
+   reelVideo.dataset.akCompletedPlays=String(completed);
+   const feed=$('feed'),rect=reelVideo.getBoundingClientRect(),feedRect=feed?.getBoundingClientRect();
+   const visible=!!feedRect&&Math.min(rect.bottom,feedRect.bottom)-Math.max(rect.top,feedRect.top)>=rect.height*0.55;
+   const isCurrent=activeReelElement===reelVideo&&visible&&!document.body.classList.contains('ak-interaction-open');
+   const hint=card.querySelector('.sound-hint');
+   card.classList.remove('is-playing');
+   if(completed<3&&isCurrent){
+    try{reelVideo.currentTime=0}catch(_){}
+    const replay=reelVideo.play();
+    if(replay&&typeof replay.catch==='function')replay.catch(()=>{
+     reelVideo.muted=true;
+     reelVideo.play().catch(()=>{if(hint){hint.textContent='Touchez la vidéo pour reprendre la lecture.';hint.classList.remove('sound-ready')}});
+    });
+    if(hint){hint.textContent='Relecture automatique '+(completed+1)+'/3';hint.classList.add('sound-ready')}
+    return;
+   }
+   reelVideo.pause();
+   if(hint){hint.textContent=completed>=3?'Lecture terminée après 3 passages · faites défiler pour continuer.':'Vidéo terminée · faites défiler pour continuer.';hint.classList.remove('sound-ready')}
+  });
   return card;
  }
 
@@ -1030,7 +1051,14 @@ function observeReelsVideos(){
   if(!active)return;
   // Mettre en pause les autres lecteurs sans remettre leur temps à zéro :
   // revenir à une vidéo déjà vue reprend là où l'utilisateur l'avait laissée.
-  videos.forEach(v=>{if(v!==active&&!v.paused){try{v.pause()}catch(_){}}});
+  videos.forEach(v=>{
+   if(v!==active){
+    if(!v.paused){try{v.pause()}catch(_){}}
+    // Une nouvelle visite après défilement constitue une nouvelle session de lecture.
+    v.dataset.akCompletedPlays='0';
+    if(v.ended){try{v.currentTime=0}catch(_){}}
+   }
+  });
   if(active.dataset.akMediaFailed==='1'){activeReelElement=active;const hint=active.parentElement.querySelector('.sound-hint');if(hint)hint.textContent='Cette vidéo ne se charge pas encore · touchez pour réessayer ou passez manuellement.';return}
   syncReelActionDock(active.closest('.video[data-video-id]'));
   active.playbackRate=1;
