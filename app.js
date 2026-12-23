@@ -819,8 +819,8 @@ function getVisibleReelCard(){
 function syncReelActionDock(card){
  const dock=$('reelActionDock');if(!dock)return;if(!card){dock.style.display='none';return}dock.style.display='flex';
  const like=card.querySelector('[data-action="like"]'),lc=card.querySelector('[id^="likes-"]'),cc=card.querySelector('[id^="comment-count-"]');
- const b=$('reelLike'),c=$('reelComments');if(b){b.classList.toggle('liked',!!like?.classList.contains('liked'));b.setAttribute('aria-pressed',like?.getAttribute('aria-pressed')||'false');b.innerHTML=(like?.classList.contains('liked')?'♥ ':'♡ ')+'<span>'+(lc?.textContent||'0')+'</span> J’aime'}
- if(c)c.innerHTML='💬 <span>'+(cc?.textContent||'0')+'</span> Commentaires';
+ const b=$('reelLike'),c=$('reelComments');if(b){b.classList.toggle('liked',!!like?.classList.contains('liked'));b.setAttribute('aria-pressed',like?.getAttribute('aria-pressed')||'false');b.innerHTML=(like?.classList.contains('liked')?'♥ ':'♡ ')+'<span>'+(lc?.textContent||'0')+'</span>'}
+ if(c)c.innerHTML='💬 <span>'+(cc?.textContent||'0')+'</span>';
  const download=$('reelDownload');if(download)download.disabled=!card.querySelector('.download-video');
 }
 $('reelPrev')?.addEventListener('click',()=>{const c=getVisibleReelCard();if(c)navigateReel(-1,c)});
