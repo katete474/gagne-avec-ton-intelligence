@@ -1,4 +1,4 @@
-const CACHE='albertka-rebuild-v2';
+const CACHE='albertka-rebuild-v3';
 const CORE=['./','./index.html','./app.css?v=2','./app.js?v=2','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(CORE);await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>(k.startsWith('albertka-cache-')||k.startsWith('albertka-rebuild-'))&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
