@@ -1111,16 +1111,33 @@ function endReelInteraction(){
  if(shouldPlay&&video?.isConnected){const p=video.play();if(p?.catch)p.catch(()=>{})}
  const card=getVisibleReelCard();if(card)syncReelActionDock(card);
 }
+let akCommentPanelState=null;
+window.closeCommentsPanel=()=>{
+ const state=akCommentPanelState;if(!state)return;
+ akCommentPanelState=null;
+ const box=state.box;
+ box.classList.add('hidden');
+ if(state.parent&&box.parentElement!==state.parent)state.parent.insertBefore(box,state.nextSibling&&state.nextSibling.parentElement===state.parent?state.nextSibling:null);
+ window.stopBirthdayMusic?.();
+ leaveAkExclusivePanel(box.id);
+};
 window.toggleComments=async id=>{
  const box=$('comments-'+id);if(!box)return;
- if(!box.classList.contains('hidden')){box.classList.add('hidden');window.stopBirthdayMusic?.();endReelInteraction();return}
+ if(akCommentPanelState?.box===box){window.closeCommentsPanel();return}
+ if(akCommentPanelState)window.closeCommentsPanel();
  $('privateMessageCard')?.classList.add('hidden');if($('privateMessageCard'))$('privateMessageCard').dataset.videoId='';activePrivateVideoId=null;
- document.querySelectorAll('.reels-section .video .comments').forEach(other=>{if(other!==box)other.classList.add('hidden')});
- const card=beginReelInteraction('comments',id);if(!card)return;
- box.classList.remove('hidden');window.startBirthdayMusic?.();
- let identity=box.querySelector('.comment-identity');if(!identity){identity=document.createElement('div');identity.className='comment-identity small muted';identity.style.cssText='margin:4px 0 10px;color:#ffd166;font-weight:800';box.insertBefore(identity,box.firstChild)}identity.textContent='Commentaire envoyé en tant que : '+(getActiveCreatorProfile()?.nom_affiche||'Visiteur ALBERT-KA');
- let close=box.querySelector('.comment-panel-close');
- if(close){close.classList.remove('hidden');close.onclick=()=>{box.classList.add('hidden');window.stopBirthdayMusic?.();endReelInteraction()};const actions=box.querySelector('.comment-form .form-action-row');if(actions&&close.parentElement!==actions)actions.appendChild(close)}
+ document.querySelectorAll('.reels-section .video .comments').forEach(other=>other.classList.add('hidden'));
+ const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');if(!card)return;
+ const app=document.querySelector('.reels-app');if(!app)return;
+ akCommentPanelState={box,parent:box.parentElement,nextSibling:box.nextSibling};
+ app.appendChild(box);
+ box.classList.remove('hidden');
+ enterAkExclusivePanel(box.id);
+ let identity=box.querySelector('.comment-identity');
+ if(!identity){identity=document.createElement('div');identity.className='comment-identity small muted';identity.style.cssText='margin:4px 0 10px;color:#ffd166;font-weight:800';box.insertBefore(identity,box.firstChild)}
+ identity.textContent='Commentaire envoyé en tant que : '+(getActiveCreatorProfile()?.nom_affiche||'Visiteur ALBERT-KA');
+ const close=box.querySelector('.comment-panel-close');
+ if(close){close.classList.remove('hidden');close.onclick=window.closeCommentsPanel;const actions=box.querySelector('.comment-form .form-action-row');if(actions&&close.parentElement!==actions)actions.appendChild(close)}
  await refreshComments(id);
 };
 async function refreshComments(id){const result=await db.functions.invoke('albertka-feed',{body:{action:'comments',video_id:id}});const list=$('comments-list-'+id);if(result.error||result.data?.error){list.textContent='Commentaires momentanément indisponibles.';return}const data=result.data?.comments||[];list.innerHTML=data.length?data.map(c=>'<div class="comment"><b>'+esc(c.nom_auteur)+'</b><div>'+esc(c.contenu)+'</div></div>').join(''):'<p class="muted small">Soyez le premier à commenter.</p>';const n=$('comment-count-'+id);if(n)n.textContent=data.length;const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');if(card)syncReelActionDock(card)}
@@ -1135,8 +1152,8 @@ window.sendComment=async id=>{
 let activePrivateVideoId=null,activeInboxCode='';
 function makeCreatorCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const bytes=new Uint8Array(4);crypto.getRandomValues(bytes);return Array.from(bytes,b=>chars[b%chars.length]).join('')}
 const creatorCodeField=$('creatorAccessCode');if(creatorCodeField)creatorCodeField.value='';
-window.openPrivateMessage=id=>{const videoId=String(id||'').trim();if(!videoId)return;const panel=$('privateMessageCard'),card=document.querySelector('.video[data-video-id="'+CSS.escape(videoId)+'"]');document.querySelectorAll('.reels-section .video .comments').forEach(box=>box.classList.add('hidden'));activePrivateVideoId=videoId;panel.dataset.videoId=videoId;beginReelInteraction('private',videoId);window.startBirthdayMusic?.();const activeProfile=getActiveCreatorProfile();const senderName=activeProfile?.nom_affiche||'Visiteur ALBERT-KA';$('privateSenderName').value=senderName;$('privateSenderIdentity').textContent='Message envoyé en tant que : '+senderName;const title=$('privateVideoTitle');if(title)title.textContent='À propos de : '+(card?.querySelector('.caption')?.textContent?.trim().slice(0,70)||'cette vidéo');$('privateMessageText').value='';$('privateMessageNotice').classList.add('hidden');$('privateVisitorThread').textContent='Chargement de votre conversation privée…';panel.classList.remove('hidden');loadVisitorPrivateThread();setTimeout(()=>$('privateMessageText')?.focus(),180)};
-window.closePrivateMessage=()=>{$('privateMessageCard').classList.add('hidden');$('privateMessageCard').dataset.videoId='';activePrivateVideoId=null;window.stopBirthdayMusic?.();endReelInteraction()};
+window.openPrivateMessage=id=>{const videoId=String(id||'').trim();if(!videoId)return;const panel=$('privateMessageCard'),card=document.querySelector('.video[data-video-id="'+CSS.escape(videoId)+'"]');document.querySelectorAll('.reels-section .video .comments').forEach(box=>box.classList.add('hidden'));activePrivateVideoId=videoId;panel.dataset.videoId=videoId;enterAkExclusivePanel('privateMessageCard');window.startBirthdayMusic?.();const activeProfile=getActiveCreatorProfile();const senderName=activeProfile?.nom_affiche||'Visiteur ALBERT-KA';$('privateSenderName').value=senderName;$('privateSenderIdentity').textContent='Message envoyé en tant que : '+senderName;const title=$('privateVideoTitle');if(title)title.textContent='À propos de : '+(card?.querySelector('.caption')?.textContent?.trim().slice(0,70)||'cette vidéo');$('privateMessageText').value='';$('privateMessageNotice').classList.add('hidden');$('privateVisitorThread').textContent='Chargement de votre conversation privée…';panel.classList.remove('hidden');loadVisitorPrivateThread();setTimeout(()=>$('privateMessageText')?.focus(),180)};
+window.closePrivateMessage=()=>{$('privateMessageCard').dataset.videoId='';activePrivateVideoId=null;window.stopBirthdayMusic?.();leaveAkExclusivePanel('privateMessageCard')};
 window.sendPrivateMessage=async()=>{
  const panel=$('privateMessageCard'),name=$('privateSenderName').value.trim()||getActiveCreatorProfile()?.nom_affiche||'Visiteur ALBERT-KA',field=$('privateMessageText'),content=field.value.trim(),videoId=String(activePrivateVideoId||panel.dataset.videoId||reelInteractionVideo?.closest('.video[data-video-id]')?.dataset.videoId||'').trim();
  if(!videoId)return showMsg('privateMessageNotice','Vidéo introuvable. Fermez ce panneau et réessayez depuis une vidéo publiée.',true);

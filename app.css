@@ -388,3 +388,31 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"]::afte
 @media(min-width:600px){
  body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"]{inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}
 }
+
+/* Correctif strict : commentaires et messages privés remplacent entièrement le fil. */
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"].comments{
+ display:flex!important;flex-direction:column!important;position:fixed!important;inset:0!important;
+ width:100vw!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+ margin:0!important;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))!important;
+ border:0!important;border-radius:0!important;overflow:hidden!important;background:#080f1e!important;
+ z-index:50000!important;box-sizing:border-box!important;
+}
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"].comments [id^="comments-list-"]{
+ flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;
+ overscroll-behavior:contain!important;padding:8px 3px!important;
+}
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"].comments .comment-form{
+ flex:0 0 auto!important;max-height:42dvh!important;overflow-y:auto!important;
+}
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"].comments .comment-form textarea{
+ min-height:70px!important;max-height:18dvh!important;
+}
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat-thread{
+ max-height:none!important;min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important;
+}
+@media(min-width:600px){
+ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"].comments{
+  inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;
+  border:0!important;border-radius:0!important;padding:20px max(calc((100vw - 680px)/2),18px)!important;
+ }
+}
