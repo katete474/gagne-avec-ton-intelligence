@@ -1820,6 +1820,20 @@ setInterval(async()=>{const feed=$('feed');const connection=navigator.connection
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
 loadFeed().catch(e=>{feedLoading=false;console.warn('Démarrage du fil ALBERT-KA',e);showFeedStatus('Le fil vidéo n’a pas pu démarrer. Touchez Réessayer.',true,true);scheduleFeedRetry()});
+
+// La présentation reste visible 12 secondes pendant que le fil récupère les publications en arrière-plan.
+(function startAkLaunchSequence(){
+ const splash=document.getElementById('akLaunchSplash');
+ if(!splash)return;
+ // La lecture audio est tentée immédiatement ; certains navigateurs mobiles exigent toutefois
+ // une première interaction de l'utilisateur avant d'autoriser le son.
+ try{window.startBirthdayMusic?.()}catch(error){console.info('Musique d’accueil en attente d’autorisation du navigateur',error)}
+ window.akLaunchSplashTimer=setTimeout(()=>{
+  splash.classList.add('ak-splash-hidden');
+  setTimeout(()=>splash.remove(),550);
+ },12000);
+})();
+
 // Synchronisation légère : une vérification espacée remplace le flux temps réel permanent.
 // Elle est suspendue lorsque l'application est masquée, hors ligne ou en mode économie de données.
 
