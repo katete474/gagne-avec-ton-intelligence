@@ -416,3 +416,9 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
   border:0!important;border-radius:0!important;padding:20px max(calc((100vw - 680px)/2),18px)!important;
  }
 }
+
+/* Photo du profil actif à côté de la recherche, sans déplacer le nom animé sur les vidéos. */
+.head-actions .header-profile-button{flex:0 0 30px!important;width:30px!important;height:30px!important;min-width:30px!important;padding:0!important;margin:0 2px 0 0!important;border:1px solid var(--gold)!important;border-radius:50%!important;overflow:hidden!important;display:grid;place-items:center!important;background:#263754!important;color:var(--gold)!important;font-size:10px!important;font-weight:900!important}
+.head-actions .header-profile-button.hidden{display:none!important}
+.header-profile-button img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.header-profile-button span{line-height:1}

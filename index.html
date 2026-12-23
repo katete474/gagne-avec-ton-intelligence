@@ -10,7 +10,7 @@
 <meta name="description" content="ALBERT-KA : regardez et partagez les plus beaux moments de célébration.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=10">
+<link rel="stylesheet" href="./app.css?v=11">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
@@ -18,7 +18,7 @@
 <header class="app-header">
 <div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div>
 <nav class="head-actions" aria-label="Menu principal">
-<button class="secondary search-menu-button" type="button" onclick="openFeedCreatorSearchPanel()" title="Rechercher un profil" aria-label="Rechercher un profil"><span>⌕</span><small>Recherche</small></button>
+<button class="secondary search-menu-button" type="button" onclick="openFeedCreatorSearchPanel()" title="Rechercher un profil" aria-label="Rechercher un profil"><span>⌕</span><small>Recherche</small></button><button id="headerActiveProfileButton" class="header-profile-button hidden" type="button" onclick="openCreatorSpace()" title="Mon profil" aria-label="Ouvrir mon profil"><span id="headerActiveProfileFallback">AK</span><img id="headerActiveProfileImage" alt="Photo de profil" hidden></button>
 <button class="secondary" type="button" onclick="openCreatorSpace()" title="Mon espace créateur" aria-label="Mon espace créateur"><span>●</span><small>Profil</small></button>
 <button class="secondary" type="button" onclick="openAkSharePanel()" title="Partager l’application" aria-label="Partager"><span>↗</span><small>Partager</small></button>
 <button class="secondary" type="button" onclick="openAkMusicPanel()" title="Musique" aria-label="Musique"><span>♫</span><small>Musique</small></button>
@@ -199,7 +199,7 @@
   // Le bouton + est directement enfant de body : aucun déplacement JavaScript n'est nécessaire.
 })();
 </script>
-<script type="module" src="./app.js?v=7"></script>
+<script type="module" src="./app.js?v=8"></script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service worker indisponible',e)))}
 const welcome=document.getElementById('welcomeBanner');
