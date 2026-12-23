@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://katete474.github.io/gagne-avec-ton-intelligence/sitemap.xml
