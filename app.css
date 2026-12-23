@@ -216,3 +216,41 @@ label{display:block;margin-top:8px;color:#e3eaf5;font-size:12px;font-weight:750}
 }
 
 @media(max-width:390px){.reel-action-dock button{max-width:none;min-width:0}.creator-name-orbit{left:11px;top:-15px}}
+
+/* Navigation supérieure et chat ALBERT-KA */
+.app-header{flex:0 0 auto;height:auto;min-height:0;padding:6px 9px 7px;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.app-header .brand{min-height:34px;flex:0 0 auto}
+.head-actions{width:100%;max-width:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;overflow:visible;padding:0}
+.head-actions button{width:100%;height:39px;min-width:0;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #354967;border-radius:9px;background:#17263d;color:#f4f7ff;white-space:nowrap}
+.head-actions button>span{font-size:15px;line-height:16px}
+.head-actions button small{display:block;font-size:8px;line-height:10px;font-weight:750;color:#d5deed}
+.comments:not(.hidden){position:fixed!important;inset:7px 7px calc(7px + env(safe-area-inset-bottom))!important;z-index:120!important;display:flex!important;flex-direction:column;gap:10px;overflow:hidden!important;padding:14px!important;border:1px solid #405575;border-radius:18px;background:#0a1424!important;box-shadow:0 12px 48px #000d}
+.comments .comment-identity{flex:0 0 auto;padding:7px 10px;border-radius:9px;background:#182a43}
+.comments [id^="comments-list-"]{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:5px 2px}
+.comments .comment{padding:10px 9px!important;margin:5px 0;border:1px solid #2a3d58;border-radius:10px;background:#111f33;font-size:13px!important;line-height:1.45}
+.comments .comment b{display:block;margin-bottom:4px;color:#ffdc83}
+.comments .comment-form{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;margin:0;padding-top:10px;border-top:1px solid #30435f}
+.comments .comment-form textarea{width:100%;min-height:86px;max-height:24vh;resize:vertical;padding:12px;font-size:15px;line-height:1.4}
+.comments .form-action-row{display:flex;flex-wrap:nowrap;gap:8px;margin:0}
+.comments .form-action-row button{min-width:0;min-height:44px;flex:1}
+.comments .comment-panel-close{flex:0 0 auto!important}
+.comment-send-status{flex:0 0 auto;padding:8px;border-radius:8px;background:#18344a;color:#d8f4e4;font-size:12px}
+.chat-screen{display:flex;flex-direction:column;gap:12px}
+.chat-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0 12px;border-bottom:1px solid #30435f}
+.chat-topbar h2{margin:3px 0 0;font-size:18px;line-height:1.25}
+.chat-kicker{font-size:9px;letter-spacing:1px;color:#ffd166;font-weight:900}
+.chat-close{min-height:40px;white-space:nowrap}
+.chat-identity{padding:9px 11px;border-radius:10px;background:#172941;color:#f4d98e;font-size:12px}
+.chat-thread{flex:1 1 auto;min-height:120px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding:10px;border:1px solid #2a3d58;border-radius:13px;background:#0b1728}
+.chat-thread .comment{max-width:92%;padding:10px!important;margin:7px 0;border:1px solid #30435f;border-radius:12px;background:#172941;font-size:13px!important;line-height:1.45}
+.chat-thread .comment b{display:block;margin-bottom:4px;color:#ffdc83}
+.chat-thread .comment small{display:block;margin-top:5px}
+.chat-composer{flex:0 0 auto;padding:11px;border:1px solid #354967;border-radius:14px;background:#111f33}
+.chat-composer label{display:block;margin-bottom:7px;font-size:12px;font-weight:800;color:#f3d78d}
+.chat-composer textarea{width:100%;min-height:90px;max-height:25vh;resize:vertical;padding:12px;font-size:15px;line-height:1.45}
+.chat-compose-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.chat-private-note{font-size:10px;color:#aebbd0}
+.chat-send{min-height:44px;padding:0 18px;border:1px solid #ffe08a;border-radius:11px;background:linear-gradient(135deg,#ffe18c,#f4b83f);color:#172238;font-weight:950}
+#privateMessageNotice{flex:0 0 auto;margin:0}
+@media(min-width:600px){.app-header{flex-direction:row;align-items:center;gap:14px}.head-actions{width:auto;min-width:380px}.head-actions button{height:42px}.chat-thread{max-height:55vh}}
+@media(max-height:620px){.app-header{padding:4px 7px;gap:4px}.head-actions button{height:34px}.head-actions button small{font-size:7px}.chat-thread{max-height:34vh}.chat-composer textarea{min-height:65px}}
