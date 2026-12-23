@@ -39,7 +39,7 @@
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=16">
+<link rel="stylesheet" href="./app.css?v=17">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
@@ -244,7 +244,47 @@
   // Le bouton + est directement enfant de body : aucun déplacement JavaScript n'est nécessaire.
 })();
 </script>
-<script type="module" src="./app.js?v=16"></script>
+<script>
+(function(){
+ function loadApp(){
+  if(window.__akAppLoaded)return;
+  window.__akAppLoaded=true;
+  var app=document.createElement('script');
+  app.src='./app.js?v=17';
+  app.async=false;
+  app.onerror=function(){
+   var feed=document.getElementById('feed');
+   if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';
+  };
+  document.head.appendChild(app);
+ }
+ function loadSdk(url,fallback){
+  var script=document.createElement('script'),finished=false,timer;
+  function fail(){
+   if(finished)return;
+   finished=true;clearTimeout(timer);script.onerror=null;script.onload=null;
+   if(script.parentNode)script.parentNode.removeChild(script);
+   if(fallback)loadSdk(fallback,null);
+   else{
+    var feed=document.getElementById('feed');
+    if(feed)feed.innerHTML='<div class="feed-status feed-error">Connexion vidéo indisponible. Vérifiez votre connexion puis rechargez ALBERT-KA.<button type="button" onclick="location.reload()">Recharger</button></div>';
+   }
+  }
+  script.src=url;
+  script.onload=function(){
+   if(finished)return;
+   if(window.supabase&&typeof window.supabase.createClient==='function'){
+    finished=true;clearTimeout(timer);loadApp();
+   }else fail();
+  };
+  script.onerror=fail;
+  timer=setTimeout(fail,12000);
+  document.head.appendChild(script);
+ }
+ loadSdk('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.90.1/dist/umd/supabase.min.js',
+         'https://unpkg.com/@supabase/supabase-js@2.90.1/dist/umd/supabase.min.js');
+})();
+</script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service worker indisponible',e)))}
 </script>
