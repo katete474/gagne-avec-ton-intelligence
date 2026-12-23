@@ -39,10 +39,21 @@
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=15">
+<link rel="stylesheet" href="./app.css?v=16">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
+<div id="akLaunchSplash" role="status" aria-label="Bienvenue dans ALBERT-KA">
+ <div class="ak-splash-content">
+  <div class="ak-splash-logo">AK</div>
+  <div class="ak-splash-brand">ALBERT-KA</div>
+  <h1>Les plus beaux moments de célébration</h1>
+  <p>Anniversaires · Mariages · Fêtes familiales · Célébrations scolaires</p>
+  <div class="ak-splash-loader"><span></span></div>
+  <small>Préparation de vos vidéos…</small>
+ </div>
+</div>
+
 <main class="wrap reels-app">
 <header class="app-header">
 <div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div>
@@ -243,7 +254,7 @@
   // Le bouton + est directement enfant de body : aucun déplacement JavaScript n'est nécessaire.
 })();
 </script>
-<script type="module" src="./app.js?v=13"></script>
+<script type="module" src="./app.js?v=14"></script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service worker indisponible',e)))}
 </script>
