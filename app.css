@@ -484,3 +484,12 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 #feedCreatorSearchPanel{position:relative;z-index:30;flex:0 0 auto;pointer-events:auto}
 #feedCreatorSearch input,#feedCreatorSearch button{min-height:38px;touch-action:manipulation;pointer-events:auto}
 #feedCreatorSearch button{flex:0 0 auto}
+
+
+/* Recherche ALBERT-KA : résultats immédiatement lisibles et contrastés. */
+.creator-search-result{font-weight:800!important;color:#f7f9ff!important;text-align:left!important}
+.creator-search-result b,.creator-search-result strong,.creator-list-item b,#adminCreatorResults b{font-weight:900!important;color:#fff!important;letter-spacing:.1px}
+.creator-search-result strong{font-size:13px!important;line-height:1.45!important}
+.creator-search-result small,.creator-list-item p{font-weight:750!important;color:#e1e9f5!important}
+#existingProfileResults,#creatorResultsList,#adminCreatorResults,#myVideosResults{font-weight:750}
+#existingProfileResults .creator-search-result,#creatorResultsList .creator-search-result{width:100%;min-height:84px}
