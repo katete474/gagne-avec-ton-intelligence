@@ -1805,3 +1805,7 @@ window.addEventListener('online',()=>{if(!feedLoading&&!feedFinished&&feedOffset
 const syncNetworkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
 syncNetworkInfo?.addEventListener?.('change',()=>{const profile=akNetworkProfile();feedPageSize=profile.weak?8:(profile.medium?12:16);scheduleSilentVideoSync();});
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
+
+
+// Restaurer immédiatement la photo du profil déjà actif dans l'en-tête.
+updateHeaderActiveProfile();
