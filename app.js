@@ -499,7 +499,7 @@ async function searchFeedCreator(){
   if(requestId!==feedCreatorSearchRequest)return;box.innerHTML='';
   if(!matches.length){showFeedStatus('Aucune vidéo trouvée pour « '+queryText+' ». Vérifiez le nom et réessayez.');feedLoading=false;feedFinished=true;return}
   for(let i=matches.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[matches[i],matches[j]]=[matches[j],matches[i]]}
-  clearFeedStatus();matches.forEach((item,index)=>box.appendChild(createVideoCard(item,index<3?'auto':'metadata')));
+  clearFeedStatus();matches.forEach((item,index)=>box.appendChild(createVideoCard(item,index===0?'auto':'metadata')));
   feedOffset=matches.length;feedLoading=false;feedFinished=true;box.scrollTop=0;
   const count=$('feedCount');if(count)count.textContent=matches.length+' vidéo(s) de '+(matches[0]?.nom_createur||queryText);
   observeReelsVideos();
@@ -758,10 +758,10 @@ async function loadMoreFeed(first=false){
  clearFeedStatus();
  // Le catalogue entier a déjà été mélangé : les anciennes et nouvelles vidéos ont la même chance.
  // Afficher et démarrer la première vidéo immédiatement, sans attendre les autres cartes.
- const firstCard=createVideoCard(data[0],(akNetworkProfile().weak||akNetworkProfile().medium)?'metadata':'auto');
+ const firstCard=createVideoCard(data[0],'auto');
  const firstPlayer=firstCard.dataset.mediaType==='photo'?null:firstCard.querySelector('video');
  if(firstPlayer){
-  const weakNetwork=akNetworkProfile().weak||akNetworkProfile().medium;firstPlayer.muted=true;firstPlayer.autoplay=true;firstPlayer.playsInline=true;firstPlayer.setAttribute('autoplay','');firstPlayer.setAttribute('playsinline','');firstPlayer.preload=weakNetwork?'metadata':'auto';firstPlayer.setAttribute('preload',weakNetwork?'metadata':'auto');firstPlayer.setAttribute('fetchpriority',weakNetwork?'low':'high');
+  const weakNetwork=akNetworkProfile().weak||akNetworkProfile().medium;firstPlayer.muted=true;firstPlayer.autoplay=true;firstPlayer.playsInline=true;firstPlayer.setAttribute('autoplay','');firstPlayer.setAttribute('playsinline','');firstPlayer.preload='auto';firstPlayer.setAttribute('preload','auto');firstPlayer.setAttribute('fetchpriority','high');
 
   firstPlayer.addEventListener('error',()=>{firstPlayer.controls=true;const hint=firstCard.querySelector('.sound-hint');if(hint){hint.textContent='Lecture automatique indisponible · utilisez ▶ pour réessayer';hint.classList.add('sound-ready')}console.warn('La première vidéo rencontre une erreur média :',firstPlayer.error?.code,firstPlayer.currentSrc)},{once:true});
  }
@@ -984,7 +984,7 @@ function observeReelsVideos(){
  if(!('IntersectionObserver' in window)){if(videos[0])activateSound(videos[0]);videos.forEach((v,i)=>{if(i>0)v.preload='metadata'});return}
  // Précharge uniquement les vidéos proches de l'écran, jamais tout le catalogue à la fois.
  const connection=navigator.connection||{};
- const saveData=!!(connection.saveData||/2g|3g/.test(connection.effectiveType||''));
+ const saveData=false; // Précharger uniquement le prochain lecteur : priorité à la continuité, sans charger tout le fil.
  // Précharger seulement les vidéos vraiment proches pour éviter de saturer les petits forfaits mobiles.
  if(!saveData){prefetchObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.preload='auto';prefetchObserver.unobserve(entry.target)}})},{root:feed,rootMargin:'240px 0px',threshold:0});videos.forEach(v=>prefetchObserver.observe(v));}
  const resetReelToStart=v=>{
@@ -1029,7 +1029,7 @@ function observeReelsVideos(){
   active.preload='auto';active.setAttribute('preload','auto');active.setAttribute('fetchpriority','high');
   for(let offset=1;offset<=prefetchCount;offset++){
    const upcoming=videos[index+offset];if(!upcoming)continue;
-   const mode=(network.weak||network.medium)?'metadata':'auto';
+   const mode='auto';
    upcoming.preload=mode;upcoming.setAttribute('preload',mode);upcoming.setAttribute('fetchpriority','low');
    if(upcoming.readyState===0&&upcoming.networkState===HTMLMediaElement.NETWORK_EMPTY){try{upcoming.load()}catch(preloadError){console.info('Préchargement différé',preloadError)}}
   }
