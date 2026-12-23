@@ -1524,13 +1524,13 @@ if('serviceWorker' in navigator){
   }catch(error){console.info('Synchronisation automatique des mises à jour différée',error)}
  });
 }
-// Accès discret : cinq pressions rapides n’importe où ouvrent l’administration (protégée par son code).
+// Accès discret : dix pressions rapides n’importe où dans l’application ouvrent l’administration (protégée par son code).
 let adminGlobalTapCount=0,adminGlobalTapTimer=null;
 document.addEventListener('click',event=>{
  if(!$('adminCard')?.classList.contains('hidden'))return;
  adminGlobalTapCount++;
  clearTimeout(adminGlobalTapTimer);
- if(adminGlobalTapCount>=5){adminGlobalTapCount=0;event.preventDefault();event.stopImmediatePropagation();openAdmin();return;}
+ if(adminGlobalTapCount>=10){adminGlobalTapCount=0;event.preventDefault();event.stopImmediatePropagation();openAdmin();return;}
  adminGlobalTapTimer=setTimeout(()=>{adminGlobalTapCount=0},4000);
 },true);
 let adminFeedReturnState=null;
