@@ -289,6 +289,34 @@ function showSubmitToast(message,isError=false){
  window.submitToastTimer=setTimeout(()=>{toast.style.opacity='0';setTimeout(()=>toast.remove(),250)},isError?4500:2000);
 }
 
+function loadTusClient(){
+ if(window.tus&&typeof window.tus.Upload==='function')return Promise.resolve(window.tus);
+ if(window.__akTusPromise)return window.__akTusPromise;
+ window.__akTusPromise=new Promise((resolve,reject)=>{
+  const urls=[
+   'https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/lib.es5/browser/index.min.js',
+   'https://unpkg.com/tus-js-client@4.3.1/lib.es5/browser/index.min.js'
+  ];
+  let index=0;
+  const next=()=>{
+   if(index>=urls.length){reject(new Error('Bibliothèque de transfert indisponible'));return}
+   const script=document.createElement('script'),url=urls[index++];
+   let finished=false;
+   const timer=setTimeout(()=>finish(false),12000);
+   function finish(ok){
+    if(finished)return;finished=true;clearTimeout(timer);
+    script.onload=null;script.onerror=null;
+    if(ok&&window.tus&&typeof window.tus.Upload==='function')resolve(window.tus);
+    else{if(script.parentNode)script.parentNode.removeChild(script);next()}
+   }
+   script.onload=()=>finish(true);
+   script.onerror=()=>finish(false);
+   script.src=url;document.head.appendChild(script);
+  };
+  next();
+ });
+ return window.__akTusPromise;
+}
 async function uploadVideoReliably(file,filePath){
  const contentType=file.type||'video/mp4';
  if(file.size<=6*1024*1024){
@@ -300,10 +328,10 @@ async function uploadVideoReliably(file,filePath){
  if(sessionError||!session?.access_token)throw new Error('Session visiteur expirée. Rechargez l’application puis réessayez.');
  let TusUpload;
  try{
-  const tusModule=await import('https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/+esm');
-  TusUpload=tusModule.Upload||tusModule.default?.Upload;
+  const tusModule=await loadTusClient();
+  TusUpload=tusModule.Upload;
   if(typeof TusUpload!=='function')throw new Error('Export Upload introuvable');
- }catch(e){throw new Error('Le module de transfert navigateur ne se charge pas. Vérifiez Internet puis réessayez.');}
+ }catch(e){throw new Error('Le transfert sécurisé ne se charge pas dans ce navigateur. Vérifiez Internet puis réessayez.');}
  if(!(file instanceof Blob))throw new Error('Le fichier sélectionné n’est pas reconnu par le navigateur. Choisissez à nouveau la vidéo dans votre galerie.');
  return await new Promise((resolve,reject)=>{
   let settled=false;
