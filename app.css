@@ -286,3 +286,14 @@ label{display:block;margin-top:8px;color:#e3eaf5;font-size:12px;font-weight:750}
 #myVideosCard .admin-top h2,#privateInboxCard .admin-top h2,.creator-overlay .admin-top h2{min-width:0;font-size:18px}
 #myVideosCard button,#privateInboxCard button,.creator-overlay button{max-width:100%}
 @media(min-width:600px){.app-header{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:16px!important}.app-header .brand{width:auto!important;flex:0 1 auto!important}.head-actions{width:min(68%,600px)!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-rows:44px!important}.head-actions button{height:44px!important;min-height:44px!important}.ak-utility-panel{inset:4vh max(calc((100vw - 560px)/2),16px)!important;border:1px solid #344762!important;border-radius:18px!important;max-height:92vh!important}}
+
+/* Chaque commande supérieure devient un écran autonome : aucun autre bouton ne reste visible. */
+body.ak-exclusive-panel-mode{overflow:hidden!important}
+body.ak-exclusive-panel-mode .reels-app{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;display:block!important;padding:0!important;margin:0!important}
+body.ak-exclusive-panel-mode .reels-app>:not([data-ak-exclusive-visible="true"]){display:none!important}
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"]{position:fixed!important;inset:0!important;z-index:20000!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;margin:0!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;padding:calc(16px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))!important;background:#080f1e!important}
+body.ak-exclusive-panel-mode .reels-app>#akSharePanel[data-ak-exclusive-visible="true"],body.ak-exclusive-panel-mode .reels-app>#akMusicPanel[data-ak-exclusive-visible="true"]{display:flex!important;flex-direction:column!important}
+body.ak-exclusive-panel-mode .reels-app>#privateMessageCard[data-ak-exclusive-visible="true"]{display:flex!important;flex-direction:column!important}
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .admin-top{position:sticky!important;top:0!important;z-index:10!important;padding-top:5px!important;background:#080f1e!important}
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] button{touch-action:manipulation}
+@media(min-width:600px){body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"]{inset:3vh max(calc((100vw - 620px)/2),16px)!important;width:auto!important;height:94vh!important;max-height:94vh!important;border:1px solid #354967!important;border-radius:18px!important;padding:20px!important}}
