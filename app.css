@@ -188,17 +188,17 @@ label{display:block;margin-top:8px;color:#e3eaf5;font-size:12px;font-weight:750}
 .video-body .actions{display:none!important}
 .reel-action-dock{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .reel-action-dock::-webkit-scrollbar{display:none}
-.reel-action-dock button{flex:1 1 0;min-width:0;max-width:25%;height:31px;padding:4px 5px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:9px;line-height:1.1}
+.reel-action-dock button{flex:1 1 0;min-width:0;max-width:none;height:31px;padding:4px 5px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:9px;line-height:1.1}
 .reel-action-dock button:disabled{opacity:.4}
 #plusBtn{bottom:calc(50px + env(safe-area-inset-bottom))!important;right:9px!important}
 .reel-nav-controls{bottom:calc(91px + env(safe-area-inset-bottom))!important}
 
 /* Nom du créateur : couleur renouvelée chaque seconde, en orbite autour de la photo */
-.video-body .creator{position:relative;display:block;width:154px;height:92px;margin:0 0 5px 0;padding:0}
+.video-body .creator{position:relative;display:block;width:154px;height:106px;margin:0 0 5px 0;padding:0}
 .video-body .creator .avatar{position:absolute;left:50px;top:24px;width:38px;height:38px;min-width:38px;z-index:2;box-shadow:0 0 0 2px #ffffff20}
-.creator-name-orbit{position:absolute;left:11px;top:-1px;width:116px;height:116px;z-index:3;pointer-events:none;animation:akCreatorOrbit 8s linear infinite}
+.creator-name-orbit{position:absolute;left:11px;top:-15px;width:116px;height:116px;z-index:3;pointer-events:none;animation:akCreatorOrbit 8s linear infinite}
 .creator-name-link{position:absolute;left:50%;top:0;max-width:145px;transform:translateX(-50%);padding:3px 7px;border:1px solid #ffffff55;border-radius:999px;background:#091321ef;color:#fff;font-size:10px;font-weight:950;line-height:1.15;white-space:nowrap;text-shadow:0 1px 5px #000;pointer-events:auto;animation:akCreatorColor 6s steps(1,end) infinite,akCreatorCounterOrbit 8s linear infinite}
-.creator-meta{position:absolute;left:0;top:70px;display:block;color:#d7e0ef;font-size:9px;text-shadow:0 1px 4px #000}
+.creator-meta{position:absolute;left:0;top:83px;display:block;color:#d7e0ef;font-size:9px;text-shadow:0 1px 4px #000}
 @keyframes akCreatorOrbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes akCreatorCounterOrbit{from{transform:translateX(-50%) rotate(0deg)}to{transform:translateX(-50%) rotate(-360deg)}}
 @keyframes akCreatorColor{
@@ -214,3 +214,5 @@ label{display:block;margin-top:8px;color:#e3eaf5;font-size:12px;font-weight:750}
  .reel-action-dock button{font-size:8px;padding:4px 3px}
  .video-body .creator{transform:scale(.94);transform-origin:left top;margin-bottom:0}
 }
+
+@media(max-width:390px){.reel-action-dock button{max-width:none;min-width:0}.creator-name-orbit{left:11px;top:-15px}}
