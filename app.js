@@ -1902,7 +1902,7 @@ ensureVisitorSession().then(async()=>{await recordDailyAppOpen();if(!getActiveCr
 loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
 window.addEventListener('online',()=>{if(!feedLoading&&!feedFinished&&feedOffset===0)scheduleFeedRetry()});
 const syncNetworkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-syncNetworkInfo?.addEventListener?.('change',()=>{const profile=akNetworkProfile();feedPageSize=profile.weak?8:(profile.medium?12:16);scheduleSilentVideoSync();});
+syncNetworkInfo?.addEventListener?.('change',()=>{const profile=akNetworkProfile();feedPageSize=profile.lowMemory?2:(profile.weak?2:(profile.medium?3:5));scheduleSilentVideoSync();});
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
 
 
