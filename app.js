@@ -828,7 +828,7 @@ $('reelNext')?.addEventListener('click',()=>{const c=getVisibleReelCard();if(c)n
 $('reelLike')?.addEventListener('click',()=>{const c=getVisibleReelCard(),b=c?.querySelector('[data-action="like"]');if(c&&b)reactVideo(c.dataset.videoId,b)});
 $('reelComments')?.addEventListener('click',()=>{const c=getVisibleReelCard(),b=c?.querySelector('[data-action="comments"]');if(c&&b)toggleComments(c.dataset.videoId)});
 $('reelPrivate')?.addEventListener('click',()=>{const c=getVisibleReelCard();if(c)openPrivateMessage(c.dataset.videoId)});
-$('reelShare')?.addEventListener('click',async()=>{const c=getVisibleReelCard();if(!c)return;const id=c.dataset.videoId;if(!id)return;const v=c.querySelector('video'),shareUrl=new URL(location.href);shareUrl.search='';shareUrl.hash='';shareUrl.searchParams.set('video',id);const link=shareUrl.toString(),wasPlaying=!!v&&!v.paused&&!v.ended;if(v)v.pause();window.startBirthdayMusic?.();try{const shareData={title:'ALBERT-KA — '+(c.querySelector('.caption')?.textContent||'Vidéo'),text:'Regardez cette vidéo directement dans ALBERT-KA :',url:link};if(navigator.share&&(!navigator.canShare||navigator.canShare(shareData)))await navigator.share(shareData);else if(navigator.clipboard){await navigator.clipboard.writeText(link);alert('Lien direct de cette vidéo copié. Il ouvrira ALBERT-KA sur cette vidéo.')}else{const input=document.createElement('textarea');input.value=link;input.style.position='fixed';input.style.opacity='0';document.body.appendChild(input);input.select();document.execCommand('copy');input.remove();alert('Lien direct de cette vidéo copié.')}}catch(e){if(e?.name!=='AbortError')console.warn('Partage impossible',e)}finally{window.stopBirthdayMusic?.();if(wasPlaying&&v?.isConnected){const p=v.play();if(p?.catch)p.catch(()=>{})}}});
+$('reelShare')?.addEventListener('click',()=>{const c=getVisibleReelCard();if(c)openAkSharePanel(c.dataset.videoId)});
 $('reelDownload')?.addEventListener('click',()=>{const c=getVisibleReelCard(),b=c?.querySelector('.download-video');if(b)downloadVideo(b)});
 let reelNavigationLock=false;
 async function navigateReel(direction,currentCard){
@@ -1028,13 +1028,21 @@ function observeReelsVideos(){
 }
 
 async function refreshVideoCounters(id){const r=await db.functions.invoke('albertka-feed',{body:{action:'counters',video_ids:[id]}});if(r.error||r.data?.error)throw r.error||new Error(r.data.error);const v=r.data?.counters?.[0]||{};if($('likes-'+id))$('likes-'+id).textContent=Number(v.likes)||0;if($('comment-count-'+id))$('comment-count-'+id).textContent=Number(v.comments)||0;const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');if(card){const b=card.querySelector('[data-action="like"]');if(b){b.classList.toggle('liked',!!v.liked);b.setAttribute('aria-pressed',String(!!v.liked));b.firstChild.textContent=v.liked?'♥ ':'♡ '}syncReelActionDock(card)}}
-window.openAkSharePanel=()=>{pauseFeedForCreatorProfile();$('akMusicPanel')?.classList.add('hidden');$('akSharePanel')?.classList.remove('hidden');$('akShareNotice')?.classList.add('hidden')};
-window.closeAkSharePanel=()=>{$('akSharePanel')?.classList.add('hidden');window.stopBirthdayMusic?.();resumeFeedAfterCreatorProfile()};
+let akShareTargetUrl='https://katete474.github.io/gagne-avec-ton-intelligence/',akShareTargetTitle='ALBERT-KA';
+window.openAkSharePanel=(videoId=null)=>{
+ pauseFeedForCreatorProfile();$('akMusicPanel')?.classList.add('hidden');
+ akShareTargetUrl='https://katete474.github.io/gagne-avec-ton-intelligence/';akShareTargetTitle='ALBERT-KA';
+ if(videoId){const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(videoId))+'"]');const url=new URL(akShareTargetUrl);url.searchParams.set('video',String(videoId));akShareTargetUrl=url.toString();akShareTargetTitle='ALBERT-KA — '+(card?.querySelector('.caption')?.textContent?.trim().slice(0,90)||'Vidéo de célébration')}
+ const heading=$('akSharePanel')?.querySelector('h2');if(heading)heading.textContent=videoId?'Partager cette vidéo':'Partager l’application';
+ const wa=$('akShareWhatsapp');if(wa)wa.href='https://wa.me/?text='+encodeURIComponent('Découvrez '+akShareTargetTitle+' dans ALBERT-KA : '+akShareTargetUrl);
+ $('akSharePanel')?.classList.remove('hidden');$('akShareNotice')?.classList.add('hidden')
+};
+window.closeAkSharePanel=()=>{$('akSharePanel')?.classList.add('hidden');window.stopBirthdayMusic?.();akShareTargetUrl='https://katete474.github.io/gagne-avec-ton-intelligence/';akShareTargetTitle='ALBERT-KA';resumeFeedAfterCreatorProfile()};
 window.openAkMusicPanel=()=>{pauseFeedForCreatorProfile();$('akSharePanel')?.classList.add('hidden');$('akMusicPanel')?.classList.remove('hidden')};
 window.closeAkMusicPanel=()=>{$('akMusicPanel')?.classList.add('hidden');window.stopBirthdayMusic?.();resumeFeedAfterCreatorProfile()};
-window.copyAkAppLink=async()=>{const url='https://katete474.github.io/gagne-avec-ton-intelligence/';try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);else{const field=document.createElement('textarea');field.value=url;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw new Error('Copie non autorisée par le navigateur.')}showMsg('akShareNotice','Lien ALBERT-KA copié. Vous pouvez le coller dans WhatsApp ou ailleurs.')}catch(e){showMsg('akShareNotice','Copie impossible : '+e.message,true)}};
+window.copyAkAppLink=async()=>{const url=akShareTargetUrl;try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);else{const field=document.createElement('textarea');field.value=url;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw new Error('Copie non autorisée par le navigateur.')}showMsg('akShareNotice','Lien copié. Vous pouvez le coller dans WhatsApp ou ailleurs.')}catch(e){showMsg('akShareNotice','Copie impossible : '+e.message,true)}};
 window.shareApp=async function(){
- const shareData={title:'ALBERT-KA',text:'Découvrez ALBERT-KA : regardez et partagez les plus beaux moments de célébration !',url:'https://katete474.github.io/gagne-avec-ton-intelligence/'};
+ const shareData={title:akShareTargetTitle||'ALBERT-KA',text:'Découvrez '+(akShareTargetTitle||'ALBERT-KA')+' : regardez et partagez les plus beaux moments de célébration !',url:akShareTargetUrl||'https://katete474.github.io/gagne-avec-ton-intelligence/'};
  const submitForm=document.getElementById('submitCard'),fromSubmit=!!submitForm&&!submitForm.classList.contains('hidden'),fromSharePanel=!!$('akSharePanel')&&!$('akSharePanel').classList.contains('hidden');
  const ownsPause=!fromSubmit&&!fromSharePanel&&!creatorProfileReturnState;if(ownsPause)pauseFeedForCreatorProfile();
  window.startBirthdayMusic?.();
