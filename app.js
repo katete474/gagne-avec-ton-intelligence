@@ -1627,15 +1627,17 @@ window.adminPinSetup=async()=>{const token=$('adminActivation').value.trim(),pin
 window.adminLogout=async()=>{adminRequestId++;await db.auth.signOut();adminUser=null;isAdmin=false;$('adminPanel').classList.add('hidden');$('adminLogin').classList.remove('hidden');$('adminPin').value='';closeAdmin()};
 async function restoreAdmin(){const panelWasHidden=$('adminPanel').classList.contains('hidden');const {data:{session}}=await db.auth.getSession();if(!session){isAdmin=false;return}const ok=await checkAdmin();if(ok){isAdmin=true;$('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');await loadStats();if(panelWasHidden){activeTab='videos';await adminTab('videos',document.querySelector('#adminPanel .tabs button'))}}else{isAdmin=false;$('adminPanel').classList.add('hidden');$('adminLogin').classList.remove('hidden')}}
 function localDayKey(date=new Date()){const bucket=new Date(date);if(bucket.getHours()>=23)bucket.setDate(bucket.getDate()+1);const y=bucket.getFullYear(),m=String(bucket.getMonth()+1).padStart(2,'0'),d=String(bucket.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
+async function adminUsersRequest(action,payload={}){const {data,error}=await db.functions.invoke('albertka-admin-users',{body:{action,...payload}});if(error){let message=error.message;try{const j=await error.context?.json();if(j?.error)message=j.error}catch(_){}throw new Error(data?.error||message)}if(data?.error)throw new Error(data.error);return data||{}}
 async function loadStats(){
- const [v,p,c,daily,l,u]=await Promise.all([
+ const [v,p,c,daily,l,uResult]=await Promise.all([
   db.from('videos').select('id',{count:'exact',head:true}),
   db.from('demandes_paiement').select('id',{count:'exact',head:true}).eq('statut','en_attente'),
   db.from('commentaires').select('id',{count:'exact',head:true}).eq('statut','publie'),
   db.rpc('admin_daily_open_stats'),
   db.from('reactions').select('id',{count:'exact',head:true}).eq('type','jaime'),
-  db.from('createurs').select('id',{count:'exact',head:true})
+  adminUsersRequest('count')
  ]);
+ const u={count:uResult.count||0};
  const today=(daily.data||[]).find(x=>x.jour===localDayKey());
  $('stats').innerHTML=
   '<div class="stat"><b>'+(v.count||0)+'</b><span class="small muted">Publications</span></div>'+
@@ -1734,8 +1736,8 @@ window.adminOpenCreator=async(id)=>{
  if(!isAdmin)return;
  const box=$('adminCreatorDetail');if(!box)return;
  box.innerHTML='<div class="notice">Chargement du profil et de ses publications…</div>';
- const {data:creator,error:ce}=await db.from('createurs').select('id,nom_affiche,avatar_url,created_at,owner_user_id,bloque').eq('id',id).maybeSingle();
- if(ce||!creator){box.textContent='Utilisateur introuvable : '+(ce?.message||'');return}
+ let creator;try{const result=await adminUsersRequest('detail',{creator_id:id});creator=result.creator}catch(error){box.textContent='Utilisateur introuvable : '+error.message;return}
+ if(!creator){box.textContent='Utilisateur introuvable.';return}
  let videos=[],videoFrom=0,videoPageSize=500;
  while(true){
   const {data:page,error}=await db.from('videos').select('id,titre,description,fichier_path,miniature_path,statut,created_at,categorie,duree_secondes').eq('createur_id',id).order('created_at',{ascending:false}).range(videoFrom,videoFrom+videoPageSize-1);
@@ -1810,14 +1812,13 @@ window.adminLoadAllUsers=async()=>{
  if(!isAdmin)return;
  const box=$('adminAllUsers');if(!box)return;
  box.innerHTML='<span class="small muted">Chargement de tous les utilisateurs…</span>';
- let users=[],from=0,size=500;
+ let users=[],offset=0;
  try{
   while(true){
-   const {data,error}=await db.from('createurs').select('id,nom_affiche,avatar_url,bloque').order('nom_affiche',{ascending:true}).range(from,from+size-1);
-   if(error)throw error;
-   users=users.concat(data||[]);
-   if(!data||data.length<size)break;
-   from+=size;
+   const result=await adminUsersRequest('list',{offset,limit:500});
+   users=users.concat(result.users||[]);
+   if(!result.has_more)break;
+   offset=result.next_offset||users.length;
   }
   box.innerHTML=users.length?users.map(u=>'<button type="button" class="admin-user-chip '+(u.bloque?'blocked':'')+'" title="'+(u.bloque?'Profil bloqué':'Ouvrir le dossier')+'" onclick="adminOpenCreator(\''+u.id+'\')">'+esc(u.nom_affiche||'Utilisateur sans nom')+'</button>').join(''):'Aucun utilisateur enregistré.';
   const title=document.createElement('p');title.className='small muted';title.textContent=users.length+' utilisateur(s)';box.prepend(title);
@@ -1830,15 +1831,11 @@ window.searchAdminCreators=async()=>{
  const q=$('adminCreatorSearch')?.value.trim()||'',box=$('adminCreatorResults');if(!box)return;
  if(q.length<2){box.textContent='Tapez au moins 2 lettres du nom.';return}
  box.textContent='Recherche de tous les profils correspondants…';
- const pattern=normalizeCreatorSearch(q);let all=[],from=0,pageSize=500;
  try{
-  while(true){
-   const {data:page,error}=await db.from('createurs').select('id,nom_affiche,avatar_url,created_at,bloque').order('nom_affiche',{ascending:true}).range(from,from+pageSize-1);
-   if(error)throw error;all=all.concat(page||[]);if(!page||page.length<pageSize)break;from+=pageSize;
-  }
- }catch(error){box.textContent='Recherche impossible : '+error.message;return}
- const data=all.map(p=>({...p,_score:creatorSearchScore(pattern,normalizeCreatorSearch(p.nom_affiche))})).filter(p=>p._score>=70).sort((a,b)=>b._score-a._score||String(a.nom_affiche||'').localeCompare(String(b.nom_affiche||''),'fr'));
- box.innerHTML=data.length?'<p class="small muted">'+data.length+' profil(s) trouvé(s). Sélectionnez le bon utilisateur :</p>'+data.map(p=>'<div class="creator-list-item"><div class="row" style="align-items:center;gap:10px">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover">':'<span style="width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#263754">👤</span>')+'<div class="grow"><b>'+esc(p.nom_affiche||'Profil sans nom')+'</b><p class="small muted">Profil créé le '+new Date(p.created_at).toLocaleDateString('fr-FR')+' · '+(p.bloque?'<b style="color:#ff9b9b">BLOQUÉ</b>':'Profil actif')+'</p></div></div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button type="button" onclick="adminOpenCreator(\''+p.id+'\')">VOIR PROFIL ET PUBLICATIONS</button><button type="button" class="secondary" onclick="adminToggleCreatorBlock(\''+p.id+'\','+(!p.bloque)+')">'+(p.bloque?'Débloquer':'Bloquer')+'</button><button type="button" class="danger" onclick="deleteCreatorPermanently(\''+p.id+'\')">Supprimer définitivement</button></div></div>').join(''):'Aucun profil trouvé pour ce nom.';
+  const result=await adminUsersRequest('search',{query:q});
+  const data=result.users||[];
+  box.innerHTML=data.length?'<p class="small muted">'+data.length+' profil(s) trouvé(s). Sélectionnez le bon utilisateur :</p>'+data.map(p=>'<div class="creator-list-item"><div class="row" style="align-items:center;gap:10px">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover">':'<span style="width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#263754">👤</span>')+'<div class="grow"><b>'+esc(p.nom_affiche||'Profil sans nom')+'</b><p class="small muted">Profil créé le '+new Date(p.created_at).toLocaleDateString('fr-FR')+' · '+(p.bloque?'<b style="color:#ff9b9b">BLOQUÉ</b>':'Profil actif')+'</p></div></div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button type="button" onclick="adminOpenCreator(\''+p.id+'\')">VOIR PROFIL ET PUBLICATIONS</button><button type="button" class="secondary" onclick="adminToggleCreatorBlock(\''+p.id+'\','+(!p.bloque)+')">'+(p.bloque?'Débloquer':'Bloquer')+'</button><button type="button" class="danger" onclick="deleteCreatorPermanently(\''+p.id+'\')">Supprimer définitivement</button></div></div>').join(''):'Aucun profil trouvé pour ce nom.';
+ }catch(error){box.textContent='Recherche impossible : '+error.message}
 };
 window.deleteCreatorPermanently=async(id)=>{if(!isAdmin)return alert('Accès administrateur refusé.');if(!confirm('SUPPRESSION DÉFINITIVE : ce profil, toutes ses vidéos, fichiers, commentaires, réactions, vues, messages privés, abonnements et preuves de paiement associés seront supprimés. Si ce profil est lié à un compte utilisateur dédié, ce compte sera également supprimé. Les statistiques quotidiennes historiques seront conservées. Cette action est irréversible. Continuer ?'))return;try{const {data,error}=await db.functions.invoke('albertka-admin-delete-creator',{body:{creator_id:id}});if(error){let detail=error.message;try{const j=await error.context?.json();if(j?.error)detail=j.error}catch{}throw new Error(detail)}if(data?.error)throw new Error(data.error);alert(data?.deleted_account?'Profil, publications et compte utilisateur supprimés définitivement.':'Profil et publications supprimés définitivement.');$('adminCreatorDetail').innerHTML='';await loadStats();await searchAdminCreators();loadFeed().catch(()=>{})}catch(e){alert('Suppression impossible : '+e.message)}};window.moderateComment=async(id,statut)=>{const {error}=await db.from('commentaires').update({statut}).eq('id',id);if(error)alert(error.message);else await adminTab('comments')};
 window.saveSettings=async()=>{const valeur={orange:$('orangeNo').value.trim(),airtel:$('airtelNo').value.trim(),nom:$('payee').value.trim(),tarif_minute_fc:Math.max(1,Number($('rate').value)||100)};const {error}=await db.from('parametres_plateforme').upsert({cle:'paiement',valeur},{onConflict:'cle'});if(error)alert('Erreur : '+error.message);else{paymentSettings=valeur;alert('Paramètres enregistrés.');renderPaymentInstructions()}};
