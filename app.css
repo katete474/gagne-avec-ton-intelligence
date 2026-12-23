@@ -436,3 +436,17 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 @media(min-width:600px){
  .video>.video-progress{left:18px!important;right:18px!important;width:calc(100% - 36px)!important;bottom:9px!important}
 }
+
+/* La photo du créateur est affichée en haut ; le nom animé reste sous la vidéo. */
+.video-body .creator .avatar{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+.head-actions .header-profile-button,.head-actions .header-profile-button.hidden{display:grid!important;visibility:visible!important}
+.video-body{padding-bottom:38px!important}
+.video>.video-progress{
+ left:12px!important;right:12px!important;bottom:8px!important;width:calc(100% - 24px)!important;
+ height:14px!important;padding:5px 0!important;z-index:18!important;opacity:.72!important;
+ background:linear-gradient(to right,rgba(95,220,160,.92) 0%,rgba(95,220,160,.92) var(--played,0%),rgba(255,255,255,.24) var(--played,0%),rgba(255,255,255,.24) 100%)!important;
+ transition:opacity .22s ease!important;
+}
+.video>.video-progress.ak-progress-hidden{opacity:0!important;pointer-events:none!important}
+.video>.video-progress:focus-visible{opacity:1!important;pointer-events:auto!important}
+@media(max-height:620px){.video-body{padding-bottom:34px!important}.video>.video-progress{bottom:6px!important}}
