@@ -1,23 +1,9 @@
-
-let createClient;
-try{
- const timeout=(ms)=>new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai dépassé')),ms));
- // Les deux CDN sont essayés en parallèle : on utilise le premier disponible.
- const loaded=await Promise.race([
-  Promise.any([
-   import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.90.1/+esm'),
-   import('https://esm.sh/@supabase/supabase-js@2.90.1')
-  ]),
-  timeout(18000)
- ]);
- ({createClient}=loaded);
-}catch(e){
- 
- 
+(function(){
+const createClient=window.supabase&&window.supabase.createClient;
+if(typeof createClient!=='function'){
  const feed=document.getElementById('feed');
- if(feed)feed.innerHTML='<div class="feed-status feed-error">Le module vidéo ne peut pas démarrer. Vérifiez Internet puis rechargez l’application.<button type="button" onclick="location.reload()">Recharger l’application</button></div>';
- console.error('Initialisation ALBERT-KA impossible :',e);
- throw e;
+ if(feed)feed.innerHTML='<div class="feed-status feed-error">Connexion technique indisponible. Vérifiez Internet puis rechargez ALBERT-KA.<button type="button" onclick="location.reload()">Recharger</button></div>';
+ throw new Error('SDK Supabase classique indisponible');
 }
 const SUPABASE_URL='https://gvuvtsbnxoqmbvjpfrjo.supabase.co';
 const SUPABASE_KEY='sb_publishable_D7LXRc7ILYmo3U1bxn74cg_51L0qcG8';
@@ -1869,3 +1855,5 @@ if(headerFeed&&!headerFeed.dataset.akHeaderAvatarSync){
  headerFeed.addEventListener('scroll',()=>{if(!headerFeed.__akHeaderAvatarFrame){headerFeed.__akHeaderAvatarFrame=requestAnimationFrame(()=>{headerFeed.__akHeaderAvatarFrame=0;syncHeaderAvatarWithVisibleVideo()})}},{passive:true});
 }
 updateHeaderActiveProfile();
+
+})();
