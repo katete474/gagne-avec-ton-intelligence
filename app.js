@@ -532,11 +532,21 @@ function createVideoCard(v,preload){
    if(!preload)preload=akNetworkProfile().weak?'none':'metadata';
   const url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   // Aucun téléchargement anticipé massif : seul le lecteur actif et ses deux voisins sont préparés.
-  card.className='video';card.dataset.videoId=v.id;card.dataset.createdAt=v.created_at||'';
+  card.className='video';card.dataset.videoId=v.id;card.dataset.createdAt=v.created_at||'';card.dataset.creatorId=v.createur_id||'';card.dataset.creatorName=v.createurs?.nom_affiche||v.nom_createur||'ALBERT-KA';card.dataset.creatorAvatar=v.createurs?.avatar_url||v.avatar_url||'';
   card.innerHTML='<video muted playsinline webkit-playsinline preload="'+preload+'" src="'+esc(url)+'"></video><input class="video-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Avancer ou reculer dans cette vidéo" title="Avancer ou reculer dans cette vidéo"><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'" data-avatar-fallback="'+esc((v.nom_createur||'ALBERT-KA').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK')+'">'+esc((v.nom_createur||'ALBERT-KA').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK')+'</div><span class="creator-name-orbit"><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button></span><small class="creator-meta">'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
   const isImagePublication=/\.(jpe?g|png|webp|gif|avif)(?:$|\?)/i.test(v.fichier_path||'');
   if(isImagePublication){card.dataset.mediaType='photo';const player=card.querySelector('video');player.removeAttribute('src');player.dataset.akPhoto='1';player.style.display='none';const image=document.createElement('img');image.src=url;image.alt=v.titre||'Photo de célébration';image.loading=preload==='auto'?'eager':'lazy';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';card.insertBefore(image,player);const bar=card.querySelector('.video-progress'),hint=card.querySelector('.sound-hint');if(bar)bar.style.display='none';if(hint)hint.style.display='none';const download=card.querySelector('.download-video');if(download){const ext=(String(v.fichier_path||'').split('.').pop()||'jpg').split('?')[0].toLowerCase();download.dataset.videoName=(v.titre||'photo-albert-ka')+'.'+(ext==='jpeg'?'jpg':ext)}}
   const reelVideo=card.querySelector('video'),progress=card.querySelector('.video-progress');
+  let progressHideTimer=null;
+  const revealProgress=()=>{
+   if(!progress)return;
+   progress.classList.remove('ak-progress-hidden');
+   clearTimeout(progressHideTimer);
+   progressHideTimer=setTimeout(()=>progress.classList.add('ak-progress-hidden'),2000);
+  };
+  ['pointerdown','touchstart','pointermove'].forEach(type=>card.addEventListener(type,revealProgress,{passive:true}));
+  card.addEventListener('keydown',revealProgress);
+  revealProgress();
   const updateProgress=()=>{
    if(!reelVideo||!progress)return;
    const duration=Number.isFinite(reelVideo.duration)&&reelVideo.duration>0?reelVideo.duration:0;
@@ -1172,17 +1182,34 @@ async function ensureVisitorSession(){let {data:{session},error:sessionError}=aw
 async function checkAdmin(){const {data:{session}}=await db.auth.getSession();const u=session?.user;if(!u)return false;const {data,error}=await db.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();if(error||!data)return false;adminUser=u;return true}
 const ACTIVE_CREATOR_PROFILE_KEY='albertka_active_creator_profile_v1';
 function getActiveCreatorProfile(){try{return JSON.parse(localStorage.getItem(ACTIVE_CREATOR_PROFILE_KEY)||'null')}catch(_){return null}}
-function updateHeaderActiveProfile(){
+const akHeaderCreatorCache=new Map();
+function paintHeaderCreator(profile){
  const button=$('headerActiveProfileButton'),image=$('headerActiveProfileImage'),fallback=$('headerActiveProfileFallback');
  if(!button||!image||!fallback)return;
- const profile=getActiveCreatorProfile();
- if(!profile?.id){button.classList.add('hidden');image.hidden=true;image.removeAttribute('src');fallback.textContent='AK';return}
  button.classList.remove('hidden');
- const initials=String(profile.nom_affiche||'AK').trim().split(/\\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK';
- fallback.textContent=initials;
- if(profile.avatar_url){image.src=profile.avatar_url;image.hidden=false;fallback.hidden=true;image.onerror=()=>{image.hidden=true;fallback.hidden=false}}
+ const name=String(profile?.nom_affiche||profile?.nom_createur||'ALBERT-KA');
+ fallback.textContent=name.trim().split(/\\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK';
+ const avatar=profile?.avatar_url||'';
+ if(avatar){if(image.src!==avatar)image.src=avatar;image.hidden=false;fallback.hidden=true;image.onerror=()=>{image.hidden=true;fallback.hidden=false}}
  else{image.hidden=true;image.removeAttribute('src');fallback.hidden=false}
 }
+function syncHeaderAvatarWithVisibleVideo(){
+ const card=getVisibleReelCard();
+ if(!card){const active=getActiveCreatorProfile();if(active?.id)paintHeaderCreator(active);return}
+ const creatorId=card.dataset.creatorId||'',name=card.dataset.creatorName||'ALBERT-KA';
+ const cached=akHeaderCreatorCache.get(creatorId);
+ if(cached){paintHeaderCreator(cached);return}
+ paintHeaderCreator({nom_affiche:name,avatar_url:card.dataset.creatorAvatar||''});
+ if(!creatorId||akHeaderCreatorCache.has(creatorId)||card.dataset.creatorAvatar)return;
+ akHeaderCreatorCache.set(creatorId,{nom_affiche:name,avatar_url:''});
+ db.from('createurs').select('id,nom_affiche,avatar_url').eq('id',creatorId).maybeSingle().then(({data,error})=>{
+  if(error||!data)return;
+  const profile={nom_affiche:data.nom_affiche||name,avatar_url:data.avatar_url||''};
+  akHeaderCreatorCache.set(creatorId,profile);
+  if(getVisibleReelCard()?.dataset.creatorId===creatorId)paintHeaderCreator(profile);
+ }).catch(()=>{});
+}
+function updateHeaderActiveProfile(){syncHeaderAvatarWithVisibleVideo()}
 function setActiveCreatorProfile(profile,code='',method='code'){try{if(profile?.id&&profile?.nom_affiche){localStorage.setItem(ACTIVE_CREATOR_PROFILE_KEY,JSON.stringify({id:profile.id,nom_affiche:profile.nom_affiche,avatar_url:profile.avatar_url||'',code:code||'',method:method||'code'}));}else localStorage.removeItem(ACTIVE_CREATOR_PROFILE_KEY)}catch(_){}updateHeaderActiveProfile()}
 function restoreActiveProfileForSubmit(){updateHeaderActiveProfile();const p=getActiveCreatorProfile();if(!p?.id||!p?.nom_affiche)return;window.selectedExistingCreatorProfile=p;window.selectedExistingCreatorMethod=p.method||'code';window.selectedExistingCreatorCode=p.code||''; $('submitCard').dataset.creatorMode='existing';$('existingProfileSearchBox').classList.remove('hidden');$('newProfileNameBox').classList.add('hidden');$('submitCreatorCodeBox').classList.add('hidden');$('submitExistingProfileBtn').classList.add('active');$('submitNewProfileBtn').classList.remove('active');$('existingProfileSelected').textContent='Profil actif sur ce téléphone : '+p.nom_affiche;$('submitProfileModeHint').textContent='Ce profil est déjà actif sur ce téléphone. Pour en changer, recherchez et sélectionnez un autre profil.';}
 window.selectedExistingCreatorProfile=null;window.selectedExistingCreatorMethod='';window.selectedExistingCreatorCode='';
@@ -1807,5 +1834,10 @@ syncNetworkInfo?.addEventListener?.('change',()=>{const profile=akNetworkProfile
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
 
 
-// Restaurer immédiatement la photo du profil déjà actif dans l'en-tête.
+// L'avatar de l'en-tête suit l'auteur de la vidéo actuellement affichée.
+const headerFeed=$('feed');
+if(headerFeed&&!headerFeed.dataset.akHeaderAvatarSync){
+ headerFeed.dataset.akHeaderAvatarSync='1';
+ headerFeed.addEventListener('scroll',()=>{if(!headerFeed.__akHeaderAvatarFrame){headerFeed.__akHeaderAvatarFrame=requestAnimationFrame(()=>{headerFeed.__akHeaderAvatarFrame=0;syncHeaderAvatarWithVisibleVideo()})}},{passive:true});
+}
 updateHeaderActiveProfile();
