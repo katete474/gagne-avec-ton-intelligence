@@ -476,3 +476,11 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 .ak-splash-content small{color:#aebbd0;font-size:12px}
 @keyframes akSplashLoading{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
 @media(prefers-reduced-motion:reduce){#akLaunchSplash{transition:none}.ak-splash-loader span{animation:none;width:100%}}
+
+/* Compatibilité tactile des navigateurs intégrés (Facebook, Instagram, etc.) */
+.head-actions button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.head-actions .search-menu-button{width:36px;height:36px;min-width:36px}
+.head-actions button:not(.search-menu-button){width:32px;height:32px;min-width:32px}
+#feedCreatorSearchPanel{position:relative;z-index:30;flex:0 0 auto;pointer-events:auto}
+#feedCreatorSearch input,#feedCreatorSearch button{min-height:38px;touch-action:manipulation;pointer-events:auto}
+#feedCreatorSearch button{flex:0 0 auto}
