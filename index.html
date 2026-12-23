@@ -10,7 +10,7 @@
 <meta name="description" content="ALBERT-KA : regardez et partagez les plus beaux moments de célébration.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=14">
+<link rel="stylesheet" href="./app.css?v=15">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
@@ -18,7 +18,7 @@
 <header class="app-header">
 <div class="brand"><div class="logo"><span>AK</span><small>ALBERT-KA mon combat</small></div><div><strong>ALBERT-KA</strong><small>Moments de célébration</small></div></div>
 <nav class="head-actions" aria-label="Menu principal">
-<button class="secondary search-menu-button" type="button" onclick="openFeedCreatorSearchPanel()" title="Rechercher un profil" aria-label="Rechercher un profil"><span>⌕</span><small>Recherche</small></button><button id="headerActiveProfileButton" class="header-profile-button hidden" type="button" onclick="openCreatorSpace()" title="Mon profil" aria-label="Ouvrir mon profil"><span id="headerActiveProfileFallback">AK</span><img id="headerActiveProfileImage" alt="Photo de profil" hidden></button>
+<button class="secondary search-menu-button" type="button" onclick="openFeedCreatorSearchPanel()" title="Rechercher un profil" aria-label="Rechercher un profil"><span>⌕</span><small>Recherche</small></button><button id="headerActiveProfileButton" class="header-profile-button hidden" type="button" onclick="openVisibleCreatorProfile()" title="Profil de la vidéo affichée" aria-label="Voir les vidéos de ce créateur"><span id="headerActiveProfileFallback">AK</span><img id="headerActiveProfileImage" alt="Photo de profil" hidden></button>
 <button class="secondary" type="button" onclick="openCreatorSpace()" title="Mon espace créateur" aria-label="Mon espace créateur"><span>●</span><small>Profil</small></button>
 <button class="secondary" type="button" onclick="openAkSharePanel()" title="Partager l’application" aria-label="Partager"><span>↗</span><small>Partager</small></button>
 <button class="secondary" type="button" onclick="openAkMusicPanel()" title="Musique" aria-label="Musique"><span>♫</span><small>Musique</small></button>
@@ -63,7 +63,7 @@
 
 <div id="phoneCameraPanel" class="notice hidden" style="margin:12px 0"><video id="phoneCameraPreview" autoplay muted playsinline style="width:100%;max-height:48vh;object-fit:contain;background:#000;border-radius:12px"></video><p id="phoneCameraStatus">Caméra prête</p><label for="cameraAudioMode">Son de la vidéo</label><select id="cameraAudioMode" class="field"><option value="original">Son original (microphone)</option><option value="music">Mélodie ALBERT-KA</option></select><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" id="startCameraRecord" onclick="startCameraRecording()">🔴 Commencer</button><button type="button" id="stopCameraRecord" class="secondary hidden" onclick="stopCameraRecording()">■ Arrêter</button><button type="button" class="secondary" onclick="closePhoneCamera(true)">Fermer</button></div></div><p class="small muted submit-limit">Vidéo de moins de 3 minutes. Publicités et promotions refusées.</p>
 <div id="durationBox" class="notice hidden">Durée : <b id="durationText">—</b> · Limite : moins de 3 minutes.</div>
-</div><div id="photoOnlyFields" class="hidden"><div class="submit-pick"><b>Votre photo de célébration</b><p class="small muted">Choisissez une photo simple ou ajoutez la mélodie ALBERT-KA pour créer une vidéo musicale.</p><label for="photoAudioMode">Type de publication</label><select id="photoAudioMode" class="field"><option value="music">Photo avec mélodie ALBERT-KA</option><option value="simple">Photo simple, sans musique</option></select><button type="button" id="choosePhotoBtn" onclick="chooseCelebrationPhoto()" style="width:100%;min-height:54px;border:2px solid #8be0ad;border-radius:14px;background:#173b2a;color:#fff;font-size:16px;font-weight:800">🖼️ Sélectionner ma photo dans la galerie</button><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="secondary" onclick="choosePhotoCamera('environment')">📷 Photo caméra arrière</button><button type="button" class="secondary" onclick="choosePhotoCamera('user')">🤳 Photo caméra avant</button></div><input id="celebrationPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="photoCameraRearFile" type="file" accept="image/*" capture="environment" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="photoCameraFrontFile" type="file" accept="image/*" capture="user" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><div id="photoReadyMsg" class="notice hidden" aria-live="polite"></div><button type="button" id="submitPhotoBtn" class="hidden" onclick="submitCelebrationPhoto()" style="width:100%;min-height:54px;border:2px solid #8be0ad;border-radius:14px;background:#23834b;color:#fff;font-size:16px;font-weight:800">♫ Soumettre ma photo avec la musique</button></div></div><div class="form-action-row submit-action-row"><button id="submitBtn" onclick="submitVideo()">Soumettre la vidéo</button><button type="button" class="secondary" onclick="closeSubmitForm()">← Retour aux vidéos</button></div>
+</div><div id="photoOnlyFields" class="hidden"><div class="submit-pick"><b>Votre photo de célébration</b><p class="small muted">Choisissez une photo simple ou ajoutez la mélodie ALBERT-KA pour créer une vidéo musicale.</p><label for="photoAudioMode">Type de publication</label><select id="photoAudioMode" class="field"><option value="music">Photo avec mélodie ALBERT-KA</option><option value="simple">Photo simple, sans musique</option></select><label for="photoMusicTrack">Choisir la mélodie pour ma photo</label><select id="photoMusicTrack" class="field"><option value="0">Mélodie 1 — Willy Mukendi</option><option value="1">Mélodie 2 — Amanda</option></select><button type="button" id="choosePhotoBtn" onclick="chooseCelebrationPhoto()" style="width:100%;min-height:54px;border:2px solid #8be0ad;border-radius:14px;background:#173b2a;color:#fff;font-size:16px;font-weight:800">🖼️ Sélectionner ma photo dans la galerie</button><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="secondary" onclick="choosePhotoCamera('environment')">📷 Photo caméra arrière</button><button type="button" class="secondary" onclick="choosePhotoCamera('user')">🤳 Photo caméra avant</button></div><input id="celebrationPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="photoCameraRearFile" type="file" accept="image/*" capture="environment" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><input id="photoCameraFrontFile" type="file" accept="image/*" capture="user" style="position:fixed;left:-10000px;width:1px;height:1px;opacity:0"><div id="photoReadyMsg" class="notice hidden" aria-live="polite"></div><button type="button" id="submitPhotoBtn" class="hidden" onclick="submitCelebrationPhoto()" style="width:100%;min-height:54px;border:2px solid #8be0ad;border-radius:14px;background:#23834b;color:#fff;font-size:16px;font-weight:800">♫ Soumettre ma photo avec la musique</button></div></div><div class="form-action-row submit-action-row"><button id="submitBtn" onclick="submitVideo()">Soumettre la vidéo</button><button type="button" class="secondary" onclick="closeSubmitForm()">← Retour aux vidéos</button></div>
 <div id="submitMsg" class="notice hidden" aria-live="polite"></div><div id="creatorCodeBox" class="notice hidden"></div>
 <div class="submit-help"><span>Besoin d’aide ?</span><a href="https://wa.me/243816419442?text=Bonjour%20le%20service%20client%20ALBERT-KA%2C%20j%27ai%20besoin%20d%27aide%20pour%20soumettre%20une%20vid%C3%A9o." target="_blank" rel="noopener noreferrer">Service client WhatsApp · 0816419442</a></div></div>
 </section>
@@ -123,6 +123,22 @@
   birthdayAudio.crossOrigin='anonymous';
   birthdayAudio.src=birthdayTracks[birthdayTrackIndex].src;
   birthdayAudio.loop=true;
+  window.birthdayTracks=birthdayTracks;
+  window.birthdayTrackIndex=birthdayTrackIndex;
+  window.setBirthdayTrack=function(index){
+    const next=Number(index);
+    if(!Number.isInteger(next)||next<0||next>=birthdayTracks.length)return false;
+    birthdayTrackIndex=next;window.birthdayTrackIndex=next;
+    try{localStorage.setItem('ak_birthday_track_next',String((next+1)%birthdayTracks.length))}catch(_){}
+    if(birthdayAudio.getAttribute('src')!==birthdayTracks[next].src){
+      const wasPlaying=!birthdayAudio.paused;
+      birthdayAudio.pause();birthdayAudio.src=birthdayTracks[next].src;birthdayAudio.load();
+      if(wasPlaying)window.startBirthdayMusic();
+    }
+    return true;
+  };
+  const photoTrackSelect=byId('photoMusicTrack');
+  if(photoTrackSelect)photoTrackSelect.value=String(birthdayTrackIndex);
   birthdayAudio.playsInline=true;
   birthdayAudio.preload='none';
   birthdayAudio.setAttribute('aria-hidden','true');
@@ -199,7 +215,7 @@
   // Le bouton + est directement enfant de body : aucun déplacement JavaScript n'est nécessaire.
 })();
 </script>
-<script type="module" src="./app.js?v=11"></script>
+<script type="module" src="./app.js?v=12"></script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service worker indisponible',e)))}
 const welcome=document.getElementById('welcomeBanner');
