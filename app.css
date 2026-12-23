@@ -10,7 +10,7 @@ button.danger,.danger{background:#642b39;color:#fff}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 a{color:#9ce5ed}
 .hidden,[hidden]{display:none!important}
-.wrap.reels-app{position:relative;width:min(100%,760px);height:100dvh;min-height:0;margin:0 auto;padding:0;display:flex;flex-direction:column;overflow:hidden;background:#050914;isolation:isolate}
+.wrap.reels-app{position:relative;width:min(100%,760px);height:100vh;height:100dvh;min-height:0;margin:0 auto;padding:0;display:flex;flex-direction:column;overflow:hidden;background:#050914;isolation:isolate}
 .app-header{position:relative;z-index:20;flex:0 0 58px;height:58px;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:#0b1424;border-bottom:1px solid #263650}
 .brand{display:flex;align-items:center;gap:8px;min-width:0}
 .logo{width:48px;height:43px;flex:0 0 48px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;background:linear-gradient(140deg,#ffe59a,#e6a52d);color:#172238;font-size:21px;font-weight:1000;line-height:1}
