@@ -419,13 +419,14 @@ function submitVideo(){
 }
 window.submitVideo=submitVideo;
 const sharedVideoId=new URLSearchParams(location.search).get('video')||'';
-function akNetworkProfile(){const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};const type=String(c.effectiveType||'').toLowerCase();const weak=!!c.saveData||/^(slow-2g|2g)$/.test(type);const medium=/^3g$/.test(type);return{weak,medium,type,saveData:!!c.saveData};}
-let feedOffset=0,feedPageSize=akNetworkProfile().weak?2:(akNetworkProfile().medium?3:5),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
+function akLowMemoryDevice(){return Number(navigator.deviceMemory||4)<=2||Number(navigator.hardwareConcurrency||4)<=2;}
+function akNetworkProfile(){const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};const type=String(c.effectiveType||'').toLowerCase();const lowMemory=akLowMemoryDevice();const saveData=!!c.saveData||lowMemory;const weak=saveData||/^(slow-2g|2g)$/.test(type);const medium=/^3g$/.test(type);return{weak,medium,type,saveData,lowMemory};}
+let feedOffset=0,feedPageSize=akNetworkProfile().lowMemory?2:(akNetworkProfile().weak?2:(akNetworkProfile().medium?3:5)),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
 let randomizedVideoPool=null,randomizedVideoPoolPromise=null;
 // Chargement progressif : petits lots, sans boucle automatique en fin de fil.
 let feedScrollLoadQueued=false;
 const networkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-networkInfo?.addEventListener?.('change',()=>{if(!feedLoading){const p=akNetworkProfile();feedPageSize=p.weak?2:(p.medium?3:5)}});
+networkInfo?.addEventListener?.('change',()=>{if(!feedLoading){const p=akNetworkProfile();feedPageSize=p.lowMemory?2:(p.weak?2:(p.medium?3:5))}});
 function checkFeedScrollForMore(){
  const feed=$('feed');if(!feed)return;
  const remaining=feed.scrollHeight-(feed.scrollTop+feed.clientHeight);
@@ -1021,9 +1022,9 @@ function observeReelsVideos(){
  if(!('IntersectionObserver' in window)){if(videos[0])activateSound(videos[0]);videos.forEach((v,i)=>{if(i>0)v.preload='metadata'});return}
  // Précharge uniquement les vidéos proches de l'écran, jamais tout le catalogue à la fois.
  const connection=navigator.connection||{};
- const saveData=false; // Précharger uniquement le prochain lecteur : priorité à la continuité, sans charger tout le fil.
- // Précharger seulement les vidéos vraiment proches pour éviter de saturer les petits forfaits mobiles.
- if(!saveData){prefetchObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.preload='auto';prefetchObserver.unobserve(entry.target)}})},{root:feed,rootMargin:'240px 0px',threshold:0});videos.forEach(v=>prefetchObserver.observe(v));}
+ const profile=akNetworkProfile(),saveData=profile.saveData;
+ // Sur les téléphones modestes et en économie de données, ne jamais précharger les vidéos voisines.
+ if(!saveData){prefetchObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.preload='metadata';prefetchObserver.unobserve(entry.target)}})},{root:feed,rootMargin:'120px 0px',threshold:0});videos.forEach(v=>prefetchObserver.observe(v));}
  const resetReelToStart=v=>{
   if(!v||v.dataset.akPhoto==='1')return;
   try{v.pause()}catch(_){}
@@ -1069,11 +1070,11 @@ function observeReelsVideos(){
   const index=Array.prototype.indexOf.call(videos,active);
   // Préparation adaptative : aucun téléchargement anticipé sur réseau très faible,
   // une seule vidéo en métadonnées sur 3G, deux vidéos sur réseau rapide.
-  const network=akNetworkProfile(),lowMemory=Number(navigator.deviceMemory||4)<=2,prefetchCount=lowMemory?1:(network.weak?1:2);
+  const network=akNetworkProfile(),prefetchCount=network.saveData?0:(network.weak?0:(network.medium?1:2));
   active.preload='auto';active.setAttribute('preload','auto');active.setAttribute('fetchpriority','high');
   for(let offset=1;offset<=prefetchCount;offset++){
    const upcoming=videos[index+offset];if(!upcoming)continue;
-   const mode='auto';
+   const mode=network.medium?'metadata':'auto';
    upcoming.preload=mode;upcoming.setAttribute('preload',mode);upcoming.setAttribute('fetchpriority','low');
    if(upcoming.readyState===0&&upcoming.networkState===HTMLMediaElement.NETWORK_EMPTY){try{upcoming.load()}catch(preloadError){console.info('Préchargement différé',preloadError)}}
   }
