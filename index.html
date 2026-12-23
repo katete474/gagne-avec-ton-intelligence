@@ -44,7 +44,6 @@
   <span class="celebration-ticker-item">🎉 Autres festivités</span><span class="celebration-ticker-separator">✦</span>
  </div></div>
 </div>
-<div id="welcomeBanner" class="welcome-strip" role="status"><b>AK · ALBERT-KA</b> <span id="welcomeLine">Les plus beaux moments de célébration prennent vie ici.</span></div>
 <section id="submitCard" class="card hidden submit-compact" style="padding-bottom:90px">
 <div class="submit-heading"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Soumettre une vidéo</h2><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="secondary" id="birthdayMusicToggle" data-music-toggle onclick="toggleBirthdayMusic()">♫ Musique</button><button type="button" class="secondary" onclick="shareApp()">↗ Partager l’application</button></div></div></div>
 <div class="submit-brand" aria-label="Logo AK Albert KA"><div class="logo"><span>AK</span><small>ALBERT KA</small></div></div>
@@ -184,13 +183,8 @@
     if(!birthdayAudio.paused)window.pauseBirthdayMusic();
     else window.startBirthdayMusic();
   };
-  // Tenter la mélodie dès l'ouverture, pendant l'écran de présentation.
-  // Certains navigateurs bloquent le son automatique : on retente au premier toucher
-  // tant que l'écran de présentation est encore affiché.
-  window.startBirthdayMusic();
-  document.addEventListener('pointerdown',function startSplashMusicFromGesture(){
-    window.startBirthdayMusic();
-  },{once:true,passive:true});
+  // Aucune musique ne démarre automatiquement à l'ouverture.
+  // Les mélodies restent disponibles via le bouton Musique.
   window.closeVideoSourceChooser=function(){};
 
   window.chooseVideoSource=function(mode){
@@ -218,12 +212,6 @@
 <script type="module" src="./app.js?v=12"></script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service worker indisponible',e)))}
-const welcome=document.getElementById('welcomeBanner');
-const welcomeLine=document.getElementById('welcomeLine');
-const welcomeMessages=['Les plus beaux moments de célébration prennent vie ici.','Le raisonnement d’abord. Les souvenirs pour toujours.','Célébrez · Partagez · Revivez.'];
-let welcomeIndex=0;
-const welcomeTimer=window.setInterval(()=>{if(!welcomeLine||!welcome?.isConnected){window.clearInterval(welcomeTimer);return}welcomeIndex=(welcomeIndex+1)%welcomeMessages.length;welcomeLine.textContent=welcomeMessages[welcomeIndex]},2800);
-window.setTimeout(()=>{if(welcome){welcome.style.transition='opacity .5s ease';welcome.style.opacity='0';window.setTimeout(()=>welcome.remove(),550)}},12000);
 </script>
 </body>
 </html>
