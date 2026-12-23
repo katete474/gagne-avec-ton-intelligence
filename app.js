@@ -507,13 +507,13 @@ async function searchFeedCreator(){
   if(requestId===feedCreatorSearchRequest){feedLoading=false;showFeedStatus('Recherche impossible pour le moment. Vérifiez votre connexion et réessayez.',true,true);console.warn('Recherche dans le fil ALBERT-KA',error)}
  }finally{if(requestId===feedCreatorSearchRequest&&button)button.disabled=false}
 }
-window.openFeedCreatorSearchPanel=()=>{enterAkExclusivePanel('feedCreatorSearchPanel');$('feedCreatorSearchInput').value='';$('feedCreatorSearchBack').hidden=true;};
+window.openFeedCreatorSearchPanel=()=>{enterAkExclusivePanel('feedCreatorSearchPanel');$('feedCreatorSearchInput').value='';$('feedCreatorSearchBack').hidden=!feedCreatorSearchActive;$('feedSearchNotice')?.classList.add('hidden');$('feedSearchNotice').textContent='';setTimeout(()=>$('feedCreatorSearchInput')?.focus(),80);};
 window.closeFeedCreatorSearchPanel=()=>leaveAkExclusivePanel('feedCreatorSearchPanel');
-$('feedCreatorSearchButton')?.addEventListener('click',async()=>{const q=$('feedCreatorSearchInput')?.value?.trim()||'';if(q.length<2){$('feedCreatorSearchInput')?.focus();return}await searchFeedCreator();if(feedCreatorSearchActive)leaveAkExclusivePanel('feedCreatorSearchPanel')});
+$('feedCreatorSearchButton')?.addEventListener('click',async()=>{const q=$('feedCreatorSearchInput')?.value?.trim()||'';if(q.length<2){$('feedCreatorSearchInput')?.focus();return}await searchFeedCreator();if($('feed')?.querySelector('.video'))leaveAkExclusivePanel('feedCreatorSearchPanel');else{const n=$('feedSearchNotice');if(n){n.textContent='Aucune vidéo trouvée ou recherche impossible. Vérifiez le nom et réessayez.';n.classList.remove('hidden')}}});
 $('feedCreatorSearchInput')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();searchFeedCreator()}});
-$('feedCreatorSearchBack')?.addEventListener('click',()=>{
+$('feedCreatorSearchBack')?.addEventListener('click',async()=>{
  feedCreatorSearchRequest++;feedCreatorSearchActive=false;$('feedCreatorSearchInput').value='';$('feedCreatorSearchBack').hidden=true;
- loadFeed().catch(error=>console.warn('Retour au fil normal impossible',error));
+ try{await loadFeed();leaveAkExclusivePanel('feedCreatorSearchPanel')}catch(error){console.warn('Retour au fil normal impossible',error)}
 });
 
 async function loadFeed(){
