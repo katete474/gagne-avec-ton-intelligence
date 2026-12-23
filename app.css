@@ -362,3 +362,29 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"]{
   border:0!important;border-radius:0!important;padding:20px!important;
  }
 }
+
+/* Correctif strict : aucun écran du fil ne reste visible ni interactif sous un panneau. */
+body.ak-exclusive-panel-mode{overflow:hidden!important;touch-action:pan-y!important}
+body.ak-exclusive-panel-mode .reels-app{overflow:hidden!important}
+body.ak-exclusive-panel-mode .reels-app>[hidden]{display:none!important}
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"]{
+ display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ min-height:100dvh!important;max-height:100dvh!important;z-index:50000!important;overflow-y:auto!important;
+ background:#080f1e!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+ border:0!important;border-radius:0!important;margin:0!important;box-sizing:border-box!important;
+}
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"]::before,
+body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"]::after{opacity:1!important}
+#feedCreatorSearchPanel{background:#080f1e!important;color:#fff!important}
+#feedCreatorSearchPanel #feedCreatorSearch{display:flex!important;flex-direction:column!important;gap:12px!important;padding:12px 0!important;background:#080f1e!important;border:0!important}
+#feedCreatorSearchPanel #feedCreatorSearchInput{width:100%!important;min-height:48px!important;font-size:16px!important;padding:12px!important}
+#feedCreatorSearchPanel #feedCreatorSearchButton{min-height:44px!important;font-size:14px!important}
+#feedCreatorSearchPanel #feedCreatorSearchBack{min-height:40px!important}
+.app-header .head-actions{display:flex!important;flex:1 1 auto!important;justify-content:flex-end!important;gap:3px!important;min-width:0!important}
+.app-header .head-actions button{flex:0 0 26px!important;width:26px!important;min-width:26px!important;max-width:26px!important;height:26px!important;min-height:26px!important;max-height:26px!important;padding:0!important}
+.app-header .head-actions button small{display:none!important}
+.app-header .head-actions button>span{font-size:13px!important}
+.app-header .head-actions .search-menu-button{order:-1!important;margin-right:auto!important}
+@media(min-width:600px){
+ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"]{inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}
+}
