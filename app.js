@@ -360,8 +360,8 @@ async function uploadVideoReliably(file,filePath){
     if(retry){retry.textContent='↻ Réessayer ('+(3-manualRetries)+' restant'+(3-manualRetries>1?'s':'')+')';retry.onclick=startRetry}
    }else{
     setAkUploadProgress(lastPercent,'error','Échec après 3 reprises · '+(error?.message||'connexion instable'));
-    if(retry){retry.textContent='Reprendre le transfert';retry.onclick=()=>{manualRetries=0;startRetry()}}
-    finish(reject,new Error('Transfert interrompu après trois tentatives : '+(error?.message||'connexion instable')+'. Vous pouvez relancer la soumission en gardant le même fichier sélectionné.'));
+    if(retry){retry.textContent='';retry.classList.add('hidden');retry.onclick=null}
+    finish(reject,new Error('Transfert interrompu après trois reprises : '+(error?.message||'connexion instable')+'. Le fichier reste sélectionné : touchez de nouveau « Envoyer » pour relancer le transfert.'));
    }
   };
   upload=new TusUpload(file,{
