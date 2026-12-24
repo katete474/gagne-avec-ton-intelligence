@@ -499,68 +499,67 @@ function scheduleFeedRetry(){
 $('feed')?.addEventListener('scroll',checkFeedScrollForMore,{passive:true});
 
 let feedCreatorSearchActive=false,feedCreatorSearchRequest=0;
-async function searchFeedCreator(){
- const input=$('feedCreatorSearchInput'),box=$('feed'),queryText=(input?.value||'').trim();
- if(!input||!box)return;if(queryText.length<2){input.focus();return}
+async function searchFeedCreatorProfiles(){
+ const input=$('feedCreatorSearchInput'),box=$('feedCreatorSearchResults'),queryText=(input?.value||'').trim();
+ if(!input||!box||queryText.length<2)return;
  const requestId=++feedCreatorSearchRequest,query=normalizeCreatorSearch(queryText);
- const button=$('feedCreatorSearchButton'),back=$('feedCreatorSearchBack');
- if(button)button.disabled=true;if(back)back.hidden=false;
- feedCreatorSearchActive=true;feedLoading=true;feedFinished=true;feedOffset=0;
- if(feedMoreObserver)feedMoreObserver.disconnect();box.innerHTML='';
- showFeedStatus('Recherche des vidéos de '+queryText+'…');
+ const button=$('feedCreatorSearchButton');if(button)button.disabled=true;
+ box.innerHTML='<div class="creator-search-loading" role="status"><span class="creator-search-spinner"></span><span>Recherche des profils correspondants…</span></div>';
  try{
   await ensureVisitorSession();
-  let matches=[];
-  const serverSearch=await db.functions.invoke('albertka-feed',{body:{action:'search',query}});
-  if(!serverSearch.error&&!serverSearch.data?.error){
-   matches=serverSearch.data?.videos||[];
-  }else{
-   console.warn('Recherche centralisée indisponible, utilisation du chemin de secours.',serverSearch.error||serverSearch.data?.error);
-   const columns='id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at';
-   let {data,error}=await db.from('videos').select(columns).eq('statut','publiee')
-    .not('fichier_path','is',null).neq('fichier_path','')
-    .ilike('nom_createur','%'+queryText.replace(/[,%_]/g,' ')+'%')
-    .order('created_at',{ascending:false}).limit(100);
-   if(error)throw error;
-   matches=data||[];
-   if(!matches.length){
-    let all=[],from=0,pageSize=500;
-    while(from<1500){
-     const page=await db.from('videos').select(columns).eq('statut','publiee')
-      .not('fichier_path','is',null).neq('fichier_path','')
-      .order('created_at',{ascending:false}).range(from,from+pageSize-1);
-     if(page.error)throw page.error;all=all.concat(page.data||[]);
-     if(!page.data||page.data.length<pageSize)break;from+=pageSize;
-    }
-    matches=all.map(v=>({...v,_score:creatorSearchScore(query,normalizeCreatorSearch(v.nom_createur))}))
-     .filter(v=>v._score>=70).sort((a,b)=>b._score-a._score);
-   }
-  }
+  const {data,error}=await db.functions.invoke('albertka-creator-space',{body:{action:'lookup_profiles',method:'name',name:queryText}});
   if(requestId!==feedCreatorSearchRequest)return;
-  const seen=new Set();
-  matches=matches.filter(v=>v.id&&!seen.has(String(v.id))&&seen.add(String(v.id)))
-   .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,100);
-  if(requestId!==feedCreatorSearchRequest)return;box.innerHTML='';
-  if(!matches.length){showFeedStatus('Aucune vidéo trouvée pour « '+queryText+' ». Vérifiez le nom et réessayez.');feedLoading=false;feedFinished=true;return}
-  for(let i=matches.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[matches[i],matches[j]]=[matches[j],matches[i]]}
-  clearFeedStatus();matches.forEach((item,index)=>box.appendChild(createVideoCard(item,index===0?'auto':'metadata')));
-  feedOffset=matches.length;feedLoading=false;feedFinished=true;box.scrollTop=0;
-  const count=$('feedCount');if(count)count.textContent=matches.length+' vidéo(s) de '+(matches[0]?.nom_createur||queryText);
+  if(error||data?.error)throw new Error(data?.error||error.message);
+  let profiles=Array.isArray(data?.profiles)?data.profiles:[];
+  profiles=profiles.filter(p=>p?.id&&p?.nom_affiche)
+   .map(p=>({...p,_score:creatorSearchScore(query,normalizeCreatorSearch(p.nom_affiche))}))
+   .filter(p=>p._score>=55).sort((a,b)=>b._score-a._score).slice(0,30);
+  creatorProfileSearchResults=profiles;
+  if(!profiles.length){box.innerHTML='<p class="small muted">Aucun profil correspondant. Essayez d’autres lettres du nom.</p>';return}
+  box.innerHTML=profiles.map(p=>'<button type="button" class="item creator-search-result feed-profile-suggestion" data-feed-profile-id="'+esc(p.id)+'">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="" loading="lazy">':'<span class="feed-profile-avatar">👤</span>')+'<span class="feed-profile-info"><b>'+esc(p.nom_affiche)+'</b><small>Voir les vidéos de ce profil</small></span><span class="feed-profile-arrow">›</span></button>').join('');
+  box.querySelectorAll('[data-feed-profile-id]').forEach(el=>el.addEventListener('click',()=>openFeedForCreator(el.dataset.feedProfileId)));
+ }catch(error){
+  if(requestId===feedCreatorSearchRequest)box.innerHTML='<p class="small muted">Recherche impossible : '+esc(error.message||'connexion indisponible')+'</p>';
+ }finally{if(requestId===feedCreatorSearchRequest&&button)button.disabled=false}
+}
+async function openFeedForCreator(creatorId){
+ const profile=creatorProfileSearchResults.find(p=>String(p.id)===String(creatorId));if(!profile)return;
+ const requestId=++feedCreatorSearchRequest,box=$('feed'),panel=$('feedCreatorSearchPanel');
+ if(!box)return;
+ feedCreatorSearchActive=true;feedLoading=true;feedFinished=true;feedOffset=0;
+ if(feedMoreObserver)feedMoreObserver.disconnect();
+ box.innerHTML='';showFeedStatus('Chargement des vidéos de '+profile.nom_affiche+'…');
+ try{
+  await ensureVisitorSession();
+  const columns='id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at';
+  const {data,error}=await db.from('videos').select(columns).eq('statut','publiee')
+   .eq('createur_id',creatorId).not('fichier_path','is',null).neq('fichier_path','')
+   .order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;if(requestId!==feedCreatorSearchRequest)return;
+  const videos=data||[];
+  if(!videos.length){showFeedStatus('Ce profil ne possède pas encore de vidéo publiée.');feedLoading=false;feedFinished=true;return}
+  clearFeedStatus();videos.forEach((v,i)=>box.appendChild(createVideoCard({...v,nom_createur:profile.nom_affiche,createurs:profile},i===0?'auto':'metadata')));
+  feedOffset=videos.length;feedLoading=false;feedFinished=true;box.scrollTop=0;
+  const count=$('feedCount');if(count)count.textContent=videos.length+' vidéo(s) de '+profile.nom_affiche;
   observeReelsVideos();
   const first=box.querySelector('.video[data-video-id] video:not([data-ak-photo="1"])');
   if(first){first.muted=true;first.autoplay=true;first.preload='auto';first.setAttribute('fetchpriority','high');const p=first.play();if(p?.catch)p.catch(()=>{})}
- }catch(error){
-  if(requestId===feedCreatorSearchRequest){feedLoading=false;showFeedStatus('Recherche impossible pour le moment. Vérifiez votre connexion et réessayez.',true,true);console.warn('Recherche dans le fil ALBERT-KA',error)}
- }finally{if(requestId===feedCreatorSearchRequest&&button)button.disabled=false}
+  panel?.classList.add('hidden');leaveAkExclusivePanel('feedCreatorSearchPanel');
+ }catch(error){if(requestId===feedCreatorSearchRequest){feedLoading=false;showFeedStatus('Impossible de charger les vidéos de ce profil. Réessayez.',true,true);console.warn('Ouverture profil depuis recherche',error)}}
 }
-window.openFeedCreatorSearchPanel=()=>{enterAkExclusivePanel('feedCreatorSearchPanel');$('feedCreatorSearchInput').value='';$('feedCreatorSearchBack').hidden=!feedCreatorSearchActive;$('feedSearchNotice')?.classList.add('hidden');$('feedSearchNotice').textContent='';setTimeout(()=>$('feedCreatorSearchInput')?.focus(),80);};
+window.openFeedCreatorSearchPanel=()=>{enterAkExclusivePanel('feedCreatorSearchPanel');$('feedCreatorSearchInput').value='';$('feedCreatorSearchResults').innerHTML='';$('feedSearchNotice')?.classList.add('hidden');setTimeout(()=>$('feedCreatorSearchInput')?.focus(),80);};
 window.closeFeedCreatorSearchPanel=()=>leaveAkExclusivePanel('feedCreatorSearchPanel');
-$('feedCreatorSearchButton')?.addEventListener('click',async()=>{const q=$('feedCreatorSearchInput')?.value?.trim()||'';if(q.length<2){$('feedCreatorSearchInput')?.focus();return}await searchFeedCreator();if($('feed')?.querySelector('.video'))leaveAkExclusivePanel('feedCreatorSearchPanel');else{const n=$('feedSearchNotice');if(n){n.textContent='Aucune vidéo trouvée ou recherche impossible. Vérifiez le nom et réessayez.';n.classList.remove('hidden')}}});
+$('feedCreatorSearchButton')?.addEventListener('click',searchFeedCreatorProfiles);
 let feedCreatorTypeaheadTimer=null;
-$('feedCreatorSearchInput')?.addEventListener('input',()=>{clearTimeout(feedCreatorTypeaheadTimer);const q=$('feedCreatorSearchInput').value.trim();if(q.length<2)return;feedCreatorTypeaheadTimer=setTimeout(()=>searchFeedCreator(),300)});
-$('feedCreatorSearchInput')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();clearTimeout(feedCreatorTypeaheadTimer);searchFeedCreator()}});
+$('feedCreatorSearchInput')?.addEventListener('input',()=>{
+ clearTimeout(feedCreatorTypeaheadTimer);const q=$('feedCreatorSearchInput').value.trim();
+ const box=$('feedCreatorSearchResults');if(q.length<2){feedCreatorSearchRequest++;if(box)box.innerHTML='';return}
+ if(box)box.innerHTML='<div class="creator-search-loading" role="status"><span class="creator-search-spinner"></span><span>Recherche des profils…</span></div>';
+ feedCreatorTypeaheadTimer=setTimeout(searchFeedCreatorProfiles,300);
+});
+$('feedCreatorSearchInput')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();clearTimeout(feedCreatorTypeaheadTimer);searchFeedCreatorProfiles()}});
 $('feedCreatorSearchBack')?.addEventListener('click',async()=>{
- feedCreatorSearchRequest++;feedCreatorSearchActive=false;$('feedCreatorSearchInput').value='';$('feedCreatorSearchBack').hidden=true;
+ feedCreatorSearchRequest++;feedCreatorSearchActive=false;$('feedCreatorSearchInput').value='';$('feedCreatorSearchResults').innerHTML='';$('feedCreatorSearchBack').hidden=true;
  try{await loadFeed();leaveAkExclusivePanel('feedCreatorSearchPanel')}catch(error){console.warn('Retour au fil normal impossible',error)}
 });
 
