@@ -39,7 +39,7 @@
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=21">
+<link rel="stylesheet" href="./app.css?v=22">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
@@ -65,7 +65,7 @@
 <button class="secondary" type="button" onclick="openMyVideos()" title="Mes vidéos" aria-label="Mes vidéos"><span>▣</span><small>Mes vidéos</small></button>
 <button class="secondary" type="button" onclick="openPrivateInbox()" title="Boîte de réception" aria-label="Messages"><span>✉</span><small>Messages</small></button>
 </nav><div id="akUploadStatus" class="ak-upload-status hidden" role="status" aria-live="polite"><span id="akUploadRing" class="ak-upload-ring" aria-hidden="true"></span><span id="akUploadLabel">Téléversement en cours</span><button id="akUploadRetry" class="ak-upload-retry hidden" type="button">↻ Réessayer</button></div></header>
-<section id="feedCreatorSearchPanel" class="card hidden ak-search-panel" aria-label="Rechercher un profil"><div id="feedSearchNotice" class="notice hidden" role="status"></div><div class="ak-panel-heading"><div><small>ALBERT-KA · RECHERCHE</small><h2>Retrouver un profil</h2></div><button type="button" class="secondary" onclick="closeFeedCreatorSearchPanel()">← Retour au fil</button></div><p class="small muted">Saisissez le nom ou le prénom du créateur pour retrouver ses vidéos.</p><form id="feedCreatorSearch" role="search" onsubmit="return false"><input id="feedCreatorSearchInput" type="search" autocomplete="off" maxlength="80" placeholder="⌕ Rechercher un auteur…" aria-label="Rechercher les vidéos d’un auteur"><button type="button" id="feedCreatorSearchButton">Rechercher</button><button type="button" id="feedCreatorSearchBack" class="feed-search-back" hidden>Retour</button></form></section>
+<section id="feedCreatorSearchPanel" class="card hidden ak-search-panel" aria-label="Rechercher un profil"><div id="feedSearchNotice" class="notice hidden" role="status"></div><div class="ak-panel-heading"><div><small>ALBERT-KA · RECHERCHE</small><h2>Retrouver un profil</h2></div><button type="button" class="secondary" onclick="closeFeedCreatorSearchPanel()">← Retour au fil</button></div><p class="small muted">Saisissez le nom ou le prénom du créateur pour retrouver ses vidéos.</p><form id="feedCreatorSearch" role="search" onsubmit="return false"><input id="feedCreatorSearchInput" type="search" autocomplete="off" maxlength="80" placeholder="⌕ Rechercher un auteur…" aria-label="Rechercher les vidéos d’un auteur"><button type="button" id="feedCreatorSearchButton">Rechercher</button></form><div id="feedCreatorSearchResults" class="feed-creator-search-results" aria-live="polite"></div></section>
 <div id="installNotice" class="install-notice hidden" role="status" aria-live="polite"><span class="install-notice-text">Installer ALBERT-KA sur ce téléphone</span><button type="button" class="install-notice-action" onclick="installApp()">Installer</button><button type="button" class="install-notice-close" aria-label="Fermer" onclick="dismissInstallNotice()">×</button></div>
 <div id="celebrationTicker" class="celebration-ticker" role="region" aria-label="Types de célébrations autorisées">
  <span class="celebration-ticker-label">FÊTES AUTORISÉES</span>
@@ -250,7 +250,7 @@
   if(window.__akAppLoaded)return;
   window.__akAppLoaded=true;
   var app=document.createElement('script');
-  app.src='./app.js?v=25';
+  app.src='./app.js?v=26';
   app.async=false;
   app.onerror=function(){
    var feed=document.getElementById('feed');
