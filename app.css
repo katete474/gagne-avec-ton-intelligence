@@ -493,3 +493,7 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 .creator-search-result small,.creator-list-item p{font-weight:750!important;color:#e1e9f5!important}
 #existingProfileResults,#creatorResultsList,#adminCreatorResults,#myVideosResults{font-weight:750}
 #existingProfileResults .creator-search-result,#creatorResultsList .creator-search-result{width:100%;min-height:84px}
+
+
+/* Indicateur visible pendant la recherche de profils, même sur téléphone lent. */
+.creator-search-loading{display:flex;align-items:center;justify-content:center;gap:11px;min-height:48px;padding:10px 8px;color:#f4f7ff;font-weight:800;text-align:left}.creator-search-spinner{display:inline-block;width:22px;height:22px;flex:0 0 22px;border:3px solid rgba(255,255,255,.22);border-top-color:#ffd43b;border-right-color:#ffd43b;border-radius:50%;animation:akCreatorSearchSpin .75s linear infinite}@keyframes akCreatorSearchSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.creator-search-spinner{animation-duration:1.8s}}
