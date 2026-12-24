@@ -317,42 +317,71 @@ function loadTusClient(){
  });
  return window.__akTusPromise;
 }
+function setAkUploadProgress(percent,state='uploading',message='Téléversement en cours'){
+ const box=$('akUploadStatus');if(!box)return;
+ const ring=$('akUploadRing'),label=$('akUploadLabel'),retry=$('akUploadRetry');
+ const pct=Math.max(0,Math.min(100,Math.round(Number(percent)||0)));
+ box.classList.remove('hidden','is-error','is-done');
+ box.classList.toggle('is-error',state==='error');box.classList.toggle('is-done',state==='done');
+ if(ring)ring.style.setProperty('--ak-upload-pct',pct+'%');
+ if(label)label.textContent=state==='error'?message:(state==='done'?'Envoi terminé':message+' · '+pct+' %');
+ if(retry)retry.classList.toggle('hidden',state!=='error');
+ box.setAttribute('aria-label',state==='error'?message:message+' '+pct+' pour cent');
+}
+function hideAkUploadProgress(delay=4500){
+ const box=$('akUploadStatus');if(!box)return;
+ if(window.akUploadHideTimer)clearTimeout(window.akUploadHideTimer);
+ window.akUploadHideTimer=setTimeout(()=>box.classList.add('hidden'),delay);
+}
 async function uploadVideoReliably(file,filePath){
- const contentType=file.type||'video/mp4';
- if(file.size<=6*1024*1024){
-  const small=await db.storage.from('albertka-videos').upload(filePath,file,{upsert:false,contentType,cacheControl:'3600'});
-  if(small.error)throw new Error('Échec du transfert vidéo : '+small.error.message);
-  return small.data;
- }
+ const contentType=file.type||'application/octet-stream';
+ if(!(file instanceof Blob))throw new Error('Le fichier sélectionné n’est pas reconnu par le navigateur. Choisissez à nouveau la vidéo ou la photo.');
  const {data:{session},error:sessionError}=await db.auth.getSession();
  if(sessionError||!session?.access_token)throw new Error('Session visiteur expirée. Rechargez l’application puis réessayez.');
  let TusUpload;
- try{
-  const tusModule=await loadTusClient();
-  TusUpload=tusModule.Upload;
-  if(typeof TusUpload!=='function')throw new Error('Export Upload introuvable');
- }catch(e){throw new Error('Le transfert sécurisé ne se charge pas dans ce navigateur. Vérifiez Internet puis réessayez.');}
- if(!(file instanceof Blob))throw new Error('Le fichier sélectionné n’est pas reconnu par le navigateur. Choisissez à nouveau la vidéo dans votre galerie.');
+ try{const tusModule=await loadTusClient();TusUpload=tusModule.Upload;if(typeof TusUpload!=='function')throw new Error('Export Upload introuvable')}
+ catch(e){throw new Error('Le transfert sécurisé ne se charge pas dans ce navigateur. Vérifiez Internet puis réessayez.')}
+ const totalMb=(file.size/1024/1024).toFixed(1),kind=String(file.type||'').startsWith('image/')?'photo':'vidéo';
+ setAkUploadProgress(0,'uploading','Préparation de la '+kind);
  return await new Promise((resolve,reject)=>{
-  let settled=false;
-  const finish=(fn,value)=>{if(settled)return;settled=true;fn(value)};
-  const upload=new TusUpload(file,{
+  let settled=false,manualRetries=0,lastPercent=0,upload;
+  const finish=(fn,value)=>{if(settled)return;settled=true;const retry=$('akUploadRetry');if(retry)retry.onclick=null;fn(value)};
+  const startRetry=()=>{
+   if(settled||manualRetries>=3)return;
+   manualRetries++;
+   setAkUploadProgress(lastPercent,'uploading','Reprise du transfert · essai '+manualRetries+'/3');
+   try{upload.start()}catch(error){onTransferError(error)}
+  };
+  const onTransferError=error=>{
+   if(settled)return;
+   const retry=$('akUploadRetry');
+   if(manualRetries<3){
+    setAkUploadProgress(lastPercent,'error','Connexion interrompue · '+lastPercent+' %');
+    if(retry){retry.textContent='↻ Réessayer ('+(3-manualRetries)+' restant'+(3-manualRetries>1?'s':'')+')';retry.onclick=startRetry}
+   }else{
+    setAkUploadProgress(lastPercent,'error','Échec après 3 reprises · '+(error?.message||'connexion instable'));
+    if(retry){retry.textContent='Reprendre le transfert';retry.onclick=()=>{manualRetries=0;startRetry()}}
+    finish(reject,new Error('Transfert interrompu après trois tentatives : '+(error?.message||'connexion instable')+'. Vous pouvez relancer la soumission en gardant le même fichier sélectionné.'));
+   }
+  };
+  upload=new TusUpload(file,{
    endpoint:'https://gvuvtsbnxoqmbvjpfrjo.storage.supabase.co/storage/v1/upload/resumable',
-   retryDelays:[0,1500,3000,5000,10000,20000],
+   retryDelays:[0,1500,3000],
    chunkSize:6*1024*1024,
    headers:{authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY,'x-upsert':'false'},
    uploadDataDuringCreation:true,
    removeFingerprintOnSuccess:true,
    metadata:{bucketName:'albertka-videos',objectName:filePath,contentType,cacheControl:'3600'},
-   onError:error=>finish(reject,new Error('Transfert interrompu : '+(error?.message||'connexion instable')+'. Gardez l’application ouverte et réessayez.')),
+   onError:onTransferError,
    onProgress:(sent,total)=>{
-    const pct=Math.min(99,Math.round(sent/total*100));
-    const mb=(sent/1024/1024).toFixed(1),totalMb=(total/1024/1024).toFixed(1);
-    const btn=$('submitBtn');if(btn)btn.textContent='Envoi '+pct+' %';
-    showSubmitToast('Envoi de la vidéo : '+pct+' % ('+mb+' / '+totalMb+' Mo)…');
+    lastPercent=Math.min(99,Math.round(sent/Math.max(1,total)*100));
+    const mb=(sent/1024/1024).toFixed(1);
+    setAkUploadProgress(lastPercent,'uploading','Téléversement de la '+kind+' · '+mb+'/'+totalMb+' Mo');
+    const btn=$('submitBtn');if(btn)btn.textContent='Envoi '+lastPercent+' %';
    },
-   onSuccess:()=>finish(resolve,{path:filePath})
+   onSuccess:()=>{setAkUploadProgress(100,'done','Téléversement terminé');hideAkUploadProgress(5000);finish(resolve,{path:filePath})}
   });
+  const retry=$('akUploadRetry');if(retry)retry.onclick=startRetry;
   upload.start();
  });
 }
