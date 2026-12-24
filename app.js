@@ -666,7 +666,7 @@ async function openFeedForCreator(creatorId){
   const count=$('feedCount');if(count)count.textContent=videos.length+' vidéo(s) de '+profile.nom_affiche;
   observeReelsVideos();
   const first=box.querySelector('.video[data-video-id] video:not([data-ak-photo="1"])');
-  if(first){first.muted=true;first.autoplay=true;first.preload='auto';first.setAttribute('fetchpriority','high');const p=first.play();if(p?.catch)p.catch(()=>{})}
+  if(first){first.muted=false;first.autoplay=true;first.preload='auto';first.setAttribute('fetchpriority','high');const p=first.play();if(p?.catch)p.catch(()=>{})}
   panel?.classList.add('hidden');leaveAkExclusivePanel('feedCreatorSearchPanel');
  }catch(error){if(requestId===feedCreatorSearchRequest){feedLoading=false;showFeedStatus('Impossible de charger les vidéos de ce profil. Réessayez.',true,true);console.warn('Ouverture profil depuis recherche',error)}}
 }
@@ -703,7 +703,7 @@ function createVideoCard(v,preload){
   const url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   // Aucun téléchargement anticipé massif : seul le lecteur actif et ses deux voisins sont préparés.
   card.className='video';card.dataset.videoId=v.id;card.dataset.createdAt=v.created_at||'';card.dataset.creatorId=v.createur_id||'';card.dataset.creatorName=v.createurs?.nom_affiche||v.nom_createur||'ALBERT-KA';card.dataset.creatorAvatar=v.createurs?.avatar_url||v.avatar_url||'';
-  card.innerHTML='<video muted playsinline webkit-playsinline preload="'+preload+'" src="'+esc(url)+'"></video><input class="video-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Avancer ou reculer dans cette vidéo" title="Avancer ou reculer dans cette vidéo"><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'" data-avatar-fallback="'+esc((v.nom_createur||'ALBERT-KA').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK')+'">'+esc((v.nom_createur||'ALBERT-KA').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK')+'</div><span class="creator-name-orbit"><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button></span><small class="creator-meta">'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
+  card.innerHTML='<video playsinline webkit-playsinline preload="'+preload+'" src="'+esc(url)+'"></video><input class="video-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Avancer ou reculer dans cette vidéo" title="Avancer ou reculer dans cette vidéo"><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'" data-avatar-fallback="'+esc((v.nom_createur||'ALBERT-KA').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK')+'">'+esc((v.nom_createur||'ALBERT-KA').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK')+'</div><span class="creator-name-orbit"><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button></span><small class="creator-meta">'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
   const isImagePublication=/\.(jpe?g|png|webp|gif|avif)(?:$|\?)/i.test(v.fichier_path||'');
   if(isImagePublication){card.dataset.mediaType='photo';const player=card.querySelector('video');player.removeAttribute('src');player.dataset.akPhoto='1';player.style.display='none';const image=document.createElement('img');image.src=url;image.alt=v.titre||'Photo de célébration';image.loading=preload==='auto'?'eager':'lazy';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';card.insertBefore(image,player);const bar=card.querySelector('.video-progress'),hint=card.querySelector('.sound-hint');if(bar)bar.style.display='none';if(hint)hint.style.display='none';const download=card.querySelector('.download-video');if(download){const ext=(String(v.fichier_path||'').split('.').pop()||'jpg').split('?')[0].toLowerCase();download.dataset.videoName=(v.titre||'photo-albert-ka')+'.'+(ext==='jpeg'?'jpg':ext)}}
   const reelVideo=card.querySelector('video'),progress=card.querySelector('.video-progress');
@@ -742,7 +742,7 @@ function createVideoCard(v,preload){
      try{
       const retryUrl=new URL(url);retryUrl.searchParams.set('ak_retry',String(Date.now()));
       reelVideo.src=retryUrl.toString();reelVideo.load();
-      if(card===getVisibleReelCard()){reelVideo.muted=true;const p=reelVideo.play();if(p?.catch)p.catch(()=>{})}
+      if(card===getVisibleReelCard()){reelVideo.muted=false;const p=reelVideo.play();if(p?.catch)p.catch(()=>{})}
       reelVideo.__akArmMediaWatchdog();
      }catch(e){console.warn('Nouvelle tentative vidéo impossible',e)}
     }else{
@@ -806,7 +806,7 @@ function createVideoCard(v,preload){
      try{
       const retryUrl=new URL(url);retryUrl.searchParams.set('ak_retry',String(Date.now()));
       reelVideo.src=retryUrl.toString();reelVideo.load();
-      if(card===getVisibleReelCard()){reelVideo.muted=true;const retryPlay=reelVideo.play();if(retryPlay?.catch)retryPlay.catch(()=>{})}
+      if(card===getVisibleReelCard()){reelVideo.muted=false;const retryPlay=reelVideo.play();if(retryPlay?.catch)retryPlay.catch(()=>{})}
      }catch(retryError){console.warn('Nouvelle tentative vidéo impossible',retryError)}
     },delay);
     return;
@@ -842,10 +842,7 @@ function createVideoCard(v,preload){
    if(completed<3&&isCurrent){
     try{reelVideo.currentTime=0}catch(_){}
     const replay=reelVideo.play();
-    if(replay&&typeof replay.catch==='function')replay.catch(()=>{
-     reelVideo.muted=true;
-     reelVideo.play().catch(()=>{if(hint){hint.textContent='Touchez la vidéo pour reprendre la lecture.';hint.classList.remove('sound-ready')}});
-    });
+    if(replay&&typeof replay.catch==='function')replay.catch(error=>{if(hint){hint.textContent='Le navigateur a interrompu la lecture avec le son.';hint.classList.remove('sound-ready')}console.warn('Relecture avec son refusée :',error)});
     if(hint){hint.textContent='Relecture automatique '+(completed+1)+'/3';hint.classList.add('sound-ready')}
     return;
    }
@@ -951,7 +948,7 @@ async function loadMoreFeed(first=false){
  const firstCard=createVideoCard(data[0],'auto');
  const firstPlayer=firstCard.dataset.mediaType==='photo'?null:firstCard.querySelector('video');
  if(firstPlayer){
-  const weakNetwork=akNetworkProfile().weak||akNetworkProfile().medium;firstPlayer.muted=true;firstPlayer.autoplay=true;firstPlayer.playsInline=true;firstPlayer.setAttribute('autoplay','');firstPlayer.setAttribute('playsinline','');firstPlayer.preload='auto';firstPlayer.setAttribute('preload','auto');firstPlayer.setAttribute('fetchpriority','high');
+  const weakNetwork=akNetworkProfile().weak||akNetworkProfile().medium;firstPlayer.muted=false;firstPlayer.autoplay=true;firstPlayer.playsInline=true;firstPlayer.setAttribute('autoplay','');firstPlayer.setAttribute('playsinline','');firstPlayer.preload='auto';firstPlayer.setAttribute('preload','auto');firstPlayer.setAttribute('fetchpriority','high');
 
   firstPlayer.addEventListener('error',()=>{firstPlayer.controls=true;const hint=firstCard.querySelector('.sound-hint');if(hint){hint.textContent='Lecture automatique indisponible · utilisez ▶ pour réessayer';hint.classList.add('sound-ready')}console.warn('La première vidéo rencontre une erreur média :',firstPlayer.error?.code,firstPlayer.currentSrc)},{once:true});
  }
@@ -961,7 +958,7 @@ async function loadMoreFeed(first=false){
   observeReelsVideos();
   if(firstPlayer){
    const start=firstPlayer.play();
-   if(start&&typeof start.catch==='function')start.catch(()=>{firstPlayer.muted=true;firstPlayer.controls=true;const hint=firstCard.querySelector('.sound-hint');if(hint){hint.textContent='Touchez ▶ pour démarrer la vidéo';hint.classList.add('sound-ready')}const mutedStart=firstPlayer.play();if(mutedStart&&typeof mutedStart.catch==='function')mutedStart.catch(error=>{firstPlayer.controls=true;console.warn('Lecture automatique indisponible : utilisez les commandes du lecteur.',error)})});
+   if(start&&typeof start.catch==='function')start.catch(()=>{firstPlayer.controls=true;const hint=firstCard.querySelector('.sound-hint');if(hint){hint.textContent='Le navigateur bloque le démarrage automatique avec le son.';hint.classList.add('sound-ready')}console.warn('Lecture automatique avec son refusée par le navigateur :',error)});
   }
  })();
  // Créer toutes les cartes avant de charger les profils : sinon une réponse rapide
@@ -1164,7 +1161,7 @@ function observeReelsVideos(){
   }
   v.muted=false;const attempt=v.play();
   if(attempt&&attempt.then)attempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{
-   v.muted=true;const mutedAttempt=v.play();
+   v.muted=false;const mutedAttempt=v.play();
    if(mutedAttempt&&mutedAttempt.then)mutedAttempt.then(()=>{if(hint)hint.classList.add('sound-ready')}).catch(()=>{if(hint)hint.classList.remove('sound-ready')});
    else if(hint)hint.classList.remove('sound-ready')
   });
