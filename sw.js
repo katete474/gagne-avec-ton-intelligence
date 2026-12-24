@@ -1,4 +1,4 @@
-const CACHE='albertka-stream-seo-v33';
+const CACHE='albertka-stream-seo-v34';
 const CORE=['./','./index.html','./app.css?v=23','./app.js?v=28','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(CORE);await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('albertka-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
