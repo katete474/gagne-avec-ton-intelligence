@@ -517,7 +517,6 @@ function submitVideo(){
  if(mode==='new'&&newAvatarFile&&!['image/jpeg','image/png','image/webp'].includes(newAvatarFile.type))return showMsg('submitMsg','La photo doit être au format JPG, PNG ou WebP.',true);
  if(mode==='existing'&&!chosenProfile)return showMsg('submitMsg','Recherchez puis sélectionnez votre profil par code secret ou par nom.',true);
  if(!caption)return showMsg('submitMsg','Le titre ou la description de la vidéo est obligatoire.',true);
- if(!$('facebookShareConsent')?.checked)return showMsg('submitMsg','Cochez la case de consentement si vous acceptez la diffusion de cette publication sur notre Page Facebook.',true);
  if(!file||(!duration&&!isSimplePhoto))return showMsg('submitMsg','Choisissez une vidéo ou une photo et attendez sa préparation.',true);
  if(file.size>(isSimplePhoto?12:50)*1024*1024)return showMsg('submitMsg',isSimplePhoto?'La photo dépasse 12 Mo.':'La vidéo dépasse la capacité technique maximale actuelle de 50 Mo.',true);
  if(!isSimplePhoto&&duration>=180)return showMsg('submitMsg','Vidéo refusée : 3 minutes ou plus. Réduisez-la à moins de 3 minutes.',true);
