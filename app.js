@@ -470,7 +470,8 @@ function submitVideo(){
  // On ferme immédiatement le formulaire : le transfert continue pendant que l’utilisateur retrouve le fil vidéo.
  $('submitCard').classList.add('hidden');document.body.classList.remove('ak-submit-open');$('videoSourceChooser')?.classList.add('hidden');window.stopBirthdayMusic?.();resumeFeedAfterSubmit();
  $('myVideosCard')?.classList.add('hidden');
- showSubmitToast(file.size>6*1024*1024?'Préparation du transfert sécurisé…':(isPhotoPublication?'Envoi de votre photo musicale en cours…':'Envoi de votre vidéo en cours…'));
+ showSubmitToast(file.size>6*1024*1024?'Préparation du transfert reprenable…':(isPhotoPublication?'Envoi de votre photo musicale en cours…':'Envoi de votre vidéo en cours…'));
+ let transferCompleted=false;
  (async()=>{
   try{
    await ensureVisitorSession();
@@ -492,7 +493,7 @@ function submitVideo(){
     creatorProfile=chosenProfile;targetCreatorId=chosenProfile.id;
    }
    const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
-   const up=await uploadVideoReliably(file,filePath);
+   const up=await uploadVideoReliably(file,filePath);transferCompleted=true;
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
    const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
@@ -505,7 +506,7 @@ function submitVideo(){
    loadFeed().catch(error=>console.warn('Actualisation du fil après publication :',error));
    showSubmitToast(isSimplePhoto?'Votre photo simple a été publiée avec succès !':isPhotoPublication?'Votre photo avec la musique ALBERT-KA a été publiée avec succès !':'Votre vidéo a été envoyée avec succès !');
   }catch(error){
-   setAkUploadProgress(0,'error','Échec : '+(error.message||'publication impossible'));
+   setAkUploadProgress(transferCompleted?99:akUploadDisplayedPercent,'error','Échec : '+(error.message||'publication impossible'));
    console.error('Soumission vidéo échouée :',error);
    document.body.classList.add('ak-submit-open');pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
    showSubmitToast('Échec de l’envoi : '+(error.message||'Veuillez réessayer.'),true);
