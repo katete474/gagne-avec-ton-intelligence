@@ -517,6 +517,7 @@ function submitVideo(){
  if(mode==='new'&&newAvatarFile&&!['image/jpeg','image/png','image/webp'].includes(newAvatarFile.type))return showMsg('submitMsg','La photo doit être au format JPG, PNG ou WebP.',true);
  if(mode==='existing'&&!chosenProfile)return showMsg('submitMsg','Recherchez puis sélectionnez votre profil par code secret ou par nom.',true);
  if(!caption)return showMsg('submitMsg','Le titre ou la description de la vidéo est obligatoire.',true);
+ if(!$('facebookShareConsent')?.checked)return showMsg('submitMsg','Cochez la case de consentement si vous acceptez la diffusion de cette publication sur notre Page Facebook.',true);
  if(!file||(!duration&&!isSimplePhoto))return showMsg('submitMsg','Choisissez une vidéo ou une photo et attendez sa préparation.',true);
  if(file.size>(isSimplePhoto?12:50)*1024*1024)return showMsg('submitMsg',isSimplePhoto?'La photo dépasse 12 Mo.':'La vidéo dépasse la capacité technique maximale actuelle de 50 Mo.',true);
  if(!isSimplePhoto&&duration>=180)return showMsg('submitMsg','Vidéo refusée : 3 minutes ou plus. Réduisez-la à moins de 3 minutes.',true);
@@ -550,11 +551,11 @@ function submitVideo(){
    const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await uploadVideoReliably(file,filePath);transferCompleted=true;
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
-   const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration});
+   const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,facebook_consent:$('facebookShareConsent').checked});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
    if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
    setAkUploadProgress(100,'done','Publication réussie');hideAkUploadProgress(2200);
-   $('videoCaption').value='';$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';if($('celebrationPhotoFile'))$('celebrationPhotoFile').value='';if($('submitPhotoBtn'))$('submitPhotoBtn').classList.add('hidden');if($('photoReadyMsg'))$('photoReadyMsg').classList.add('hidden');if($('choosePhotoBtn'))$('choosePhotoBtn').textContent='🖼️ Ajouter une photo';celebrationPhotoReady=false;resetCreatorSubmitMode();
+   $('videoCaption').value='';$('facebookShareConsent').checked=false;$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';if($('celebrationPhotoFile'))$('celebrationPhotoFile').value='';if($('submitPhotoBtn'))$('submitPhotoBtn').classList.add('hidden');if($('photoReadyMsg'))$('photoReadyMsg').classList.add('hidden');if($('choosePhotoBtn'))$('choosePhotoBtn').textContent='🖼️ Ajouter une photo';celebrationPhotoReady=false;resetCreatorSubmitMode();
    selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
    $('submitMsg').classList.add('hidden');
    // Actualise le fil sans retarder le message de réussite.
