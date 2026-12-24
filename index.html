@@ -286,7 +286,55 @@
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service worker indisponible',e)))}
+(function(){
+ if(!('serviceWorker' in navigator))return;
+ var registration=null,reloadStarted=false,updatePending=false;
+ function safeToUpdate(){
+  var upload=document.getElementById('akUploadStatus');
+  var uploadActive=upload&&!upload.classList.contains('hidden')&&!upload.classList.contains('is-done')&&!upload.classList.contains('is-error');
+  var interaction=document.body&&document.body.classList.contains('ak-interaction-open');
+  var fileInputs=Array.from(document.querySelectorAll('input[type=file]')).some(function(input){return input.files&&input.files.length>0});
+  return !uploadActive&&!interaction&&!fileInputs;
+ }
+ function activateWhenSafe(){
+  if(!updatePending||!registration||!registration.waiting||!safeToUpdate())return;
+  updatePending=false;
+  registration.waiting.postMessage({type:'AK_SKIP_WAITING'});
+ }
+ function watchRegistration(reg){
+  registration=reg;
+  if(reg.waiting){updatePending=true;activateWhenSafe()}
+  reg.addEventListener('updatefound',function(){
+   var installing=reg.installing;
+   if(!installing)return;
+   installing.addEventListener('statechange',function(){
+    if(installing.state==='installed'&&navigator.serviceWorker.controller){
+     updatePending=true;activateWhenSafe();
+    }
+   });
+  });
+ }
+ navigator.serviceWorker.addEventListener('controllerchange',function(){
+  if(reloadStarted)return;
+  reloadStarted=true;
+  if(!safeToUpdate()){try{sessionStorage.setItem('ak_update_reload_pending','1')}catch(e){}}
+  location.reload();
+ });
+ window.addEventListener('load',function(){
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
+   watchRegistration(reg);
+   reg.update().catch(function(){});
+   window.setInterval(function(){
+    if(document.visibilityState==='visible')reg.update().catch(function(){});
+    activateWhenSafe();
+   },300000);
+   document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible'){reg.update().catch(function(){});activateWhenSafe()}
+   });
+   window.addEventListener('online',function(){reg.update().catch(function(){});activateWhenSafe()});
+  }).catch(function(e){console.warn('Mise à jour automatique indisponible',e)});
+ });
+})();
 </script>
 </body>
 </html>
