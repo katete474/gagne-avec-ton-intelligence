@@ -497,3 +497,13 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 
 /* Indicateur visible pendant la recherche de profils, même sur téléphone lent. */
 .creator-search-loading{display:flex;align-items:center;justify-content:center;gap:11px;min-height:48px;padding:10px 8px;color:#f4f7ff;font-weight:800;text-align:left}.creator-search-spinner{display:inline-block;width:22px;height:22px;flex:0 0 22px;border:3px solid rgba(255,255,255,.22);border-top-color:#ffd43b;border-right-color:#ffd43b;border-radius:50%;animation:akCreatorSearchSpin .75s linear infinite}@keyframes akCreatorSearchSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.creator-search-spinner{animation-duration:1.8s}}
+
+.ak-upload-status{position:absolute;right:8px;top:calc(100% + 5px);z-index:120;display:flex;align-items:center;gap:7px;max-width:min(94vw,340px);padding:6px 9px;border:1px solid #58c99b;border-radius:22px;background:#10251f;color:#e2fff1;font-size:10px;font-weight:800;box-shadow:0 3px 12px #0009}
+.ak-upload-ring{--ak-upload-pct:0%;position:relative;display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border-radius:50%;background:conic-gradient(#58d6a0 var(--ak-upload-pct),#ffffff30 0)}
+.ak-upload-ring:after{content:'';position:absolute;inset:4px;border-radius:50%;background:#10251f}
+.ak-upload-status.is-error{border-color:#ff8794;background:#3a1c25;color:#ffe1e5}
+.ak-upload-status.is-error .ak-upload-ring{background:conic-gradient(#ff8794 var(--ak-upload-pct),#ffffff30 0)}
+.ak-upload-status.is-error .ak-upload-ring:after{background:#3a1c25}
+.ak-upload-status.is-done{border-color:#58c99b}
+.ak-upload-retry{padding:5px 8px;border-radius:14px;background:#ffd166;color:#172238;font-size:10px;white-space:nowrap}
+@media(max-width:420px){.ak-upload-status{top:calc(100% + 3px);right:5px;max-width:calc(100vw - 16px);font-size:9px}.ak-upload-ring{flex-basis:21px;width:21px;height:21px}}
