@@ -507,3 +507,11 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 .ak-upload-status.is-done{border-color:#58c99b}
 .ak-upload-retry{padding:5px 8px;border-radius:14px;background:#ffd166;color:#172238;font-size:10px;white-space:nowrap}
 @media(max-width:420px){.ak-upload-status{top:calc(100% + 3px);right:5px;max-width:calc(100vw - 16px);font-size:9px}.ak-upload-ring{flex-basis:21px;width:21px;height:21px}}
+
+.feed-creator-search-results{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:48vh;overflow:auto}
+.feed-profile-suggestion{display:flex!important;align-items:center!important;gap:12px!important;width:100%;padding:10px 12px!important;text-align:left!important;border:1px solid var(--line)!important;border-radius:13px!important;background:var(--panel)!important;color:var(--text)!important}
+.feed-profile-suggestion img,.feed-profile-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#26334a;font-size:22px}
+.feed-profile-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.feed-profile-info b{font-size:15px;font-weight:900;overflow-wrap:anywhere}
+.feed-profile-info small{font-size:11px;color:var(--muted)}
+.feed-profile-arrow{font-size:25px;font-weight:900;color:var(--accent)}
