@@ -507,6 +507,7 @@ async function invokePublicationReliably(payload){
  }
 }
 function submitVideo(){
+ if(!$('facebookShareConsent')?.checked)return showMsg('submitMsg','Cochez obligatoirement la case d’autorisation du partage sur la Page Facebook « Le Raisonnement d’abord » avant de publier.',true);
  const category=$('videoCategory').value;
  if(!['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite'].includes(category))return showMsg('submitMsg','Cette plateforme accepte uniquement les vidéos de festivités : anniversaires, mariages, fêtes familiales, scolaires, culturelles et autres célébrations.',true);
  const mode=$('submitCard').dataset.creatorMode||'',name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,creatorCode=$('creatorAccessCode').value.trim().toUpperCase(),duration=videoDuration,chosenProfile=window.selectedExistingCreatorProfile||null,newAvatarFile=$('newCreatorAvatarFile')?.files?.[0],isPhotoPublication=$('submitCard').dataset.submissionType==='photo',isSimplePhoto=!!file&&String(file.type||'').startsWith('image/');
