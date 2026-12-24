@@ -339,8 +339,9 @@ function setAkUploadProgress(percent,state='uploading',message='Téléversement 
  }
  box.classList.remove('hidden','is-error','is-done');
  box.classList.toggle('is-error',state==='error');box.classList.toggle('is-done',state==='done');
- box.style.setProperty('--ak-upload-angle',(pct*3.6)+'deg');
- if(value)value.textContent=state==='done'?'✓':(state==='error'?'!':(state==='uploading'?Math.min(99,akUploadDisplayedPercent):pct)+'%');
+ const shownPercent=state==='uploading'?Math.min(99,akUploadDisplayedPercent):pct;
+ box.style.setProperty('--ak-upload-angle',(shownPercent*3.6)+'deg');
+ if(value)value.textContent=state==='done'?'✓':(state==='error'?'!':shownPercent+'%');
  box.title=message;
  box.setAttribute('aria-label',message+' · '+pct+' pour cent');
  box.onclick=()=>showSubmitToast(box.title||message,box.classList.contains('is-error'));
@@ -427,8 +428,27 @@ async function uploadVideoReliably(file,filePath){
    const wait=Math.min(30000,Math.max(2000,retryCycle*3000));
    const detail=akReadableUploadError(error);
    setAkUploadProgress(lastPercent,'uploading',detail+' · reprise '+retryCycle+' dans '+Math.ceil(wait/1000)+' s');
+   showSubmitToast(detail+' Reprise automatique du transfert au dernier octet envoyé.',true);
    await new Promise(resolve=>setTimeout(resolve,wait));
   }
+ }
+}
+async function invokePublicationReliably(payload){
+ let attempt=0;
+ while(true){
+  const result=await db.functions.invoke('albertka-creator-space',{body:payload});
+  if(!result.error&&!result.data?.error)return result;
+  const err=result.error||new Error(result.data?.error||'Erreur de publication');
+  const status=Number(err?.context?.status||err?.status||0);
+  if(result.data?.error||([400,401,403,404,409,413,422].includes(status))){
+   throw new Error(result.data?.error||err.message||'Le serveur a refusé la publication.');
+  }
+  attempt++;
+  const wait=Math.min(30000,Math.max(2500,attempt*3000));
+  const detail=status>=500?'Le serveur ALBERT-KA est momentanément indisponible (HTTP '+status+').':(err.message||'Connexion au serveur interrompue.');
+  setAkUploadProgress(99,'uploading',detail+' Nouvelle tentative automatique dans '+Math.ceil(wait/1000)+' s.');
+  showSubmitToast(detail+' La vidéo est déjà transférée ; nouvelle tentative de publication automatique.',true);
+  await new Promise(resolve=>setTimeout(resolve,wait));
  }
 }
 function submitVideo(){
@@ -474,7 +494,7 @@ function submitVideo(){
    const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await uploadVideoReliably(file,filePath);
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
-   const publication=await db.functions.invoke('albertka-creator-space',{body:{action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration}});
+   const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
    if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
    setAkUploadProgress(100,'done','Publication réussie');hideAkUploadProgress(2200);
