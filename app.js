@@ -859,14 +859,15 @@ async function loadRandomizedVideoCatalogue(){
  if(randomizedVideoPool)return randomizedVideoPool;
  if(randomizedVideoPoolPromise)return randomizedVideoPoolPromise;
  randomizedVideoPoolPromise=(async()=>{
-  await ensureVisitorSession();
+  // Le fil public est en lecture seule : ne pas bloquer son affichage sur une session anonyme.
+  // Les sessions restent créées au moment des actions qui en ont réellement besoin.
   const all=[],pageSize=500;
   let offset=0,blockedIds=null;
   while(true){
    let page=[];
    const server=await Promise.race([
     db.functions.invoke('albertka-feed',{body:{action:'catalogue',offset,limit:pageSize}}),
-    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai du catalogue vidéo dépassé.')),18000))
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai du catalogue vidéo dépassé.')),7000))
    ]).catch(error=>({error,data:null}));
    if(!server.error&&!server.data?.error){
     page=Array.isArray(server.data?.videos)?server.data.videos:[];
