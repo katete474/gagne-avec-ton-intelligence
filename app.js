@@ -319,17 +319,16 @@ function loadTusClient(){
 }
 function setAkUploadProgress(percent,state='uploading',message='Téléversement en cours'){
  const box=$('akUploadStatus');if(!box)return;
- const label=$('akUploadLabel'),value=$('akUploadPercent'),fill=$('akUploadFill'),retry=$('akUploadRetry');
+ const value=$('akUploadPercent');
  const pct=Math.max(0,Math.min(100,Math.round(Number(percent)||0)));
  box.classList.remove('hidden','is-error','is-done');
  box.classList.toggle('is-error',state==='error');box.classList.toggle('is-done',state==='done');
- if(fill)fill.style.width=pct+'%';
- if(value)value.textContent=pct+' %';
- if(label)label.textContent=state==='error'?message:(state==='done'?'Publication réussie':message);
- if(retry)retry.classList.toggle('hidden',state!=='error');
- box.setAttribute('aria-label',(state==='error'?message:message)+' '+pct+' pour cent');
+ box.style.setProperty('--ak-upload-angle',(pct*3.6)+'deg');
+ if(value)value.textContent=state==='done'?'✓':pct+'%';
+ box.title=message;
+ box.setAttribute('aria-label',message+' · '+pct+' pour cent');
 }
-function hideAkUploadProgress(delay=4500){
+function hideAkUploadProgress(delay=2200){
  const box=$('akUploadStatus');if(!box)return;
  if(window.akUploadHideTimer)clearTimeout(window.akUploadHideTimer);
  window.akUploadHideTimer=setTimeout(()=>box.classList.add('hidden'),delay);
@@ -439,7 +438,7 @@ function submitVideo(){
    const publication=await db.functions.invoke('albertka-creator-space',{body:{action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration}});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
    if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
-   setAkUploadProgress(100,'done','Publication réussie');hideAkUploadProgress(6000);
+   setAkUploadProgress(100,'done','Publication réussie');hideAkUploadProgress(2200);
    $('videoCaption').value='';$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';if($('celebrationPhotoFile'))$('celebrationPhotoFile').value='';if($('submitPhotoBtn'))$('submitPhotoBtn').classList.add('hidden');if($('photoReadyMsg'))$('photoReadyMsg').classList.add('hidden');if($('choosePhotoBtn'))$('choosePhotoBtn').textContent='🖼️ Ajouter une photo';celebrationPhotoReady=false;resetCreatorSubmitMode();
    selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
    $('submitMsg').classList.add('hidden');
