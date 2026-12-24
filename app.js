@@ -507,7 +507,7 @@ async function invokePublicationReliably(payload){
  }
 }
 function submitVideo(){
- if(!$('facebookShareConsent')?.checked)return showMsg('submitMsg','Cochez obligatoirement la case d’autorisation du partage sur la Page Facebook « Le Raisonnement d’abord » avant de publier.',true);
+ if(!$('facebookShareConsent')?.checked)return showMsg('submitMsg','Autorisez le partage sur Facebook, Instagram et TikTok ou décochez la case pour publier uniquement sur ALBERT-KA.',true);
  const category=$('videoCategory').value;
  if(!['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite'].includes(category))return showMsg('submitMsg','Cette plateforme accepte uniquement les vidéos de festivités : anniversaires, mariages, fêtes familiales, scolaires, culturelles et autres célébrations.',true);
  const mode=$('submitCard').dataset.creatorMode||'',name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,creatorCode=$('creatorAccessCode').value.trim().toUpperCase(),duration=videoDuration,chosenProfile=window.selectedExistingCreatorProfile||null,newAvatarFile=$('newCreatorAvatarFile')?.files?.[0],isPhotoPublication=$('submitCard').dataset.submissionType==='photo',isSimplePhoto=!!file&&String(file.type||'').startsWith('image/');
@@ -551,7 +551,7 @@ function submitVideo(){
    const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await uploadVideoReliably(file,filePath);transferCompleted=true;
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
-   const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,facebook_consent:$('facebookShareConsent').checked});
+   const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,code:creatorCode||window.selectedExistingCreatorCode,lookup_method:window.selectedExistingCreatorMethod||'code',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,facebook_consent:$('facebookShareConsent').checked,social_consent:$('facebookShareConsent').checked});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
    if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
    setAkUploadProgress(100,'done','Publication réussie');hideAkUploadProgress(2200);
