@@ -338,52 +338,59 @@ async function uploadVideoReliably(file,filePath){
  if(!(file instanceof Blob))throw new Error('Le fichier sélectionné n’est pas reconnu par le navigateur. Choisissez à nouveau la vidéo ou la photo.');
  const {data:{session},error:sessionError}=await db.auth.getSession();
  if(sessionError||!session?.access_token)throw new Error('Session visiteur expirée. Rechargez l’application puis réessayez.');
- let TusUpload;
- try{const tusModule=await loadTusClient();TusUpload=tusModule.Upload;if(typeof TusUpload!=='function')throw new Error('Export Upload introuvable')}
- catch(e){throw new Error('Le transfert sécurisé ne se charge pas dans ce navigateur. Vérifiez Internet puis réessayez.')}
  const totalMb=(file.size/1024/1024).toFixed(1),kind=String(file.type||'').startsWith('image/')?'photo':'vidéo';
+ const encodedPath=String(filePath).split('/').map(part=>encodeURIComponent(part)).join('/');
+ const uploadUrl=SUPABASE_URL+'/storage/v1/object/albertka-videos/'+encodedPath+'?cacheControl=3600';
+ let attempt=0,lastPercent=0;
  setAkUploadProgress(0,'uploading','Préparation de la '+kind);
- return await new Promise((resolve,reject)=>{
-  let settled=false,manualRetries=0,lastPercent=0,upload;
-  const finish=(fn,value)=>{if(settled)return;settled=true;const retry=$('akUploadRetry');if(retry)retry.onclick=null;fn(value)};
-  const startRetry=()=>{
-   if(settled||manualRetries>=3)return;
-   manualRetries++;
-   setAkUploadProgress(lastPercent,'uploading','Reprise du transfert · essai '+manualRetries+'/3');
-   try{upload.start()}catch(error){onTransferError(error)}
-  };
-  const onTransferError=error=>{
-   if(settled)return;
-   const retry=$('akUploadRetry');
-   if(manualRetries<3){
-    setAkUploadProgress(lastPercent,'error','Connexion interrompue · '+lastPercent+' %');
-    if(retry){retry.textContent='↻ Réessayer ('+(3-manualRetries)+' restant'+(3-manualRetries>1?'s':'')+')';retry.onclick=startRetry}
-   }else{
-    setAkUploadProgress(lastPercent,'error','Échec après 3 reprises · '+(error?.message||'connexion instable'));
+ while(attempt<4){
+  try{
+   const result=await new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST',uploadUrl,true);
+    xhr.setRequestHeader('Authorization','Bearer '+session.access_token);
+    xhr.setRequestHeader('apikey',SUPABASE_KEY);
+    xhr.setRequestHeader('Content-Type',contentType);
+    xhr.setRequestHeader('x-upsert','false');
+    xhr.upload.onprogress=event=>{
+     if(!event.lengthComputable)return;
+     lastPercent=Math.min(99,Math.round(event.loaded/Math.max(1,event.total)*100));
+     const mb=(event.loaded/1024/1024).toFixed(1);
+     setAkUploadProgress(lastPercent,'uploading','Téléversement de la '+kind+' · '+mb+'/'+totalMb+' Mo');
+     const btn=$('submitBtn');if(btn)btn.textContent='Envoi '+lastPercent+' %';
+    };
+    xhr.onload=()=>{
+     if(xhr.status>=200&&xhr.status<300){
+      let body={};try{body=JSON.parse(xhr.responseText||'{}')}catch(_){}
+      resolve(body);
+     }else{
+      let detail='Erreur du serveur ('+xhr.status+')';
+      try{const body=JSON.parse(xhr.responseText||'{}');detail=body.message||body.error||body.msg||detail}catch(_){}
+      reject(new Error(detail));
+     }
+    };
+    xhr.onerror=()=>reject(new Error('Connexion interrompue pendant le transfert.'));
+    xhr.onabort=()=>reject(new Error('Le transfert a été interrompu.'));
+    xhr.ontimeout=()=>reject(new Error('Le transfert prend trop de temps.'));
+    xhr.timeout=0;
+    try{xhr.send(file)}catch(error){reject(error)}
+   });
+   setAkUploadProgress(100,'done','Téléversement terminé');
+   hideAkUploadProgress(5000);
+   return {path:filePath};
+  }catch(error){
+   attempt++;
+   if(attempt>=4){
+    setAkUploadProgress(lastPercent,'error','Échec du transfert · '+(error?.message||'connexion instable'));
+    const retry=$('akUploadRetry');
     if(retry){retry.textContent='';retry.classList.add('hidden');retry.onclick=null}
-    finish(reject,new Error('Transfert interrompu après trois reprises : '+(error?.message||'connexion instable')+'. Le fichier reste sélectionné : touchez de nouveau « Envoyer » pour relancer le transfert.'));
+    throw new Error('Transfert interrompu après trois nouvelles tentatives : '+(error?.message||'connexion instable')+'. Le fichier reste sélectionné : touchez de nouveau « Envoyer » pour relancer.');
    }
-  };
-  upload=new TusUpload(file,{
-   endpoint:'https://gvuvtsbnxoqmbvjpfrjo.storage.supabase.co/storage/v1/upload/resumable',
-   retryDelays:[0,1500,3000],
-   chunkSize:6*1024*1024,
-   headers:{authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY,'x-upsert':'false'},
-   uploadDataDuringCreation:true,
-   removeFingerprintOnSuccess:true,
-   metadata:{bucketName:'albertka-videos',objectName:filePath,contentType,cacheControl:'3600'},
-   onError:onTransferError,
-   onProgress:(sent,total)=>{
-    lastPercent=Math.min(99,Math.round(sent/Math.max(1,total)*100));
-    const mb=(sent/1024/1024).toFixed(1);
-    setAkUploadProgress(lastPercent,'uploading','Téléversement de la '+kind+' · '+mb+'/'+totalMb+' Mo');
-    const btn=$('submitBtn');if(btn)btn.textContent='Envoi '+lastPercent+' %';
-   },
-   onSuccess:()=>{setAkUploadProgress(100,'done','Téléversement terminé');hideAkUploadProgress(5000);finish(resolve,{path:filePath})}
-  });
-  const retry=$('akUploadRetry');if(retry)retry.onclick=startRetry;
-  upload.start();
- });
+   setAkUploadProgress(lastPercent,'uploading','Nouvelle tentative '+attempt+'/3 · reprise de la connexion');
+   await new Promise(resolve=>setTimeout(resolve,attempt*1800));
+  }
+ }
+ throw new Error('Le transfert a échoué.');
 }
 
 function submitVideo(){
