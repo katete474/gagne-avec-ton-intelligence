@@ -376,115 +376,58 @@ async function uploadVideoReliably(file,filePath){
  const kind=String(file.type||'').startsWith('image/')?'photo':'vidéo';
  const totalMb=(file.size/1024/1024).toFixed(1);
  const endpoint='https://gvuvtsbnxoqmbvjpfrjo.storage.supabase.co/storage/v1/upload/resumable';
- const authHeaders={Authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY};
- const fingerprint='ak-tus-v1:'+filePath+':'+file.size+':'+file.lastModified;
- const storageKey='albertka_tus_'+fingerprint;
- const encodeMeta=value=>btoa(unescape(encodeURIComponent(String(value))));
- const metadata=[
-  'bucketName '+encodeMeta('albertka-videos'),
-  'objectName '+encodeMeta(filePath),
-  'contentType '+encodeMeta(file.type||'application/octet-stream'),
-  'cacheControl '+encodeMeta('3600')
- ].join(',');
- const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- const readSavedUrl=()=>{try{return localStorage.getItem(storageKey)||window.__akTusResume?.[fingerprint]||''}catch(_){return window.__akTusResume?.[fingerprint]||''}};
- const saveUrl=url=>{try{localStorage.setItem(storageKey,url)}catch(_){window.__akTusResume=window.__akTusResume||{};window.__akTusResume[fingerprint]=url}};
- const clearUrl=()=>{try{localStorage.removeItem(storageKey)}catch(_){}if(window.__akTusResume)delete window.__akTusResume[fingerprint]};
- const request=(method,url,headers={},body=null,onProgress=null)=>new Promise((resolve,reject)=>{
-  const xhr=new XMLHttpRequest();
-  xhr.open(method,url,true);
-  xhr.timeout=0;
-  Object.entries(headers).forEach(([key,value])=>xhr.setRequestHeader(key,value));
-  if(onProgress&&xhr.upload)xhr.upload.onprogress=event=>{if(event.lengthComputable)onProgress(event.loaded,event.total)};
-  xhr.onload=()=>resolve({status:xhr.status,headers:{location:xhr.getResponseHeader('Location'),offset:xhr.getResponseHeader('Upload-Offset'),length:xhr.getResponseHeader('Upload-Length')},response:xhr.responseText||''});
-  xhr.onerror=()=>reject(new Error('network error pendant le transfert'));
-  xhr.ontimeout=()=>reject(new Error('timeout pendant le transfert'));
-  xhr.onabort=()=>reject(new Error('transfert interrompu'));
-  try{xhr.send(body)}catch(error){reject(error)}
- });
- let retryCycle=0,lastPercent=0,uploadUrl=readSavedUrl(),offset=0;
+ const headers={Authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY};
+ let attempt=0,lastPercent=0;
  akUploadTargetPercent=0;akUploadDisplayedPercent=0;
- setAkUploadProgress(0,'uploading','Préparation du transfert reprenable direct de la '+kind);
- const permanentStatus=[400,401,403,413,415,422];
+ setAkUploadProgress(0,'uploading','Préparation du transfert sécurisé de la '+kind);
  while(true){
   try{
-   if(uploadUrl){
-    let head;
-    try{head=await request('HEAD',uploadUrl,{...authHeaders,'Tus-Resumable':'1.0.0'})}
-    catch(error){throw error}
-    if(head.status===200||head.status===204){
-     offset=Number(head.headers.offset||0);
-    }else if(head.status===404||head.status===410){
-     clearUrl();uploadUrl='';
-    }else if(permanentStatus.includes(head.status)){
-     const err=new Error('Le serveur a refusé la reprise (HTTP '+head.status+').');err.status=head.status;throw err;
-    }else{
-     const err=new Error('Vérification de la reprise impossible (HTTP '+head.status+').');err.status=head.status;throw err;
-    }
-   }
-   if(!uploadUrl){
-    const created=await request('POST',endpoint,{
-     ...authHeaders,
-     'Tus-Resumable':'1.0.0',
-     'Upload-Length':String(file.size),
-     'Upload-Metadata':metadata,
-     'x-upsert':'false'
-    });
-    if(created.status!==201){
-     const err=new Error('Création du transfert refusée (HTTP '+created.status+').');err.status=created.status;throw err;
-    }
-    if(!created.headers.location)throw new Error('Le serveur n’a pas retourné l’adresse du transfert.');
-    uploadUrl=new URL(created.headers.location,endpoint).href;
-    saveUrl(uploadUrl);offset=Number(created.headers.offset||0);
-   }
-   while(offset<file.size){
-    const end=Math.min(file.size,offset+6*1024*1024);
-    const chunk=file.slice(offset,end);
-    const chunkStart=offset;
-    const sent=await request('PATCH',uploadUrl,{
-     ...authHeaders,
-     'Tus-Resumable':'1.0.0',
-     'Upload-Offset':String(offset),
-     'Content-Type':'application/offset+octet-stream'
-    },chunk,(loaded)=>{
-     const current=Math.min(file.size,chunkStart+loaded);
-     lastPercent=Math.min(99,Math.floor(current/Math.max(1,file.size)*100));
-     const sentMb=(current/1024/1024).toFixed(1);
+   const tus=await loadTusClient();
+   const upload=new tus.Upload(file,{
+    endpoint,
+    headers,
+    metadata:{
+     bucketName:'albertka-videos',
+     objectName:filePath,
+     contentType:file.type||'application/octet-stream',
+     cacheControl:'3600'
+    },
+    chunkSize:6*1024*1024,
+    retryDelays:[0,3000,5000,10000,20000],
+    uploadDataDuringCreation:true,
+    storeFingerprintForResuming:true,
+    removeFingerprintOnSuccess:true,
+    onProgress:(bytesUploaded,bytesTotal)=>{
+     lastPercent=Math.min(99,Math.floor(bytesUploaded/Math.max(1,bytesTotal)*100));
+     const sentMb=(bytesUploaded/1024/1024).toFixed(1);
      setAkUploadProgress(lastPercent,'uploading','Téléversement de la '+kind+' · '+sentMb+'/'+totalMb+' Mo');
      const btn=$('submitBtn');if(btn)btn.textContent='Envoi '+lastPercent+' %';
-    });
-    if(sent.status!==204){
-     const err=new Error('Envoi du bloc refusé (HTTP '+sent.status+').');err.status=sent.status;throw err;
-    }
-    offset=Number(sent.headers.offset||end);
-    lastPercent=Math.min(99,Math.floor(offset/Math.max(1,file.size)*100));
-    setAkUploadProgress(lastPercent,'uploading','Bloc confirmé par le serveur · '+(offset/1024/1024).toFixed(1)+'/'+totalMb+' Mo');
-   }
-   clearUrl();
+    },
+    onError:error=>{},
+    onSuccess:()=>{}
+   });
+   const previous=await upload.findPreviousUploads();
+   if(previous&&previous.length)upload.resumeFromPreviousUpload(previous[0]);
+   await new Promise((resolve,reject)=>{
+    upload.options.onError=error=>reject(error);
+    upload.options.onSuccess=()=>resolve();
+    upload.start();
+   });
    setAkUploadProgress(99,'uploading','Fichier transféré · confirmation de la publication');
    return {path:filePath};
   }catch(error){
-   const status=Number(error?.status||0);
-   if(permanentStatus.includes(status)){
+   const status=akTusHttpStatus(error);
+   if([400,401,403,404,409,413,415,422].includes(status)){
     const detail=akReadableUploadError(error);
     setAkUploadProgress(lastPercent,'error',detail);
     throw new Error(detail);
    }
-   if(status===404||status===410){
-    clearUrl();uploadUrl='';offset=0;
-   }else if(uploadUrl){
-    try{
-     const check=await request('HEAD',uploadUrl,{...authHeaders,'Tus-Resumable':'1.0.0'});
-     if(check.status===200||check.status===204)offset=Number(check.headers.offset||0);
-     else if(check.status===404||check.status===410){clearUrl();uploadUrl='';offset=0}
-    }catch(_){}
-   }
-   retryCycle++;
-   const delay=Math.min(30000,Math.max(2000,retryCycle*3000));
+   attempt++;
+   const delay=Math.min(30000,Math.max(3000,attempt*3000));
    const detail=akReadableUploadError(error);
-   setAkUploadProgress(lastPercent,'uploading',detail+' · reprise '+retryCycle+' dans '+Math.ceil(delay/1000)+' s');
-   showSubmitToast(detail+' ALBERT-KA reprendra au dernier bloc confirmé par le serveur.',true);
-   await wait(delay);
+   setAkUploadProgress(lastPercent,'uploading',detail+' · reprise '+attempt+' dans '+Math.ceil(delay/1000)+' s');
+   showSubmitToast(detail+' ALBERT-KA va reprendre le transfert automatiquement.',true);
+   await new Promise(resolve=>setTimeout(resolve,delay));
   }
  }
 }
