@@ -259,7 +259,7 @@
   localTus.src='./tus-local.js?v=1';
   localTus.onload=function(){
    var app=document.createElement('script');
-   app.src='./app.js?v=38';app.async=false;
+   app.src='./app.js?v=39';app.async=false;
    app.onerror=function(){var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';};
    document.head.appendChild(app);
   };
