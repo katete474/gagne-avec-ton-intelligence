@@ -255,14 +255,16 @@
  function loadApp(){
   if(window.__akAppLoaded)return;
   window.__akAppLoaded=true;
-  var app=document.createElement('script');
-  app.src='./app.js?v=38';
-  app.async=false;
-  app.onerror=function(){
-   var feed=document.getElementById('feed');
-   if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';
+  var localTus=document.createElement('script');
+  localTus.src='./tus-local.js?v=1';
+  localTus.onload=function(){
+   var app=document.createElement('script');
+   app.src='./app.js?v=38';app.async=false;
+   app.onerror=function(){var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';};
+   document.head.appendChild(app);
   };
-  document.head.appendChild(app);
+  localTus.onerror=function(){window.__akAppLoaded=false;var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">Module de transfert local indisponible. Rechargez ALBERT-KA.<button type="button" onclick="location.reload()">Recharger</button></div>';};
+  document.head.appendChild(localTus);
  }
  function loadSdk(url,fallback){
   var script=document.createElement('script'),finished=false,timer;
