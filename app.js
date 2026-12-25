@@ -349,7 +349,9 @@ async function uploadVideoReliably(file,filePath){
  if(!(file instanceof Blob))throw new Error('Le fichier sélectionné n’est pas reconnu. Choisissez à nouveau la vidéo ou la photo.');
  const {data:{session},error:sessionError}=await db.auth.getSession();
  if(sessionError||!session?.access_token)throw new Error('Session visiteur expirée. Rechargez l’application puis réessayez.');
- const kind=String(file.type||'').startsWith('image/')?'photo':'vidéo';
+ const normalizedMime=(file.type||'application/octet-stream').split(';')[0].trim().toLowerCase();
+ const uploadFile=new File([file],file.name||('albertka-'+Date.now()),{type:normalizedMime,lastModified:file.lastModified||Date.now()});
+ const kind=normalizedMime.startsWith('image/')?'photo':'vidéo';
  const totalMb=(file.size/1024/1024).toFixed(1);
  const endpoint='https://gvuvtsbnxoqmbvjpfrjo.storage.supabase.co/storage/v1/upload/resumable';
  const headers={Authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY};
@@ -361,13 +363,13 @@ async function uploadVideoReliably(file,filePath){
    const tus=await loadTusClient();
    await new Promise(async(resolve,reject)=>{
     try{
-     const upload=new tus.Upload(file,{
+     const upload=new tus.Upload(uploadFile,{
       endpoint,
       headers,
       metadata:{
        bucketName:'albertka-videos',
        objectName:filePath,
-       contentType:(file.type||'application/octet-stream').split(';')[0].trim().toLowerCase(),
+       contentType:normalizedMime,
        cacheControl:'3600'
       },
       chunkSize:6*1024*1024,
