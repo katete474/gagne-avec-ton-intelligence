@@ -367,7 +367,7 @@ async function uploadVideoReliably(file,filePath){
       metadata:{
        bucketName:'albertka-videos',
        objectName:filePath,
-       contentType:file.type||'application/octet-stream',
+       contentType:(file.type||'application/octet-stream').split(';')[0].trim().toLowerCase(),
        cacheControl:'3600'
       },
       chunkSize:6*1024*1024,
