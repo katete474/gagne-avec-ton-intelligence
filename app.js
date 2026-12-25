@@ -291,39 +291,7 @@ function showSubmitToast(message,isError=false){
 
 function loadTusClient(){
  if(window.tus&&typeof window.tus.Upload==='function')return Promise.resolve(window.tus);
- if(window.__akTusPromise)return window.__akTusPromise;
- window.__akTusPromise=new Promise((resolve,reject)=>{
-  const urls=[
-   'https://fastly.jsdelivr.net/npm/tus-js-client@4.3.1/lib.es5/browser/index.min.js',
-   'https://gcore.jsdelivr.net/npm/tus-js-client@4.3.1/lib.es5/browser/index.min.js',
-   'https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js',
-   'https://unpkg.com/tus-js-client@4.3.1/dist/tus.min.js',
-   'https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/lib.es5/browser/index.min.js',
-   'https://unpkg.com/tus-js-client@4.3.1/lib.es5/browser/index.min.js'
-  ];
-  let index=0;
-  const next=()=>{
-   if(index>=urls.length){
-    window.__akTusPromise=null;
-    reject(new Error('Bibliothèque de transfert indisponible. Vérifiez la connexion puis rechargez ALBERT-KA.'));
-    return;
-   }
-   const script=document.createElement('script'),url=urls[index++];
-   let finished=false;
-   const timer=setTimeout(()=>finish(false),9000);
-   function finish(ok){
-    if(finished)return;finished=true;clearTimeout(timer);
-    script.onload=null;script.onerror=null;
-    if(ok&&window.tus&&typeof window.tus.Upload==='function')resolve(window.tus);
-    else{if(script.parentNode)script.parentNode.removeChild(script);next()}
-   }
-   script.onload=()=>finish(true);
-   script.onerror=()=>finish(false);
-   script.src=url;document.head.appendChild(script);
-  };
-  next();
- });
- return window.__akTusPromise;
+ return Promise.reject(new Error('Module de transfert local indisponible. Rechargez ALBERT-KA.'));
 }
 let akUploadTargetPercent=0,akUploadDisplayedPercent=0,akUploadProgressTimer=null;
 function setAkUploadProgress(percent,state='uploading',message='Téléversement en cours'){
