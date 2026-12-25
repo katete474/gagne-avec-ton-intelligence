@@ -294,15 +294,23 @@ function loadTusClient(){
  if(window.__akTusPromise)return window.__akTusPromise;
  window.__akTusPromise=new Promise((resolve,reject)=>{
   const urls=[
+   'https://fastly.jsdelivr.net/npm/tus-js-client@4.3.1/lib.es5/browser/index.min.js',
+   'https://gcore.jsdelivr.net/npm/tus-js-client@4.3.1/lib.es5/browser/index.min.js',
+   'https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js',
+   'https://unpkg.com/tus-js-client@4.3.1/dist/tus.min.js',
    'https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/lib.es5/browser/index.min.js',
    'https://unpkg.com/tus-js-client@4.3.1/lib.es5/browser/index.min.js'
   ];
   let index=0;
   const next=()=>{
-   if(index>=urls.length){reject(new Error('Bibliothèque de transfert indisponible'));return}
+   if(index>=urls.length){
+    window.__akTusPromise=null;
+    reject(new Error('Bibliothèque de transfert indisponible. Vérifiez la connexion puis rechargez ALBERT-KA.'));
+    return;
+   }
    const script=document.createElement('script'),url=urls[index++];
    let finished=false;
-   const timer=setTimeout(()=>finish(false),12000);
+   const timer=setTimeout(()=>finish(false),9000);
    function finish(ok){
     if(finished)return;finished=true;clearTimeout(timer);
     script.onload=null;script.onerror=null;
