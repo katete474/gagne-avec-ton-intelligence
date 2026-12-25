@@ -383,35 +383,35 @@ async function uploadVideoReliably(file,filePath){
  while(true){
   try{
    const tus=await loadTusClient();
-   const upload=new tus.Upload(file,{
-    endpoint,
-    headers,
-    metadata:{
-     bucketName:'albertka-videos',
-     objectName:filePath,
-     contentType:file.type||'application/octet-stream',
-     cacheControl:'3600'
-    },
-    chunkSize:6*1024*1024,
-    retryDelays:[0,3000,5000,10000,20000],
-    uploadDataDuringCreation:true,
-    storeFingerprintForResuming:true,
-    removeFingerprintOnSuccess:true,
-    onProgress:(bytesUploaded,bytesTotal)=>{
-     lastPercent=Math.min(99,Math.floor(bytesUploaded/Math.max(1,bytesTotal)*100));
-     const sentMb=(bytesUploaded/1024/1024).toFixed(1);
-     setAkUploadProgress(lastPercent,'uploading','Téléversement de la '+kind+' · '+sentMb+'/'+totalMb+' Mo');
-     const btn=$('submitBtn');if(btn)btn.textContent='Envoi '+lastPercent+' %';
-    },
-    onError:error=>{},
-    onSuccess:()=>{}
-   });
-   const previous=await upload.findPreviousUploads();
-   if(previous&&previous.length)upload.resumeFromPreviousUpload(previous[0]);
-   await new Promise((resolve,reject)=>{
-    upload.options.onError=error=>reject(error);
-    upload.options.onSuccess=()=>resolve();
-    upload.start();
+   await new Promise(async(resolve,reject)=>{
+    try{
+     const upload=new tus.Upload(file,{
+      endpoint,
+      headers,
+      metadata:{
+       bucketName:'albertka-videos',
+       objectName:filePath,
+       contentType:file.type||'application/octet-stream',
+       cacheControl:'3600'
+      },
+      chunkSize:6*1024*1024,
+      retryDelays:[0,3000,5000,10000,20000],
+      uploadDataDuringCreation:true,
+      storeFingerprintForResuming:true,
+      removeFingerprintOnSuccess:true,
+      onProgress:(bytesUploaded,bytesTotal)=>{
+       lastPercent=Math.min(99,Math.floor(bytesUploaded/Math.max(1,bytesTotal)*100));
+       const sentMb=(bytesUploaded/1024/1024).toFixed(1);
+       setAkUploadProgress(lastPercent,'uploading','Téléversement de la '+kind+' · '+sentMb+'/'+totalMb+' Mo');
+       const btn=$('submitBtn');if(btn)btn.textContent='Envoi '+lastPercent+' %';
+      },
+      onError:reject,
+      onSuccess:resolve
+     });
+     const previous=await upload.findPreviousUploads();
+     if(previous&&previous.length)upload.resumeFromPreviousUpload(previous[0]);
+     upload.start();
+    }catch(error){reject(error)}
    });
    setAkUploadProgress(99,'uploading','Fichier transféré · confirmation de la publication');
    return {path:filePath};
