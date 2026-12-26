@@ -667,13 +667,27 @@ async function openFeedForCreator(creatorId){
   panel?.classList.add('hidden');leaveAkExclusivePanel('feedCreatorSearchPanel');
  }catch(error){if(requestId===feedCreatorSearchRequest){feedLoading=false;showFeedStatus('Impossible de charger les vidéos de ce profil. Réessayez.',true,true);console.warn('Ouverture profil depuis recherche',error)}}
 }
-window.openFeedCreatorSearchPanel=()=>{enterAkExclusivePanel('feedCreatorSearchPanel');$('feedCreatorSearchInput').value='';$('feedCreatorSearchResults').innerHTML='';$('feedSearchNotice')?.classList.add('hidden');setTimeout(()=>$('feedCreatorSearchInput')?.focus(),80);};
+window.openFeedCreatorSearchPanel=()=>{
+ const panel=$('feedCreatorSearchPanel');
+ enterAkExclusivePanel('feedCreatorSearchPanel');
+ if(panel){
+  panel.style.setProperty('display','flex','important');
+  panel.style.setProperty('flex-direction','column','important');
+  panel.style.setProperty('align-items','stretch','important');
+  panel.style.setProperty('gap','12px','important');
+ }
+ const input=$('feedCreatorSearchInput'),results=$('feedCreatorSearchResults');
+ if(input)input.value='';
+ if(results)results.innerHTML='<p class="small muted">Saisissez au moins 2 lettres pour afficher les profils. Les résultats apparaîtront sous la recherche.</p>';
+ $('feedSearchNotice')?.classList.add('hidden');
+ setTimeout(()=>input?.focus(),80);
+};
 window.closeFeedCreatorSearchPanel=()=>leaveAkExclusivePanel('feedCreatorSearchPanel');
 $('feedCreatorSearchButton')?.addEventListener('click',searchFeedCreatorProfiles);
 let feedCreatorTypeaheadTimer=null;
 $('feedCreatorSearchInput')?.addEventListener('input',()=>{
  clearTimeout(feedCreatorTypeaheadTimer);const q=$('feedCreatorSearchInput').value.trim();
- const box=$('feedCreatorSearchResults');if(q.length<2){feedCreatorSearchRequest++;if(box)box.innerHTML='';return}
+ const box=$('feedCreatorSearchResults');if(q.length<2){feedCreatorSearchRequest++;if(box)box.innerHTML='<p class="small muted">Saisissez au moins 2 lettres. Les profils apparaîtront ici, sans cacher le champ de recherche.</p>';return}
  if(box)box.innerHTML='<div class="creator-search-loading" role="status"><span class="creator-search-spinner"></span><span>Recherche des profils…</span></div>';
  feedCreatorTypeaheadTimer=setTimeout(searchFeedCreatorProfiles,300);
 });
