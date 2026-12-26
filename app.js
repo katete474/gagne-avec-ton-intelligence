@@ -506,7 +506,7 @@ async function invokePublicationReliably(payload){
  }
 }
 function submitVideo(){
- if(!$('facebookShareConsent')?.checked)return showMsg('submitMsg','Autorisez le partage sur Facebook, Instagram et TikTok ou décochez la case pour publier uniquement sur ALBERT-KA.',true);
+ // Le partage externe est facultatif : sans consentement, la publication reste sur ALBERT-KA.
  const category=$('videoCategory').value;
  if(!['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite'].includes(category))return showMsg('submitMsg','Cette plateforme accepte uniquement les vidéos de festivités : anniversaires, mariages, fêtes familiales, scolaires, culturelles et autres célébrations.',true);
  const mode=$('submitCard').dataset.creatorMode||'',name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,creatorCode=$('creatorAccessCode').value.trim().toUpperCase(),duration=videoDuration,chosenProfile=window.selectedExistingCreatorProfile||null,newAvatarFile=$('newCreatorAvatarFile')?.files?.[0],isPhotoPublication=$('submitCard').dataset.submissionType==='photo',isSimplePhoto=!!file&&String(file.type||'').startsWith('image/');
