@@ -564,3 +564,42 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 @media(max-height:560px){
  #feedCreatorSearchPanel .feed-creator-search-results{max-height:calc(100dvh - 220px)!important}
 }
+
+
+/* Recherche en haut du fil : zone de saisie toujours visible, résultats en dessous. */
+#feedCreatorSearchPanel[data-ak-exclusive-visible="true"]{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ gap:12px!important;min-height:0!important;overflow:hidden!important;
+}
+#feedCreatorSearchPanel .ak-panel-heading,
+#feedCreatorSearchPanel>p,
+#feedCreatorSearchPanel #feedCreatorSearch{position:relative!important;flex:0 0 auto!important}
+#feedCreatorSearchPanel .ak-panel-heading{background:#080f1e!important}
+#feedCreatorSearchPanel #feedCreatorSearch{
+ display:flex!important;flex-direction:column!important;gap:9px!important;
+ width:100%!important;margin:0!important;padding:0 0 10px!important;
+ background:#080f1e!important;border-bottom:1px solid #344762!important;
+}
+#feedCreatorSearchPanel #feedCreatorSearch input{
+ display:block!important;position:relative!important;inset:auto!important;
+ width:100%!important;min-width:0!important;min-height:48px!important;
+ flex:0 0 auto!important;box-sizing:border-box!important;
+}
+#feedCreatorSearchPanel #feedCreatorSearch button{
+ display:block!important;position:relative!important;inset:auto!important;
+ width:100%!important;min-height:46px!important;flex:0 0 auto!important;
+ margin:0!important;transform:none!important;
+}
+#feedCreatorSearchPanel .feed-creator-search-results{
+ flex:1 1 auto!important;min-height:90px!important;height:auto!important;
+ max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+ margin:0!important;padding:5px 3px calc(18px + env(safe-area-inset-bottom))!important;
+ contain:layout paint!important;
+}
+#feedCreatorSearchPanel .feed-profile-suggestion{flex:0 0 auto!important}
+@media(max-height:560px){
+ #feedCreatorSearchPanel[data-ak-exclusive-visible="true"]{gap:7px!important}
+ #feedCreatorSearchPanel .ak-panel-heading h2{font-size:18px!important}
+ #feedCreatorSearchPanel #feedCreatorSearch input{min-height:40px!important}
+ #feedCreatorSearchPanel #feedCreatorSearch button{min-height:40px!important}
+}
