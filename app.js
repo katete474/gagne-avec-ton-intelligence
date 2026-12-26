@@ -269,17 +269,90 @@ function closePhoneCamera(hide=true){
  if($('stopCameraRecord'))$('stopCameraRecord').classList.add('hidden');
 }
 window.openPhoneCamera=openPhoneCamera;window.startCameraRecording=startCameraRecording;window.stopCameraRecording=stopCameraRecording;window.closePhoneCamera=closePhoneCamera;
-function validateSelectedVideo(){
-const f=selectedVideoFile;videoDuration=0;$('durationBox').classList.add('hidden');if(!f)return;
-if(f.size>50*1024*1024){showMsg('submitMsg','La vidéo dépasse la capacité technique maximale actuelle de 50 Mo.',true);selectedVideoFile=null;$('videoFile').value='';$('cameraCaptureFile').value='';return}
-const mimeType=(f.type||'').toLowerCase().split(';')[0].trim();if(mimeType&&!['video/mp4','video/webm','video/quicktime'].includes(mimeType)){showMsg('submitMsg','Format non accepté. Utilisez MP4, WebM ou MOV.',true);selectedVideoFile=null;return}
-const url=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';
-v.onloadedmetadata=()=>{URL.revokeObjectURL(url);let duration=v.duration;
-if((!Number.isFinite(duration)||duration<=0)&&Number.isFinite(f.__akDurationSeconds)&&f.__akDurationSeconds>0)duration=f.__akDurationSeconds;
-if(!Number.isFinite(duration)||duration<=0){showMsg('submitMsg','Impossible de lire la durée de cette vidéo. Choisissez un autre fichier ou réenregistrez-la avec la caméra ALBERT-KA.',true);selectedVideoFile=null;return}
-if(duration>=180){showMsg('submitMsg','Vidéo refusée : sa durée est de 3 minutes ou plus. Veuillez la réduire à moins de 3 minutes avant de la soumettre.',true);selectedVideoFile=null;videoDuration=0;return}
-videoDuration=duration;$('durationText').textContent=durationLabel(videoDuration);$('durationBox').classList.remove('hidden');showMsg('submitMsg','Vidéo prête : '+durationLabel(videoDuration)+'. Vous pouvez continuer le formulaire.')};
-v.onerror=()=>{URL.revokeObjectURL(url);showMsg('submitMsg','Impossible de lire cette vidéo. Essayez un fichier MP4.',true);selectedVideoFile=null};v.src=url}
+let videoPreparationBusy=false;
+async function transcodeVideoForLimits(file,duration,onProgress){
+ const MAX_BYTES=50*1024*1024,MAX_SECONDS=179;
+ const targetSeconds=Math.min(MAX_SECONDS,duration);
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Ce navigateur ne peut pas adapter automatiquement cette vidéo. Essayez une vidéo de moins de 3 minutes et 50 Mo.');
+ const url=URL.createObjectURL(file),video=document.createElement('video');
+ video.preload='auto';video.playsInline=true;video.setAttribute('playsinline','');video.muted=false;video.volume=1;
+ let canvasStream=null,sourceStream=null,combined=null,drawTimer=null,stopTimer=null;
+ try{
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('La vidéo met trop de temps à se préparer. Réessayez avec une vidéo plus légère.')),30000);
+   video.onloadedmetadata=()=>{clearTimeout(timer);resolve()};
+   video.onerror=()=>{clearTimeout(timer);reject(new Error('Le format de cette vidéo ne peut pas être lu pour sa préparation automatique.'))};
+   video.src=url;video.load();
+  });
+  if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error('La durée de cette vidéo ne peut pas être déterminée.');
+  const ratio=Math.min(1,854/Math.max(video.videoWidth||640,video.videoHeight||360));
+  const width=Math.max(2,Math.floor((video.videoWidth||640)*ratio/2)*2),height=Math.max(2,Math.floor((video.videoHeight||360)*ratio/2)*2);
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Préparation vidéo indisponible sur ce téléphone.');
+  const paint=()=>{ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);const scale=Math.min(width/(video.videoWidth||width),height/(video.videoHeight||height)),w=(video.videoWidth||width)*scale,h=(video.videoHeight||height)*scale;ctx.drawImage(video,(width-w)/2,(height-h)/2,w,h)};
+  canvasStream=canvas.captureStream(15);
+  sourceStream=video.captureStream?video.captureStream():(video.mozCaptureStream?video.mozCaptureStream():null);
+  if(!sourceStream)throw new Error('Le navigateur ne permet pas de conserver le son de cette vidéo pendant son adaptation.');
+  const tracks=[...canvasStream.getVideoTracks(),...sourceStream.getAudioTracks()];
+  if(!tracks.some(t=>t.kind==='video'))throw new Error('Piste vidéo indisponible.');
+  combined=new MediaStream(tracks);
+  const mime=['video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  if(!mime)throw new Error('Format de compression non pris en charge par ce téléphone.');
+  const recorder=new MediaRecorder(combined,{mimeType:mime,videoBitsPerSecond:900000,audioBitsPerSecond:64000});
+  const chunks=[];let actualDuration=0;
+  const blob=await new Promise((resolve,reject)=>{
+   let finished=false;
+   const finish=error=>{if(finished)return;finished=true;if(drawTimer)clearInterval(drawTimer);if(stopTimer)clearTimeout(stopTimer);try{if(recorder.state!=='inactive')recorder.stop()}catch(_){}if(error)reject(error)};
+   recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+   recorder.onerror=()=>finish(new Error('Erreur pendant la préparation automatique de la vidéo.'));
+   recorder.onstop=()=>{if(finished&&chunks.length===0)return;actualDuration=Math.min(targetSeconds,Math.max(1,video.currentTime||targetSeconds));resolve(new Blob(chunks,{type:mime}))};
+   try{
+    paint();recorder.start(1000);drawTimer=setInterval(()=>{if(video.readyState>=2)paint();onProgress?.(Math.min(targetSeconds,video.currentTime||0),targetSeconds)},66);
+    stopTimer=setTimeout(()=>{try{video.pause();if(recorder.state!=='inactive')recorder.stop()}catch(_){}},targetSeconds*1000+2500);
+    video.currentTime=0;video.play().catch(()=>finish(new Error('Lecture automatique impossible pendant la préparation. Réessayez en choisissant la vidéo à nouveau.')));
+    video.ontimeupdate=()=>{if(video.currentTime>=targetSeconds){video.pause();if(recorder.state!=='inactive')recorder.stop()}};
+    video.onended=()=>{if(recorder.state!=='inactive')recorder.stop()};
+   }catch(error){finish(error)}
+  });
+  if(!blob||blob.size<3000)throw new Error('La vidéo adaptée est vide. Réessayez avec un autre fichier.');
+  if(blob.size>MAX_BYTES)throw new Error('La vidéo reste trop volumineuse après adaptation automatique. Essayez un fichier source moins lourd.');
+  const output=new File([blob],(file.name||'albertka-video').replace(/\.[^.]+$/,'')+'-albertka.webm',{type:'video/webm',lastModified:Date.now()});
+  output.__akDurationSeconds=Math.min(MAX_SECONDS,actualDuration);
+  return output;
+ }finally{
+  if(drawTimer)clearInterval(drawTimer);if(stopTimer)clearTimeout(stopTimer);
+  if(combined)combined.getTracks().forEach(t=>t.stop());
+  if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
+  if(sourceStream)sourceStream.getTracks().forEach(t=>t.stop());
+  video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);
+ }
+}
+async function validateSelectedVideo(){
+ const f=selectedVideoFile;videoDuration=0;$('durationBox').classList.add('hidden');if(!f||videoPreparationBusy)return;
+ const mimeType=(f.type||'').toLowerCase().split(';')[0].trim();
+ if(mimeType&&!['video/mp4','video/webm','video/quicktime','video/x-m4v','video/3gpp'].includes(mimeType)){showMsg('submitMsg','Format non accepté. Utilisez MP4, WebM ou MOV.',true);selectedVideoFile=null;return}
+ const url=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';
+ v.onloadedmetadata=async()=>{
+  URL.revokeObjectURL(url);let duration=v.duration;
+  if((!Number.isFinite(duration)||duration<=0)&&Number.isFinite(f.__akDurationSeconds)&&f.__akDurationSeconds>0)duration=f.__akDurationSeconds;
+  if(!Number.isFinite(duration)||duration<=0){showMsg('submitMsg','Impossible de lire la durée de cette vidéo. Choisissez un autre fichier.',true);selectedVideoFile=null;return}
+  const needsAdaptation=duration>=180||f.size>50*1024*1024;
+  if(!needsAdaptation){videoDuration=duration;$('durationText').textContent=durationLabel(videoDuration);$('durationBox').classList.remove('hidden');showMsg('submitMsg','Vidéo prête : '+durationLabel(videoDuration)+' · '+(f.size/1024/1024).toFixed(1)+' Mo. Vous pouvez continuer.');return}
+  videoPreparationBusy=true;
+  const originalName=f.name;
+  showMsg('submitMsg','Adaptation automatique en cours : limite de 3 minutes et 50 Mo. Ne fermez pas cette page.');
+  try{
+   const adapted=await transcodeVideoForLimits(f,duration,(current,total)=>{const percent=Math.min(99,Math.floor(current/Math.max(1,total)*100));$('submitMsg').textContent='Adaptation automatique de la vidéo… '+durationLabel(current)+' / '+durationLabel(total)});
+   if(selectedVideoFile!==f)return;
+   selectedVideoFile=adapted;videoDuration=adapted.__akDurationSeconds||Math.min(179,duration);
+   $('durationText').textContent=durationLabel(videoDuration);$('durationBox').classList.remove('hidden');
+   showMsg('submitMsg','Vidéo préparée automatiquement : '+durationLabel(videoDuration)+' · '+(adapted.size/1024/1024).toFixed(1)+' Mo. Vous pouvez continuer.');
+  }catch(error){if(selectedVideoFile===f){selectedVideoFile=null;videoDuration=0;showMsg('submitMsg','Préparation automatique impossible : '+(error.message||'erreur vidéo')+' Choisissez un autre fichier.',true)}}
+  finally{videoPreparationBusy=false}
+ };
+ v.onerror=()=>{URL.revokeObjectURL(url);showMsg('submitMsg','Impossible de lire cette vidéo. Essayez un fichier MP4.',true);selectedVideoFile=null};
+ v.src=url;
+}
 ['videoFile','cameraCaptureFile','cameraRearFile','cameraSelfieFile'].forEach(id=>$(id).addEventListener('change',()=>{const f=$(id).files?.[0];if(!f)return;selectedVideoFile=f;openVideoSubmitForm();validateSelectedVideo()}));
 function showSubmitToast(message,isError=false){
  let toast=$('submitToast');
@@ -444,8 +517,8 @@ function submitVideo(){
  if(mode==='existing'&&!chosenProfile)return showMsg('submitMsg','Recherchez puis sélectionnez votre profil par nom.',true);
  if(!caption)return showMsg('submitMsg','Le titre ou la description de la vidéo est obligatoire.',true);
  if(!file||(!duration&&!isSimplePhoto))return showMsg('submitMsg','Choisissez une vidéo ou une photo et attendez sa préparation.',true);
- if(file.size>(isSimplePhoto?12:50)*1024*1024)return showMsg('submitMsg',isSimplePhoto?'La photo dépasse 12 Mo.':'La vidéo dépasse la capacité technique maximale actuelle de 50 Mo.',true);
- if(!isSimplePhoto&&duration>=180)return showMsg('submitMsg','Vidéo refusée : 3 minutes ou plus. Réduisez-la à moins de 3 minutes.',true);
+ if(file.size>(isSimplePhoto?12:50)*1024*1024)return showMsg('submitMsg',isSimplePhoto?'La photo dépasse 12 Mo.':'La vidéo préparée dépasse encore 50 Mo. Choisissez un autre fichier.',true);
+ if(!isSimplePhoto&&duration>=180)return showMsg('submitMsg','La vidéo doit être préparée automatiquement avant la publication. Attendez la fin de la préparation.',true);
  const btn=$(isPhotoPublication?'submitPhotoBtn':'submitBtn');if(btn.disabled)return;
  btn.disabled=true;btn.textContent='Soumission en cours…';
  // On ferme immédiatement le formulaire : le transfert continue pendant que l’utilisateur retrouve le fil vidéo.
