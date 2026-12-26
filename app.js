@@ -416,8 +416,13 @@ async function invokePublicationReliably(payload){
   if(!result.error&&!result.data?.error)return result;
   const err=result.error||new Error(result.data?.error||'Erreur de publication');
   const status=Number(err?.context?.status||err?.status||0);
-  if(result.data?.error||([400,401,403,404,409,413,422].includes(status))){
-   throw new Error(result.data?.error||err.message||'Le serveur a refusé la publication.');
+  let serverMessage=result.data?.error||'';
+  if(!serverMessage&&err?.context&&typeof err.context.clone==='function'){
+   try{const responseBody=await err.context.clone().json();serverMessage=responseBody?.error||responseBody?.message||''}catch(_){}
+  }
+  if(serverMessage||([400,401,403,404,409,413,422].includes(status))){
+   const fallback=status===403?'Accès refusé : vérifiez le code secret du profil sélectionné.':(err.message||'Le serveur a refusé la publication.');
+   throw new Error(serverMessage||fallback);
   }
   attempt++;
   const wait=Math.min(30000,Math.max(2500,attempt*3000));
