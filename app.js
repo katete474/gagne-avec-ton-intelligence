@@ -555,8 +555,9 @@ function submitVideo(){
    $('videoCaption').value='';$('facebookShareConsent').checked=false;$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';if($('celebrationPhotoFile'))$('celebrationPhotoFile').value='';if($('submitPhotoBtn'))$('submitPhotoBtn').classList.add('hidden');if($('photoReadyMsg'))$('photoReadyMsg').classList.add('hidden');if($('choosePhotoBtn'))$('choosePhotoBtn').textContent='🖼️ Ajouter une photo';celebrationPhotoReady=false;resetCreatorSubmitMode();
    selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
    $('submitMsg').classList.add('hidden');
-   // Actualise le fil sans retarder le message de réussite.
-   loadFeed().catch(error=>console.warn('Actualisation du fil après publication :',error));
+   // Synchronisation silencieuse : ne jamais vider/recharger le fil ni interrompre le lecteur actif.
+   // La nouvelle publication sera ajoutée discrètement par le mécanisme feed_since.
+   syncNewPublishedVideosSilently().catch(error=>console.warn('Synchronisation silencieuse après publication :',error));
    showSubmitToast(isSimplePhoto?'Votre photo simple a été publiée avec succès !':isPhotoPublication?'Votre photo avec la musique ALBERT-KA a été publiée avec succès !':'Votre vidéo a été envoyée avec succès !');
   }catch(error){
    setAkUploadProgress(transferCompleted?99:akUploadDisplayedPercent,'error','Échec : '+(error.message||'publication impossible'));
