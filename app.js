@@ -1052,12 +1052,6 @@ async function loadMoreFeed(first=false){
  }
  const fetchedCount=data.length;
  const error=null;
- if(!data.length&&fetchedCount>0){
-  feedOffset+=fetchedCount;feedLoading=false;
-  if(fetchedCount<feedPageSize){feedFinished=true;const end=document.createElement('div');end.className='notice';end.textContent='Vous êtes à jour : toutes les vidéos disponibles ont été affichées.';feed.appendChild(end)}
-  else setTimeout(()=>loadMoreFeed(false),0);
-  return;
- }
  if(!data.length){
   
   feedLoading=false;feedFinished=true;
