@@ -1,4 +1,4 @@
-const CACHE='albertka-stream-seo-v88';
+const CACHE='albertka-stream-seo-v89';
 const CORE=['./','./index.html','./app.css?v=30','./app.js?v=71','./tus-local.js?v=1','./manifest.webmanifest','./liens.html','./icon-192.svg','./icon-512.svg'];
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='AK_SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.allSettled(CORE.map(async url=>{try{const response=await fetch(url,{cache:'reload'});if(response.ok)await cache.put(url,response)}catch(error){console.info('Ressource différée hors connexion :',url)}}));await self.skipWaiting()})()));
