@@ -1221,7 +1221,7 @@ async function syncNewPublishedVideosSilently(){
    if(syncResult.error||syncResult.data?.error)throw syncResult.error||new Error(syncResult.data.error);
    const result=syncResult.data||{},catalogue=Array.isArray(result.videos)?result.videos:[];
    for(const item of catalogue){
-    if(item?.created_at&&(!lastVideoSyncNewest||item.created_at>lastVideoSyncNewest))lastVideoSyncNewest=item.created_at;
+    const syncStamp=item?.updated_at||item?.created_at;if(syncStamp&&(!lastVideoSyncNewest||syncStamp>lastVideoSyncNewest))lastVideoSyncNewest=syncStamp;
     if(item?.id&&item.fichier_path&&!known.has(String(item.id))){known.add(String(item.id));allNew.push(item)}
    }
    pages++;
