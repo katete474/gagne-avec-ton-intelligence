@@ -742,3 +742,11 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 @media(max-width:350px){
  #adminCreatorDetail .admin-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Filet de sécurité visuel : l'écran d'accueil ne peut pas rester bloqué. */
+@keyframes akSplashEmergencyExit{
+ 0%,72%{opacity:1;visibility:visible;pointer-events:auto}
+ 100%{opacity:0;visibility:hidden;pointer-events:none}
+}
+#akLaunchSplash{animation:akSplashEmergencyExit 11s linear forwards}
+#akLaunchSplash.ak-splash-hidden{animation:none}
