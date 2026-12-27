@@ -2336,7 +2336,7 @@ ensureVisitorSession().then(recordDailyAppOpen).catch(e=>console.warn('Session v
 loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
 window.addEventListener('online',()=>{if(!feedLoading&&!feedFinished&&feedOffset===0)scheduleFeedRetry()});
 const syncNetworkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-syncNetworkInfo?.addEventListener?.('change',()=>{const profile=akNetworkProfile();feedPageSize=profile.lowMemory?1:(profile.weak?1:(profile.medium?2:4));scheduleSilentVideoSync();});
+syncNetworkInfo?.addEventListener?.('change',()=>scheduleSilentVideoSync());
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
 
 
