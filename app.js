@@ -907,6 +907,7 @@ async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSiz
  randomizedVideoPoolPromise=(async()=>{
   // Chargement par petites pages : ne jamais télécharger tout le catalogue au démarrage.
   const pageSize=8;
+  let blockedIds=null;
   while(randomizedVideoPool.length<requiredCount&&!randomizedVideoPoolFinished){
    const offset=randomizedVideoPool.length;
    let page=[];
@@ -918,9 +919,17 @@ async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSiz
     page=Array.isArray(server.data?.videos)?server.data.videos:[];
    }else{
     console.warn('Catalogue centralisé indisponible, lecture paginée directe.',server.error||server.data?.error);
+    if(blockedIds===null){
+     try{
+      const blocked=await db.from('createurs_bloques_public').select('createur_id');
+      if(blocked.error)throw blocked.error;
+      blockedIds=(blocked.data||[]).map(x=>String(x.createur_id)).filter(Boolean);
+     }catch(blockError){console.warn('Liste des profils bloqués indisponible dans le secours.',blockError);blockedIds=[]}
+    }
     let query=db.from('videos').select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
      .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
      .order('created_at',{ascending:false}).range(offset,offset+pageSize-1);
+    if(blockedIds.length)query=query.not('createur_id','in','('+blockedIds.join(',')+')');
     const direct=await query;
     if(direct.error)throw direct.error;
     page=direct.data||[];
