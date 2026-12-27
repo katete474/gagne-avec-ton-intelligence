@@ -425,6 +425,13 @@ function akReadableUploadError(error){
  if(/network|offline|failed to fetch|connection|timeout|xhr/i.test(message))return 'Connexion Internet interrompue. ALBERT-KA va reprendre le transfert au dernier octet envoyé.';
  return message;
 }
+function akNormalizeMediaMime(file){
+ const supplied=String(file?.type||'').split(';')[0].trim().toLowerCase();
+ if(supplied&&supplied!=='application/octet-stream')return supplied;
+ const ext=String(file?.name||'').toLowerCase().split('.').pop();
+ const map={mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/x-m4v',3gp:'video/3gpp',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
+ return map[ext]||supplied;
+}
 function akRecordPublicationEvent(payload){
  try{
   if(!payload?.submission_id)return;
@@ -437,7 +444,7 @@ async function uploadVideoReliably(file,filePath){
  if(!(file instanceof Blob))throw new Error('Le fichier sélectionné n’est pas reconnu. Choisissez à nouveau la vidéo ou la photo.');
  const {data:{session},error:sessionError}=await db.auth.getSession();
  if(sessionError||!session?.access_token)throw new Error('Session visiteur expirée. Rechargez l’application puis réessayez.');
- const normalizedMime=(file.type||'application/octet-stream').split(';')[0].trim().toLowerCase();
+ const normalizedMime=akNormalizeMediaMime(file)||'application/octet-stream';
  const uploadFile=new File([file],file.name||('albertka-'+Date.now()),{type:normalizedMime,lastModified:file.lastModified||Date.now()});
  const kind=normalizedMime.startsWith('image/')?'photo':'vidéo';
  const totalMb=(file.size/1024/1024).toFixed(1);
@@ -539,6 +546,9 @@ function submitVideo(){
  if(mode==='existing'&&!chosenProfile)return showMsg('submitMsg','Recherchez puis sélectionnez votre profil par nom.',true);
  if(!caption)return showMsg('submitMsg','Le titre ou la description de la vidéo est obligatoire.',true);
  if(!file||(!duration&&!isSimplePhoto))return showMsg('submitMsg','Choisissez une vidéo ou une photo et attendez sa préparation.',true);
+ const selectedMime=akNormalizeMediaMime(file),allowedPhotoMimes=['image/jpeg','image/png','image/webp'],allowedVideoMimes=['video/mp4','video/webm','video/quicktime','video/x-m4v','video/3gpp'];
+ if(isSimplePhoto&&!allowedPhotoMimes.includes(selectedMime))return showMsg('submitMsg','Format de photo non accepté. Utilisez JPG, PNG ou WebP.',true);
+ if(!isSimplePhoto&&!allowedVideoMimes.includes(selectedMime))return showMsg('submitMsg','Format vidéo non accepté. Utilisez MP4, WebM, MOV, M4V ou 3GP.',true);
  if(file.size>(isSimplePhoto?12:50)*1024*1024)return showMsg('submitMsg',isSimplePhoto?'La photo dépasse 12 Mo.':'La vidéo préparée dépasse encore 50 Mo. Choisissez un autre fichier.',true);
  if(!isSimplePhoto&&duration>=180)return showMsg('submitMsg','La vidéo doit être préparée automatiquement avant la publication. Attendez la fin de la préparation.',true);
  const btn=$(isPhotoPublication?'submitPhotoBtn':'submitBtn');if(btn.disabled)return;
