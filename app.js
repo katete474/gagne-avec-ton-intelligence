@@ -909,38 +909,36 @@ async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSiz
  if(!Array.isArray(randomizedVideoPool))randomizedVideoPool=[];
  if(randomizedVideoPoolPromise)return randomizedVideoPoolPromise;
  randomizedVideoPoolPromise=(async()=>{
-  // La fonction albertka-feed exige un JWT visiteur anonyme. Le créer avant l'appel du catalogue.
-  // Si la création échoue (réseau ou fournisseur désactivé), conserver le secours par lecture directe.
-  try{await ensureVisitorSession()}catch(sessionError){console.warn('Session visiteur indisponible, tentative du catalogue public de secours :',sessionError)}
-  // Chargement par petites pages : ne jamais télécharger tout le catalogue au démarrage.
+  // Le fil public lit directement les publications autorisées par les règles RLS.
+  // Il ne doit pas attendre une session anonyme ni une Edge Function.
   const pageSize=8;
   let blockedIds=null;
   while(randomizedVideoPool.length<requiredCount&&!randomizedVideoPoolFinished){
    const offset=randomizedVideoPool.length;
-   let page=[];
-   const server=await Promise.race([
-    db.functions.invoke('albertka-feed',{body:{action:'catalogue',offset,limit:pageSize}}),
-    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai du catalogue vidéo dépassé.')),9000))
-   ]).catch(error=>({error,data:null}));
-   if(!server.error&&!server.data?.error){
-    page=Array.isArray(server.data?.videos)?server.data.videos:[];
-   }else{
-    console.warn('Catalogue centralisé indisponible, lecture paginée directe.',server.error||server.data?.error);
-    if(blockedIds===null){
-     try{
-      const blocked=await db.from('createurs_bloques_public').select('createur_id');
-      if(blocked.error)throw blocked.error;
-      blockedIds=(blocked.data||[]).map(x=>String(x.createur_id)).filter(Boolean);
-     }catch(blockError){console.warn('Liste des profils bloqués indisponible dans le secours.',blockError);blockedIds=[]}
+   if(blockedIds===null){
+    try{
+     const blocked=await Promise.race([
+      db.from('createurs_bloques_public').select('createur_id'),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de lecture des profils bloqués dépassé.')),3500))
+     ]);
+     if(blocked.error)throw blocked.error;
+     blockedIds=(blocked.data||[]).map(x=>String(x.createur_id)).filter(Boolean);
+    }catch(blockError){
+     console.warn('Filtre des profils bloqués indisponible temporairement :',blockError);
+     blockedIds=[];
     }
-    let query=db.from('videos').select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
-     .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
-     .order('created_at',{ascending:false}).range(offset,offset+pageSize-1);
-    if(blockedIds.length)query=query.not('createur_id','in','('+blockedIds.join(',')+')');
-    const direct=await query;
-    if(direct.error)throw direct.error;
-    page=direct.data||[];
    }
+   let query=db.from('videos')
+    .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
+    .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
+    .order('created_at',{ascending:false}).range(offset,offset+pageSize-1);
+   if(blockedIds.length)query=query.not('createur_id','in','('+blockedIds.join(',')+')');
+   const result=await Promise.race([
+    query,
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de chargement du fil vidéo dépassé.')),9000))
+   ]);
+   if(result.error)throw result.error;
+   const page=result.data||[];
    const known=new Set(randomizedVideoPool.map(item=>String(item.id)));
    const fresh=page.filter(item=>item?.id&&item.fichier_path&&!known.has(String(item.id)));
    for(let i=fresh.length-1;i>0;i--){
@@ -955,7 +953,6 @@ async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSiz
    .finally(()=>{randomizedVideoPoolPromise=null});
  return randomizedVideoPoolPromise;
 }
-
 async function loadMoreFeed(first=false){
  if(feedCreatorSearchActive||feedLoading||feedFinished)return;
  feedLoading=true;
