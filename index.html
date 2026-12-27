@@ -280,20 +280,26 @@
  function loadApp(){
   if(window.__akAppLoaded)return;
   window.__akAppLoaded=true;
+  // Le fil et le visionnage ne doivent jamais attendre le module TUS d'envoi.
+  // Le module TUS se charge en parallèle et reste disponible pour les publications.
+  var resolveTus;
+  window.__akTusReady=new Promise(function(resolve){resolveTus=resolve});
+  var tusSettled=false;
+  function finishTus(value){if(tusSettled)return;tusSettled=true;resolveTus(value||null)}
   var localTus=document.createElement('script');
   localTus.src='./tus-local.js?v=1';
-  var tusTimer=setTimeout(function(){if(localTus.onerror)localTus.onerror()},10000);
-  localTus.onload=function(){
-   clearTimeout(tusTimer);
-   var app=document.createElement('script');
-   app.src='./app.js?v=56';app.async=false;
-   var appTimer=setTimeout(function(){if(app.onerror)app.onerror()},12000);
-   app.onload=function(){clearTimeout(appTimer)};
-   app.onerror=function(){clearTimeout(appTimer);var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';};
-   document.head.appendChild(app);
-  };
-  localTus.onerror=function(){window.__akAppLoaded=false;var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">Module de transfert local indisponible. Rechargez ALBERT-KA.<button type="button" onclick="location.reload()">Recharger</button></div>';};
+  localTus.async=true;
+  localTus.onload=function(){finishTus(window.tus)};
+  localTus.onerror=function(){console.warn('Module TUS indisponible temporairement');finishTus(null)};
+  setTimeout(function(){finishTus(window.tus)},10000);
   document.head.appendChild(localTus);
+
+  var app=document.createElement('script');
+  app.src='./app.js?v=57';app.async=false;
+  var appTimer=setTimeout(function(){if(app.onerror)app.onerror()},12000);
+  app.onload=function(){clearTimeout(appTimer)};
+  app.onerror=function(){clearTimeout(appTimer);var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';};
+  document.head.appendChild(app);
  }
  function loadSdk(url,fallback){
   var script=document.createElement('script'),finished=false,timer;
