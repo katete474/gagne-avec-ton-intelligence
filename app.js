@@ -1081,8 +1081,23 @@ async function loadMoreFeed(first=false){
  (()=>{
   observeReelsVideos();
   if(firstPlayer){
+   // Chrome, Firefox, Safari, Edge et navigateurs intégrés Facebook/Messenger.
+   // Si l'autoplay sonore est interdit, démarrer en muet et demander un toucher pour le son.
+   firstPlayer.setAttribute('playsinline','');firstPlayer.setAttribute('webkit-playsinline','');
    const start=firstPlayer.play();
-   if(start&&typeof start.catch==='function')start.catch(()=>{firstPlayer.controls=true;const hint=firstCard.querySelector('.sound-hint');if(hint){hint.textContent='Le navigateur bloque le démarrage automatique avec le son.';hint.classList.add('sound-ready')}console.warn('Lecture automatique avec son refusée par le navigateur :',error)});
+   if(start&&typeof start.catch==='function')start.catch(async()=>{
+    try{
+     firstPlayer.muted=true;firstPlayer.defaultMuted=true;firstPlayer.setAttribute('muted','');
+     const mutedStart=firstPlayer.play();if(mutedStart&&typeof mutedStart.then==='function')await mutedStart;
+     const hint=firstCard.querySelector('.sound-hint');
+     if(hint){hint.textContent='Lecture démarrée · touchez la vidéo pour activer le son.';hint.classList.add('sound-ready')}
+    }catch(mutedError){
+     firstPlayer.controls=true;
+     const hint=firstCard.querySelector('.sound-hint');
+     if(hint){hint.textContent='Touchez ▶ pour démarrer la vidéo et activer le son.';hint.classList.add('sound-ready')}
+     console.info('Démarrage au toucher requis par ce navigateur.',mutedError);
+    }
+   });
   }
  })();
  // Ajouter les 20 cartes du lot avant de charger les profils.
