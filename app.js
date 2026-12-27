@@ -607,7 +607,7 @@ function submitVideo(){
 window.submitVideo=submitVideo;
 const sharedVideoId=new URLSearchParams(location.search).get('video')||'';
 function akLowMemoryDevice(){return Number(navigator.deviceMemory||4)<=2||Number(navigator.hardwareConcurrency||4)<=2;}
-function akNetworkProfile(){const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};const type=String(c.effectiveType||'').toLowerCase();const lowMemory=akLowMemoryDevice();const saveData=!!c.saveData||lowMemory;const weak=saveData||/^(slow-2g|2g)$/.test(type);const medium=/^3g$/.test(type);return{weak,medium,type,saveData,lowMemory};}
+function akNetworkProfile(){const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};const type=String(c.effectiveType||'').toLowerCase();const lowMemory=akLowMemoryDevice();const saveData=!!c.saveData||lowMemory;const weak=saveData||/^(slow-2g|2g|3g)$/.test(type);const medium=/^3g$/.test(type);return{weak,medium,type,saveData,lowMemory};}
 let feedOffset=0,feedPageSize=akNetworkProfile().lowMemory?1:(akNetworkProfile().weak?1:(akNetworkProfile().medium?2:4)),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
 let randomizedVideoPool=null,randomizedVideoPoolPromise=null,randomizedVideoPoolFinished=false;
 // Chargement progressif : petits lots, sans boucle automatique en fin de fil.
