@@ -356,13 +356,20 @@
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
    watchRegistration(reg);
    reg.update().catch(function(){});
+   // Vérifie fréquemment les nouvelles versions, sans demander à l'utilisateur de recharger.
    window.setInterval(function(){
     if(document.visibilityState==='visible')reg.update().catch(function(){});
     activateWhenSafe();
-   },300000);
+   },60000);
+   // Dès qu'un formulaire/panneau est fermé, applique la mise à jour en attente.
+   ['click','pointerup','keyup','change'].forEach(function(type){
+    document.addEventListener(type,function(){setTimeout(activateWhenSafe,250)},true);
+   });
    document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible'){reg.update().catch(function(){});activateWhenSafe()}
    });
+   window.addEventListener('pageshow',function(){reg.update().catch(function(){});activateWhenSafe()});
+   window.addEventListener('focus',function(){reg.update().catch(function(){});activateWhenSafe()});
    window.addEventListener('online',function(){reg.update().catch(function(){});activateWhenSafe()});
   }).catch(function(e){console.warn('Mise à jour automatique indisponible',e)});
  });
