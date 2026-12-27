@@ -888,22 +888,8 @@ function createVideoCard(v,preload){
   const creatorNameButton=card.querySelector('.creator-name-link');if(creatorNameButton&&v.createur_id)creatorNameButton.addEventListener('click',()=>openCreatorProfile(v.createur_id));
   reelVideo.dataset.akCompletedPlays='0';
   reelVideo.addEventListener('ended',()=>{
-   const completed=(Number(reelVideo.dataset.akCompletedPlays)||0)+1;
-   reelVideo.dataset.akCompletedPlays=String(completed);
-   const feed=$('feed'),rect=reelVideo.getBoundingClientRect(),feedRect=feed?.getBoundingClientRect();
-   const visible=!!feedRect&&Math.min(rect.bottom,feedRect.bottom)-Math.max(rect.top,feedRect.top)>=rect.height*0.55;
-   const isCurrent=activeReelElement===reelVideo&&visible&&!document.body.classList.contains('ak-interaction-open');
-   const hint=card.querySelector('.sound-hint');
-   card.classList.remove('is-playing');
-   if(completed<3&&isCurrent){
-    try{reelVideo.currentTime=0}catch(_){}
-    const replay=reelVideo.play();
-    if(replay&&typeof replay.catch==='function')replay.catch(error=>{if(hint){hint.textContent='Le navigateur a interrompu la lecture avec le son.';hint.classList.remove('sound-ready')}console.warn('Relecture avec son refusée :',error)});
-    if(hint){hint.textContent='Relecture automatique '+(completed+1)+'/3';hint.classList.add('sound-ready')}
-    return;
-   }
-   reelVideo.pause();
-   if(hint){hint.textContent=completed>=3?'Lecture terminée après 3 passages · faites défiler pour continuer.':'Vidéo terminée · faites défiler pour continuer.';hint.classList.remove('sound-ready')}
+   card.classList.remove('is-playing');reelVideo.pause();
+   if(!document.body.classList.contains('ak-interaction-open'))advanceAkAutoReel(reelVideo).catch(error=>console.warn('Passage automatique impossible',error));
   });
   return card;
  }
@@ -1235,6 +1221,20 @@ window.addEventListener('online',()=>{
   reactivateStoredVideos();
  });
 
+async function advanceAkAutoReel(currentVideo){
+ const feed=$('feed');if(!feed||feedCreatorSearchActive)return;
+ const findNext=()=>{let card=currentVideo?.closest('.video[data-video-id]')?.nextElementSibling||null;while(card&&!card.matches('.video[data-video-id]'))card=card.nextElementSibling;return card};
+ let nextCard=findNext();
+ if(!nextCard&&!feedFinished&&!feedLoading){await loadMoreFeed(false);nextCard=findNext()}
+ if(!nextCard&&feedFinished&&!feedLoading){
+  randomizedVideoPool=[];randomizedVideoPoolFinished=false;randomizedVideoPoolPromise=null;
+  feedOffset=0;feedFinished=false;feedRandomPivot=Math.random();feedRandomCursor=null;feedRandomWrapped=false;
+  feed.querySelectorAll('.video[data-video-id],#feedMore,.notice').forEach(el=>el.remove());
+  if(feedMoreObserver)feedMoreObserver.disconnect();
+  await loadMoreFeed(false);nextCard=feed.querySelector('.video[data-video-id]');
+ }
+ if(nextCard){nextCard.scrollIntoView({behavior:'smooth',block:'start'});const player=nextCard.querySelector('video');if(player){player.preload='auto';try{await player.play()}catch(error){console.info('Lecture suivante en attente du navigateur',error)}}}
+}
 function observeReelsVideos(){
  if(reelsObserver)reelsObserver.disconnect();if(viewObserver)viewObserver.disconnect();if(prefetchObserver)prefetchObserver.disconnect();
  const feed=$('feed'),videos=[...feed.querySelectorAll('video')].filter(v=>v.dataset.akPhoto!=='1');
@@ -1305,15 +1305,14 @@ function observeReelsVideos(){
   const index=Array.prototype.indexOf.call(videos,active);
   // Préparation adaptative : aucun téléchargement anticipé sur réseau très faible,
   // une seule vidéo en métadonnées sur 3G, deux vidéos sur réseau rapide.
-  const network=akNetworkProfile(),prefetchCount=network.saveData?0:(network.weak?0:(network.medium?1:2));
+  const prefetchCount=2;
   active.preload='auto';active.setAttribute('preload','auto');active.setAttribute('fetchpriority','high');
   for(let offset=1;offset<=prefetchCount;offset++){
    const upcoming=videos[index+offset];if(!upcoming)continue;
-   const mode=network.medium?'metadata':'auto';
-   upcoming.preload=mode;upcoming.setAttribute('preload',mode);upcoming.setAttribute('fetchpriority','low');
+   upcoming.preload='auto';upcoming.setAttribute('preload','auto');upcoming.setAttribute('fetchpriority','low');
    if(upcoming.readyState===0&&upcoming.networkState===HTMLMediaElement.NETWORK_EMPTY){try{upcoming.load()}catch(preloadError){console.info('Préchargement différé',preloadError)}}
   }
-  if(videos.length-index<=1&&!feedLoading&&!feedFinished&&!feedCreatorSearchActive)loadMoreFeed(false);
+  if(videos.length-index<=3&&!feedLoading&&!feedFinished&&!feedCreatorSearchActive)loadMoreFeed(false);
  },{root:feed,threshold:[0,0.65,1]});
  videos.forEach(v=>reelsObserver.observe(v));
  viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{await ensureVisitorSession();const result=await db.functions.invoke('albertka-feed',{body:{action:'view',video_id:id}});if(result.error||result.data?.error)throw result.error||new Error(result.data.error);const n=$('views-'+id);if(n)n.textContent=Number(result.data?.views)||Number(n?.textContent||0)}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
