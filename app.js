@@ -1958,11 +1958,10 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;hideInstallNotice
 
 if('serviceWorker' in navigator){
  // Les mises à jour du site sont appliquées automatiquement, sans réinstaller l'APK.
- let akSwReloading=false;
+ // Une nouvelle version du service worker ne doit jamais recharger l'écran actif.
+ // Elle prend le contrôle en arrière-plan ; le nouvel affichage sera utilisé à la prochaine ouverture volontaire.
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  if(akSwReloading)return;
-  akSwReloading=true;
-  window.location.reload();
+  console.info('Nouvelle version ALBERT-KA synchronisée en arrière-plan, sans rechargement.');
  });
  window.addEventListener('load',async()=>{
   try{
