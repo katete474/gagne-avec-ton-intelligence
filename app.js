@@ -608,12 +608,12 @@ window.submitVideo=submitVideo;
 const sharedVideoId=new URLSearchParams(location.search).get('video')||'';
 function akLowMemoryDevice(){return Number(navigator.deviceMemory||4)<=2||Number(navigator.hardwareConcurrency||4)<=2;}
 function akNetworkProfile(){const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};const type=String(c.effectiveType||'').toLowerCase();const lowMemory=akLowMemoryDevice();const saveData=!!c.saveData||lowMemory;const weak=saveData||/^(slow-2g|2g)$/.test(type);const medium=/^3g$/.test(type);return{weak,medium,type,saveData,lowMemory};}
-let feedOffset=0,feedPageSize=akNetworkProfile().lowMemory?2:(akNetworkProfile().weak?2:(akNetworkProfile().medium?3:5)),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
-let randomizedVideoPool=null,randomizedVideoPoolPromise=null;
+let feedOffset=0,feedPageSize=akNetworkProfile().lowMemory?1:(akNetworkProfile().weak?1:(akNetworkProfile().medium?2:4)),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
+let randomizedVideoPool=null,randomizedVideoPoolPromise=null,randomizedVideoPoolFinished=false;
 // Chargement progressif : petits lots, sans boucle automatique en fin de fil.
 let feedScrollLoadQueued=false;
 const networkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-networkInfo?.addEventListener?.('change',()=>{if(!feedLoading){const p=akNetworkProfile();feedPageSize=p.lowMemory?2:(p.weak?2:(p.medium?3:5))}});
+networkInfo?.addEventListener?.('change',()=>{if(!feedLoading){const p=akNetworkProfile();feedPageSize=p.lowMemory?1:(p.weak?1:(p.medium?2:4))}});
 function checkFeedScrollForMore(){
  const feed=$('feed');if(!feed)return;
  const remaining=feed.scrollHeight-(feed.scrollTop+feed.clientHeight);
@@ -739,7 +739,7 @@ async function loadFeed(){
  feedCreatorSearchActive=false;const back=$('feedCreatorSearchBack');if(back)back.hidden=true;
  const feed=$('feed');if(!feed)return;
  if(feedRetryTimer){clearTimeout(feedRetryTimer);feedRetryTimer=null}
- feedRetryDelay=2500;feedOffset=0;feedLoading=false;feedFinished=false;randomizedVideoPool=null;randomizedVideoPoolPromise=null;activeReelElement=null;
+ feedRetryDelay=2500;feedOffset=0;feedLoading=false;feedFinished=false;randomizedVideoPool=null;randomizedVideoPoolPromise=null;randomizedVideoPoolFinished=false;activeReelElement=null;
  if(feedMoreObserver)feedMoreObserver.disconnect();
  feed.innerHTML='';
  showFeedStatus('Chargement des vidéos publiées…');
@@ -901,55 +901,45 @@ function createVideoCard(v,preload){
   return card;
  }
 
-async function loadRandomizedVideoCatalogue(){
- if(randomizedVideoPool)return randomizedVideoPool;
+async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSize){
+ if(!Array.isArray(randomizedVideoPool))randomizedVideoPool=[];
  if(randomizedVideoPoolPromise)return randomizedVideoPoolPromise;
  randomizedVideoPoolPromise=(async()=>{
-  // Le fil public est en lecture seule : ne pas bloquer son affichage sur une session anonyme.
-  // Les sessions restent créées au moment des actions qui en ont réellement besoin.
-  const all=[],pageSize=500;
-  let offset=0,blockedIds=null;
-  while(true){
+  // Chargement par petites pages : ne jamais télécharger tout le catalogue au démarrage.
+  const pageSize=8;
+  while(randomizedVideoPool.length<requiredCount&&!randomizedVideoPoolFinished){
+   const offset=randomizedVideoPool.length;
    let page=[];
    const server=await Promise.race([
     db.functions.invoke('albertka-feed',{body:{action:'catalogue',offset,limit:pageSize}}),
-    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai du catalogue vidéo dépassé.')),7000))
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai du catalogue vidéo dépassé.')),9000))
    ]).catch(error=>({error,data:null}));
    if(!server.error&&!server.data?.error){
     page=Array.isArray(server.data?.videos)?server.data.videos:[];
    }else{
     console.warn('Catalogue centralisé indisponible, lecture paginée directe.',server.error||server.data?.error);
-    if(blockedIds===null){
-     try{
-      const blocked=await db.from('createurs_bloques_public').select('createur_id');
-      if(blocked.error)throw blocked.error;
-      blockedIds=(blocked.data||[]).map(x=>String(x.createur_id)).filter(Boolean);
-     }catch(error){console.warn('Liste des profils bloqués indisponible dans le secours.',error);blockedIds=[]}
-    }
     let query=db.from('videos').select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at')
      .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
      .order('created_at',{ascending:false}).range(offset,offset+pageSize-1);
-    if(blockedIds.length)query=query.not('createur_id','in','('+blockedIds.join(',')+')');
     const direct=await query;
     if(direct.error)throw direct.error;
     page=direct.data||[];
    }
-   all.push(...page);
-   if(page.length<pageSize)break;
-   offset+=page.length;
+   const known=new Set(randomizedVideoPool.map(item=>String(item.id)));
+   const fresh=page.filter(item=>item?.id&&item.fichier_path&&!known.has(String(item.id)));
+   for(let i=fresh.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [fresh[i],fresh[j]]=[fresh[j],fresh[i]];
+   }
+   randomizedVideoPool.push(...fresh);
+   if(page.length<pageSize||fresh.length===0)randomizedVideoPoolFinished=true;
   }
-  const seen=new Set();
-  const unique=all.filter(item=>item?.id&&item.fichier_path&&!seen.has(String(item.id))&&!!seen.add(String(item.id)));
-  for(let i=unique.length-1;i>0;i--){
-   const j=Math.floor(Math.random()*(i+1));
-   [unique[i],unique[j]]=[unique[j],unique[i]];
-  }
-  randomizedVideoPool=unique;
-  console.info('Catalogue ALBERT-KA mélangé sans priorité de date :',unique.length,'publications.');
-  return unique;
- })().catch(error=>{randomizedVideoPoolPromise=null;throw error});
+  return randomizedVideoPool;
+ })().catch(error=>{randomizedVideoPoolPromise=null;throw error})
+   .finally(()=>{randomizedVideoPoolPromise=null});
  return randomizedVideoPoolPromise;
 }
+
 async function loadMoreFeed(first=false){
  if(feedCreatorSearchActive||feedLoading||feedFinished)return;
  feedLoading=true;
@@ -2109,7 +2099,7 @@ ensureVisitorSession().then(recordDailyAppOpen).catch(e=>console.warn('Session v
 loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
 window.addEventListener('online',()=>{if(!feedLoading&&!feedFinished&&feedOffset===0)scheduleFeedRetry()});
 const syncNetworkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-syncNetworkInfo?.addEventListener?.('change',()=>{const profile=akNetworkProfile();feedPageSize=profile.lowMemory?2:(profile.weak?2:(profile.medium?3:5));scheduleSilentVideoSync();});
+syncNetworkInfo?.addEventListener?.('change',()=>{const profile=akNetworkProfile();feedPageSize=profile.lowMemory?1:(profile.weak?1:(profile.medium?2:4));scheduleSilentVideoSync();});
 restoreAdmin().catch(e=>console.warn('Administration indisponible',e));
 
 
