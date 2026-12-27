@@ -43,7 +43,7 @@
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
-<div id="akLaunchSplash" role="status" aria-label="Bienvenue dans ALBERT-KA" style="display:none!important">
+<div id="akLaunchSplash" role="status" aria-label="Bienvenue dans ALBERT-KA" style="display:flex!important">
  <div class="ak-splash-content">
   <div class="ak-splash-logo">AK</div>
   <div class="ak-splash-brand">ALBERT-KA</div>
@@ -64,7 +64,8 @@
    splash.classList.add('ak-splash-hidden');
    setTimeout(function(){if(splash.isConnected)splash.remove()},550);
   }
-  if(message&&feed&&!feed.children.length){
+  const feed=document.getElementById('feed');
+  if(message&&feed&&!feed.querySelector('.video[data-video-id]')){
    feed.innerHTML='<div class="feed-status feed-error">'+message+'<button type="button" onclick="location.reload()">Recharger</button></div>';
   }
  }
