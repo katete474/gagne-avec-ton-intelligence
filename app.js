@@ -425,6 +425,14 @@ function akReadableUploadError(error){
  if(/network|offline|failed to fetch|connection|timeout|xhr/i.test(message))return 'Connexion Internet interrompue. ALBERT-KA va reprendre le transfert au dernier octet envoyé.';
  return message;
 }
+function akRecordPublicationEvent(payload){
+ try{
+  if(!payload?.submission_id)return;
+  db.functions.invoke('albertka-creator-space',{body:{action:'record_publication_event',...payload}}).then(({error,data})=>{
+   if(error||data?.error)console.warn('Suivi technique publication indisponible:',data?.error||error?.message||'');
+  }).catch(error=>console.warn('Suivi technique publication indisponible:',error?.message||error));
+ }catch(error){console.warn('Suivi technique publication indisponible:',error?.message||error)}
+}
 async function uploadVideoReliably(file,filePath){
  if(!(file instanceof Blob))throw new Error('Le fichier sélectionné n’est pas reconnu. Choisissez à nouveau la vidéo ou la photo.');
  const {data:{session},error:sessionError}=await db.auth.getSession();
@@ -481,10 +489,15 @@ async function uploadVideoReliably(file,filePath){
     throw new Error(detail);
    }
    attempt++;
+   if(attempt>=8){
+    const detail=akReadableUploadError(error);
+    setAkUploadProgress(lastPercent,'error','Connexion instable : transfert interrompu après plusieurs tentatives. Votre fichier local n’a pas été supprimé.');
+    throw new Error('La connexion reste instable après 8 tentatives. Gardez votre fichier et réessayez lorsque le réseau sera meilleur. Détail technique : '+detail);
+   }
    const delay=Math.min(30000,Math.max(3000,attempt*3000));
    const detail=akReadableUploadError(error);
-   setAkUploadProgress(lastPercent,'uploading',detail+' · reprise '+attempt+' dans '+Math.ceil(delay/1000)+' s');
-   showSubmitToast(detail+' ALBERT-KA va reprendre le transfert automatiquement.',true);
+   setAkUploadProgress(lastPercent,'uploading',detail+' · reprise '+attempt+'/7 dans '+Math.ceil(delay/1000)+' s');
+   showSubmitToast('Connexion interrompue. ALBERT-KA reprend automatiquement le transfert ('+attempt+'/7).',true);
    await new Promise(resolve=>setTimeout(resolve,delay));
   }
  }
@@ -505,10 +518,11 @@ async function invokePublicationReliably(payload){
    throw new Error(serverMessage||fallback);
   }
   attempt++;
+  if(attempt>=8)throw new Error('Le fichier a été transféré, mais le serveur ne confirme pas encore la publication. Votre soumission porte un identifiant unique : réessayez plus tard sans modifier le fichier.');
   const wait=Math.min(30000,Math.max(2500,attempt*3000));
   const detail=status>=500?'Le serveur ALBERT-KA est momentanément indisponible (HTTP '+status+').':(err.message||'Connexion au serveur interrompue.');
-  setAkUploadProgress(99,'uploading',detail+' Nouvelle tentative automatique dans '+Math.ceil(wait/1000)+' s.');
-  showSubmitToast(detail+' La vidéo est déjà transférée ; nouvelle tentative de publication automatique.',true);
+  setAkUploadProgress(99,'uploading',detail+' Nouvelle tentative '+attempt+'/7 dans '+Math.ceil(wait/1000)+' s.');
+  showSubmitToast('Votre fichier est transféré. ALBERT-KA vérifie la publication automatiquement ('+attempt+'/7).',true);
   await new Promise(resolve=>setTimeout(resolve,wait));
  }
 }
@@ -533,12 +547,14 @@ function submitVideo(){
  $('submitCard').classList.add('hidden');document.body.classList.remove('ak-submit-open');$('videoSourceChooser')?.classList.add('hidden');window.stopBirthdayMusic?.();resumeFeedAfterSubmit();
  $('myVideosCard')?.classList.add('hidden');
  showSubmitToast(file.size>6*1024*1024?'Préparation du transfert reprenable…':(isPhotoPublication?'Envoi de votre photo musicale en cours…':'Envoi de votre vidéo en cours…'));
- let transferCompleted=false;
+ let transferCompleted=false,activeSubmissionId=null;
  (async()=>{
   try{
    await ensureVisitorSession();
    const {data:{user:creatorUser},error:creatorAuthError}=await db.auth.getUser();
    if(creatorAuthError||!creatorUser)throw creatorAuthError||new Error('Session visiteur introuvable.');
+   const videoId=crypto.randomUUID();activeSubmissionId=videoId;
+   akRecordPublicationEvent({submission_id:videoId,event_type:'started',media_type:isSimplePhoto?'photo':'video',mime_type:file.type||null,file_size_bytes:file.size,duration_seconds:duration||null});
    // Le profil est enregistré avant la publication : la vidéo reçoit directement le bon identifiant créateur.
    let creatorProfile, targetCreatorId;
    if(mode==='new'){
@@ -552,12 +568,14 @@ function submitVideo(){
     if(!chosenProfile?.id)throw new Error('Sélectionnez votre profil avant de publier.');
     creatorProfile=chosenProfile;targetCreatorId=chosenProfile.id;
    }
-   const videoId=crypto.randomUUID(),clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
+   const clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await uploadVideoReliably(file,filePath);transferCompleted=true;
+   akRecordPublicationEvent({submission_id:videoId,event_type:'upload_succeeded',media_type:isSimplePhoto?'photo':'video',mime_type:file.type||null,file_size_bytes:file.size,duration_seconds:duration||null});
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
    const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,lookup_method:'name',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,facebook_consent:$('facebookShareConsent').checked,social_consent:$('facebookShareConsent').checked});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
    if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
+   akRecordPublicationEvent({submission_id:videoId,event_type:'published',media_type:isSimplePhoto?'photo':'video',mime_type:file.type||null,file_size_bytes:file.size,duration_seconds:duration||null});
    setAkUploadProgress(100,'done','Publication réussie');hideAkUploadProgress(2200);
    $('videoCaption').value='';$('facebookShareConsent').checked=false;$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';if($('celebrationPhotoFile'))$('celebrationPhotoFile').value='';if($('submitPhotoBtn'))$('submitPhotoBtn').classList.add('hidden');if($('photoReadyMsg'))$('photoReadyMsg').classList.add('hidden');if($('choosePhotoBtn'))$('choosePhotoBtn').textContent='🖼️ Ajouter une photo';celebrationPhotoReady=false;resetCreatorSubmitMode();
    selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
@@ -567,6 +585,7 @@ function submitVideo(){
    syncNewPublishedVideosSilently().catch(error=>console.warn('Synchronisation silencieuse après publication :',error));
    showSubmitToast(isSimplePhoto?'Votre photo simple a été publiée avec succès !':isPhotoPublication?'Votre photo avec la musique ALBERT-KA a été publiée avec succès !':'Votre vidéo a été envoyée avec succès !');
   }catch(error){
+   if(activeSubmissionId)akRecordPublicationEvent({submission_id:activeSubmissionId,event_type:'failed',media_type:isSimplePhoto?'photo':'video',mime_type:file.type||null,file_size_bytes:file.size,duration_seconds:duration||null,error_code:error?.status||error?.name||'submission_error',error_message:error?.message||'publication impossible'});
    setAkUploadProgress(transferCompleted?99:akUploadDisplayedPercent,'error','Échec : '+(error.message||'publication impossible'));
    console.error('Soumission vidéo échouée :',error);
    document.body.classList.add('ak-submit-open');pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
