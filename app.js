@@ -1881,7 +1881,7 @@ else{const {data,error}=await db.from('parametres_plateforme').select('valeur').
 
 window.adminChooseVideo=(id)=>{
  if(!isAdmin)return alert('Accès administrateur refusé.');
- const v=window.adminVideoRecords?.[id];if(!v)return;
+ const v=window.adminVideoRecords?.[id];if(!v)return;window.adminSelectedVideoId=id;
  document.querySelectorAll('.ak-admin-tile').forEach(x=>x.classList.remove('selected'));
  const tile=[...document.querySelectorAll('.ak-admin-tile')].find(x=>x.getAttribute('aria-label')?.includes(v.titre||'Sans titre'));
  tile?.classList.add('selected');
@@ -1894,10 +1894,9 @@ window.adminChooseVideo=(id)=>{
 };
 window.adminChangeSelectedVideo=async(status)=>{
  const box=$('adminVideoSelection');
- const title=box?.querySelector('h3')?.textContent;
- const entry=Object.values(window.adminVideoRecords||{}).find(v=>(v.titre||'Publication sans titre')===title);
- if(!entry)return;
- await window.moderateVideo(entry.id,status);
+ const id=window.adminSelectedVideoId;
+ if(!id||!window.adminVideoRecords?.[id])return;
+ await window.moderateVideo(id,status);
 };
 
 window.adminReactivateAllVideos=async()=>{
