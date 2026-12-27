@@ -81,8 +81,10 @@ async function akRecoFlushEvents(){
   if(result.error||result.data?.error)throw result.error||new Error(result.data.error);
   localStorage.setItem(key,JSON.stringify(queue.slice(batch.length)));
  }catch(error){console.warn('Synchronisation des préférences vidéo différée:',error?.message||error)}
- finally{akRecoFlushRunning=false}
+ finally{akRecoFlushRunning=false;try{if(JSON.parse(localStorage.getItem('albertka-reco-pending-v1')||'[]').length&&!akRecoFlushTimer)akRecoFlushTimer=setTimeout(()=>{akRecoFlushTimer=null;akRecoFlushEvents()},30000)}catch(_){}}
 }
+window.addEventListener('online',()=>akRecoFlushEvents());
+setTimeout(()=>akRecoFlushEvents(),9000);
 function akRecoSignal(video,kind,amount=1){
  if(!video?.id)return;
  const state=akRecoLoad();state.categories=state.categories||{};state.creators=state.creators||{};state.items=state.items||{};
