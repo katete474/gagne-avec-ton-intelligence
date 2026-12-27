@@ -433,7 +433,7 @@ function akNormalizeMediaMime(file){
  const supplied=String(file?.type||'').split(';')[0].trim().toLowerCase();
  if(supplied&&supplied!=='application/octet-stream')return supplied;
  const ext=String(file?.name||'').toLowerCase().split('.').pop();
- const map={mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/x-m4v',3gp:'video/3gpp',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
+ const map={mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/x-m4v','3gp':'video/3gpp',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
  return map[ext]||supplied;
 }
 function akRecordPublicationEvent(payload){
