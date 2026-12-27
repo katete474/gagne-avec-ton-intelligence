@@ -979,9 +979,11 @@ async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSiz
    let query=db.from('videos')
     .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at,ordre_aleatoire,categorie,duree_secondes')
     .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','');
+   // Premier segment : avancer au-dessus du pivot. Second segment : revenir
+   // sous le pivot en ordre décroissant pour ne jamais relire la page précédente.
    query=!feedRandomWrapped
     ?query.gt('ordre_aleatoire',cursor).order('ordre_aleatoire',{ascending:true}).limit(pageSize)
-    :query.lt('ordre_aleatoire',cursor).order('ordre_aleatoire',{ascending:true}).limit(pageSize);
+    :query.lt('ordre_aleatoire',cursor).order('ordre_aleatoire',{ascending:false}).limit(pageSize);
    if(blockedIds.length)query=query.not('createur_id','in','('+blockedIds.join(',')+')');
    const result=await Promise.race([query,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de chargement du fil vidéo dépassé.')),9000))]);
    if(result.error)throw result.error;
@@ -1060,7 +1062,9 @@ async function loadMoreFeed(first=false){
   
   feedLoading=false;feedFinished=true;
   if(feedOffset===0)showFeedStatus('Aucune vidéo publiée ne peut être affichée pour le moment. Revenez dans quelques instants.',false,true);
-  else{clearFeedStatus();const end=document.createElement('div');end.className='notice';end.textContent='Vous êtes à jour : toutes les vidéos disponibles ont été affichées.';feed.appendChild(end)}
+  else clearFeedStatus();
+  // Pas de message de fin : le fil redémarre sur un nouveau mélange à la dernière carte.
+  feed.querySelectorAll('.notice:not(#feedMore)').forEach(el=>el.remove());
   return;
  }
  clearFeedStatus();
@@ -1111,7 +1115,7 @@ async function loadMoreFeed(first=false){
  if(first&&sharedVideoId){const sharedCard=feed.querySelector('.video[data-video-id="'+CSS.escape(String(sharedVideoId))+'"]');if(sharedCard){feed.scrollTop=0;const sharedPlayer=sharedCard.querySelector('video');if(sharedPlayer){sharedPlayer.muted=true;sharedPlayer.pause()}setTimeout(()=>showInstallNotice(),1800)}}
  const count=$('feedCount');if(count)count.textContent=feed.querySelectorAll('.video[data-video-id]').length+' vidéo(s) affichée(s)';
  feedLoading=false;feedRetryDelay=5000;
- if(data.length<feedPageSize){feedFinished=true;const end=document.createElement('div');end.className='notice';end.textContent='Vous êtes à jour : toutes les vidéos disponibles ont été affichées.';feed.appendChild(end)}
+ if(data.length<feedPageSize){feedFinished=true;feed.querySelectorAll('.notice:not(#feedMore)').forEach(el=>el.remove())}
  else{
   const more=document.createElement('div');more.id='feedMore';more.className='notice';more.textContent='Faites défiler pour découvrir les autres vidéos…';feed.appendChild(more);
   if('IntersectionObserver' in window){
@@ -1151,6 +1155,13 @@ $('reelPrivate')?.addEventListener('click',()=>{const c=getVisibleReelCard();if(
 $('reelShare')?.addEventListener('click',()=>{const c=getVisibleReelCard();if(c)openAkSharePanel(c.dataset.videoId)});
 $('reelDownload')?.addEventListener('click',()=>{const c=getVisibleReelCard(),b=c?.querySelector('.download-video');if(b)downloadVideo(b)});
 let reelNavigationLock=false;
+function resetFeedForNextCycle(){
+ const feed=$('feed');if(!feed)return;
+ randomizedVideoPool=[];randomizedVideoPoolFinished=false;randomizedVideoPoolPromise=null;
+ feedOffset=0;feedFinished=false;feedRandomPivot=Math.random();feedRandomCursor=null;feedRandomWrapped=false;
+ if(feedMoreObserver)feedMoreObserver.disconnect();
+ feed.querySelectorAll('.video[data-video-id],#feedMore,.notice').forEach(el=>el.remove());
+}
 async function navigateReel(direction,currentCard){
  if(reelNavigationLock)return;
  const feed=$('feed');if(!feed||!currentCard)return;
@@ -1163,7 +1174,15 @@ async function navigateReel(direction,currentCard){
    if(!feedFinished&&!feedLoading)await loadMoreFeed(false);
    target=findCard();
   }
-  if(direction>0&&!target&&feedFinished)target=feed.querySelector('.video[data-video-id]');
+  if(direction>0&&!target&&feedFinished){
+   resetFeedForNextCycle();
+   await loadMoreFeed(false);
+   target=feed.querySelector('.video[data-video-id]');
+  }
+  if(direction<0&&!target){
+   const cards=feed.querySelectorAll('.video[data-video-id]');
+   target=cards.length>1?cards[cards.length-1]:null;
+  }
   if(target){target.scrollIntoView({behavior:'smooth',block:'start'});const nextVideo=target.querySelector('video');if(nextVideo){nextVideo.preload='auto';}}
  }catch(error){console.warn('Navigation manuelle du fil impossible',error)}
  finally{setTimeout(()=>{reelNavigationLock=false},500)}
@@ -1314,10 +1333,7 @@ async function advanceAkAutoReel(currentVideo){
  let nextCard=findNext();
  if(!nextCard&&!feedFinished&&!feedLoading){await loadMoreFeed(false);nextCard=findNext()}
  if(!nextCard&&feedFinished&&!feedLoading){
-  randomizedVideoPool=[];randomizedVideoPoolFinished=false;randomizedVideoPoolPromise=null;
-  feedOffset=0;feedFinished=false;feedRandomPivot=Math.random();feedRandomCursor=null;feedRandomWrapped=false;
-  feed.querySelectorAll('.video[data-video-id],#feedMore,.notice').forEach(el=>el.remove());
-  if(feedMoreObserver)feedMoreObserver.disconnect();
+  resetFeedForNextCycle();
   await loadMoreFeed(false);nextCard=feed.querySelector('.video[data-video-id]');
  }
  if(nextCard){nextCard.scrollIntoView({behavior:'smooth',block:'start'});const player=nextCard.querySelector('video');if(player){player.preload='auto';try{await player.play()}catch(error){console.info('Lecture suivante en attente du navigateur',error)}}}
