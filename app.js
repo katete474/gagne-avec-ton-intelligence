@@ -538,7 +538,7 @@ function submitVideo(){
  if(!$('facebookShareConsent')?.checked)return showMsg('submitMsg','Cochez obligatoirement l’autorisation de partage automatique sur Facebook, Instagram et TikTok avant de soumettre.',true);
  const category=$('videoCategory').value;
  if(!['anniversaire','mariage','fete_familiale','fete_scolaire','fete_culturelle','autre_festivite'].includes(category))return showMsg('submitMsg','Cette plateforme accepte uniquement les vidéos de festivités : anniversaires, mariages, fêtes familiales, scolaires, culturelles et autres célébrations.',true);
- const mode=$('submitCard').dataset.creatorMode||'',name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,duration=videoDuration,chosenProfile=window.selectedExistingCreatorProfile||null,newAvatarFile=$('newCreatorAvatarFile')?.files?.[0],isPhotoPublication=$('submitCard').dataset.submissionType==='photo',isSimplePhoto=!!file&&String(file.type||'').startsWith('image/');
+ const mode=$('submitCard').dataset.creatorMode||'',name=$('payerName').value.trim(),caption=$('videoCaption').value.trim(),file=selectedVideoFile,duration=videoDuration,chosenProfile=window.selectedExistingCreatorProfile||null,newAvatarFile=$('newCreatorAvatarFile')?.files?.[0],isPhotoPublication=$('submitCard').dataset.submissionType==='photo',isSimplePhoto=!!file&&akNormalizeMediaMime(file).startsWith('image/');
  if(!['existing','new'].includes(mode))return showMsg('submitMsg','Choisissez d’abord si vous avez déjà un profil ou si vous voulez en créer un.',true);
  if(mode==='new'&&name.length<2)return showMsg('submitMsg','Pour créer votre profil, indiquez votre nom complet.',true);
  if(mode==='new'&&!newAvatarFile)return showMsg('submitMsg','Ajoutez obligatoirement une photo de profil pour créer votre profil.',true);
@@ -564,7 +564,7 @@ function submitVideo(){
    const {data:{user:creatorUser},error:creatorAuthError}=await db.auth.getUser();
    if(creatorAuthError||!creatorUser)throw creatorAuthError||new Error('Session visiteur introuvable.');
    const videoId=crypto.randomUUID();activeSubmissionId=videoId;
-   akRecordPublicationEvent({submission_id:videoId,event_type:'started',media_type:isSimplePhoto?'photo':'video',mime_type:file.type||null,file_size_bytes:file.size,duration_seconds:duration||null});
+   akRecordPublicationEvent({submission_id:videoId,event_type:'started',media_type:isSimplePhoto?'photo':'video',mime_type:akNormalizeMediaMime(file)||null,file_size_bytes:file.size,duration_seconds:duration||null});
    // Le profil est enregistré avant la publication : la vidéo reçoit directement le bon identifiant créateur.
    let creatorProfile, targetCreatorId;
    if(mode==='new'){
@@ -580,12 +580,12 @@ function submitVideo(){
    }
    const clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await uploadVideoReliably(file,filePath);transferCompleted=true;
-   akRecordPublicationEvent({submission_id:videoId,event_type:'upload_succeeded',media_type:isSimplePhoto?'photo':'video',mime_type:file.type||null,file_size_bytes:file.size,duration_seconds:duration||null});
+   akRecordPublicationEvent({submission_id:videoId,event_type:'upload_succeeded',media_type:isSimplePhoto?'photo':'video',mime_type:akNormalizeMediaMime(file)||null,file_size_bytes:file.size,duration_seconds:duration||null});
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
    const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,lookup_method:'name',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,facebook_consent:$('facebookShareConsent').checked,social_consent:$('facebookShareConsent').checked});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
    if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
-   akRecordPublicationEvent({submission_id:videoId,event_type:'published',media_type:isSimplePhoto?'photo':'video',mime_type:file.type||null,file_size_bytes:file.size,duration_seconds:duration||null});
+   akRecordPublicationEvent({submission_id:videoId,event_type:'published',media_type:isSimplePhoto?'photo':'video',mime_type:akNormalizeMediaMime(file)||null,file_size_bytes:file.size,duration_seconds:duration||null});
    setAkUploadProgress(100,'done','Publication réussie');hideAkUploadProgress(2200);
    $('videoCaption').value='';$('facebookShareConsent').checked=false;$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';if($('celebrationPhotoFile'))$('celebrationPhotoFile').value='';if($('submitPhotoBtn'))$('submitPhotoBtn').classList.add('hidden');if($('photoReadyMsg'))$('photoReadyMsg').classList.add('hidden');if($('choosePhotoBtn'))$('choosePhotoBtn').textContent='🖼️ Ajouter une photo';celebrationPhotoReady=false;resetCreatorSubmitMode();
    selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
@@ -595,7 +595,7 @@ function submitVideo(){
    syncNewPublishedVideosSilently().catch(error=>console.warn('Synchronisation silencieuse après publication :',error));
    showSubmitToast(isSimplePhoto?'Votre photo simple a été publiée avec succès !':isPhotoPublication?'Votre photo avec la musique ALBERT-KA a été publiée avec succès !':'Votre vidéo a été envoyée avec succès !');
   }catch(error){
-   if(activeSubmissionId)akRecordPublicationEvent({submission_id:activeSubmissionId,event_type:'failed',media_type:isSimplePhoto?'photo':'video',mime_type:file.type||null,file_size_bytes:file.size,duration_seconds:duration||null,error_code:error?.status||error?.name||'submission_error',error_message:error?.message||'publication impossible'});
+   if(activeSubmissionId)akRecordPublicationEvent({submission_id:activeSubmissionId,event_type:'failed',media_type:isSimplePhoto?'photo':'video',mime_type:akNormalizeMediaMime(file)||null,file_size_bytes:file.size,duration_seconds:duration||null,error_code:error?.status||error?.name||'submission_error',error_message:error?.message||'publication impossible'});
    setAkUploadProgress(transferCompleted?99:akUploadDisplayedPercent,'error','Échec : '+(error.message||'publication impossible'));
    console.error('Soumission vidéo échouée :',error);
    document.body.classList.add('ak-submit-open');pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
