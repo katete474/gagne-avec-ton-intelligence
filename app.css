@@ -603,3 +603,24 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
  #feedCreatorSearchPanel #feedCreatorSearch input{min-height:40px!important}
  #feedCreatorSearchPanel #feedCreatorSearch button{min-height:40px!important}
 }
+
+/* Administration : galerie compacte, sélection puis actions contextuelles. */
+#adminContent .ak-admin-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
+#adminContent .ak-admin-heading h3{margin:0 0 4px}
+#adminContent .ak-admin-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+#adminContent .ak-admin-tile{display:flex;flex-direction:column;gap:4px;min-width:0;width:100%;padding:5px;border:1px solid #344762;border-radius:10px;background:#101a2a;color:#f5f7fb;text-align:left;overflow:hidden}
+#adminContent .ak-admin-tile.selected{outline:2px solid #ffd166;border-color:#ffd166}
+#adminContent .ak-admin-tile-media{position:relative;display:block;width:100%;aspect-ratio:1/1;background:#05080e;border-radius:7px;overflow:hidden}
+#adminContent .ak-admin-tile-media img,#adminContent .ak-admin-tile-media video{display:block;width:100%;height:100%;object-fit:cover}
+#adminContent .ak-admin-tile-media i{position:absolute;left:4px;bottom:4px;padding:2px 5px;border-radius:4px;background:#000b;color:#fff;font-size:8px;font-style:normal;font-weight:900}
+#adminContent .ak-admin-tile b{display:block;font-size:10px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adminContent .ak-admin-tile small{font-size:9px;color:#c5d0df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adminContent .ak-admin-tile em{font-size:9px;color:#ffd166;font-style:normal}
+#adminContent .ak-admin-selection{margin:16px 0;padding:12px;border:1px solid #ffd16666;border-radius:14px;background:#101a2a}
+#adminContent .ak-admin-selection-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#adminContent .ak-admin-selection-head h3{margin:0;font-size:16px}
+#adminContent .ak-admin-selected-media{display:block;width:100%;max-height:38vh;object-fit:contain;background:#000;border-radius:10px;margin:10px 0}
+#adminContent .ak-admin-selection-actions{display:flex;flex-wrap:wrap;gap:8px}
+#adminContent .ak-admin-selection-actions button{flex:1 1 145px;min-height:42px}
+@media(min-width:520px){#adminContent .ak-admin-media-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}#adminContent .ak-admin-tile b{font-size:12px}}
+@media(max-width:350px){#adminContent .ak-admin-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
