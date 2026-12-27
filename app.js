@@ -1353,7 +1353,7 @@ function observeReelsVideos(){
       photoAdvanceTimer=null;
       if(activePhotoAdvanceCard===visibleCard&&visibleCard.isConnected&&getVisibleReelCard()===visibleCard&&!document.body.classList.contains('ak-interaction-open')){
        activePhotoAdvanceCard=null;
-       navigateReel(1,visibleCard);
+       advanceAkAutoReel(visibleCard.querySelector('video')).catch(error=>console.warn('Passage automatique après photo impossible',error));
       }
      },7000);
     }
