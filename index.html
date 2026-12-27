@@ -344,7 +344,7 @@
 <script>
 (function(){
  if(!('serviceWorker' in navigator))return;
- var registration=null,reloadStarted=false,updatePending=false;
+ var registration=null,updatePending=false;
  function safeToUpdate(){
   var upload=document.getElementById('akUploadStatus');
   var uploadActive=upload&&!upload.classList.contains('hidden')&&!upload.classList.contains('is-done')&&!upload.classList.contains('is-error');
@@ -371,10 +371,9 @@
   });
  }
  navigator.serviceWorker.addEventListener('controllerchange',function(){
-  if(reloadStarted)return;
-  reloadStarted=true;
-  if(!safeToUpdate()){try{sessionStorage.setItem('ak_update_reload_pending','1')}catch(e){}}
-  location.reload();
+  // Le service worker prend le contrôle sans recharger la page active.
+  // Le fil et la vidéo en cours restent ainsi visibles pendant la synchronisation.
+  console.info('ALBERT-KA : mise à jour en arrière-plan, sans rechargement.');
  });
  window.addEventListener('load',function(){
   navigator.serviceWorker.register('./sw.js?v=95',{updateViaCache:'none'}).then(function(reg){
