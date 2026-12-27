@@ -1111,10 +1111,13 @@ let silentVideoSyncBusy=false;
 let storedVideoReactivationBusy=false;
 let silentVideoSyncTimer=null;
 let lastVideoSyncAt='';
+let lastVideoSyncOffset=0;
+let lastVideoSyncNewest='';
 let feedSyncStartedAt='';
 function seedVideoSyncCursor(){
- // Ne pas prendre la date d'une vidéo aléatoire comme curseur de synchronisation.
  lastVideoSyncAt=feedSyncStartedAt||new Date().toISOString();
+ lastVideoSyncOffset=0;
+ lastVideoSyncNewest='';
  feedSyncStartedAt='';
 }
 async function syncNewPublishedVideosSilently(){
@@ -1123,24 +1126,36 @@ async function syncNewPublishedVideosSilently(){
  silentVideoSyncBusy=true;
  try{
   const known=new Set([...feed.querySelectorAll('.video[data-video-id]')].map(card=>String(card.dataset.videoId)));
-  const profile=akNetworkProfile();
-  const syncResult=await db.functions.invoke('albertka-feed',{body:{
-   action:'feed_since',
-   since:lastVideoSyncAt||new Date(Date.now()-24*60*60*1000).toISOString(),
-   limit:profile.weak?8:24
-  }});
-  if(syncResult.error||syncResult.data?.error)throw syncResult.error||new Error(syncResult.data.error);
-  const catalogue=syncResult.data?.videos||[];
-  // Récupérer uniquement les nouveautés depuis le dernier curseur, jamais tout le catalogue.
-  const missing=catalogue.filter(item=>item.id&&item.fichier_path&&!known.has(String(item.id)));
-  for(let i=missing.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[missing[i],missing[j]]=[missing[j],missing[i]]}
-  // Intégrer tout le lot reçu pour ne perdre aucune publication si le lot est paginé.
+  const profile=akNetworkProfile(),limit=profile.weak?8:24;
+  let pages=0,added=0,allNew=[];
+  let finished=false;
+  while(pages<4&&!finished){
+   const syncResult=await db.functions.invoke('albertka-feed',{body:{
+    action:'feed_since',since:lastVideoSyncAt||new Date(Date.now()-24*60*60*1000).toISOString(),
+    offset:lastVideoSyncOffset,limit
+   }});
+   if(syncResult.error||syncResult.data?.error)throw syncResult.error||new Error(syncResult.data.error);
+   const result=syncResult.data||{},catalogue=Array.isArray(result.videos)?result.videos:[];
+   for(const item of catalogue){
+    if(item?.created_at&&(!lastVideoSyncNewest||item.created_at>lastVideoSyncNewest))lastVideoSyncNewest=item.created_at;
+    if(item?.id&&item.fichier_path&&!known.has(String(item.id))){known.add(String(item.id));allNew.push(item)}
+   }
+   pages++;
+   if(result.has_more){
+    lastVideoSyncOffset+=limit;
+   }else{
+    finished=true;
+    if(lastVideoSyncNewest)lastVideoSyncAt=lastVideoSyncNewest;
+    lastVideoSyncOffset=0;lastVideoSyncNewest='';
+   }
+   if(!catalogue.length&&!result.has_more){finished=true;lastVideoSyncOffset=0;lastVideoSyncNewest=''}
+  }
+  for(let i=allNew.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[allNew[i],allNew[j]]=[allNew[j],allNew[i]]}
   const sentinel=$('feedMore');
   const endNotice=[...feed.children].find(el=>el.classList.contains('notice')&&!el.id);
-  let added=0;
-  for(const item of missing){
+  for(const item of allNew){
    if(feed.querySelector('.video[data-video-id="'+CSS.escape(String(item.id))+'"]'))continue;
-   const card=createVideoCard(item,'none'); // aucune lecture ni précharge média en arrière-plan
+   const card=createVideoCard(item,'none');
    if(sentinel)feed.insertBefore(card,sentinel);
    else if(endNotice)feed.insertBefore(card,endNotice);
    else feed.appendChild(card);
@@ -1150,23 +1165,30 @@ async function syncNewPublishedVideosSilently(){
    feedFinished=false;
    const oldEnd=[...feed.children].find(el=>el.classList.contains('notice')&&!el.id);
    if(oldEnd)oldEnd.remove();
-   const count=$('feedCount');if(count)count.textContent=feed.querySelectorAll('.video[data-video-id]').length+' vidéo(s) chargée(s)';
-   // Les nouvelles cartes sont ajoutées après le fil existant. On préserve explicitement
-   // la source, la position et l'état de lecture du lecteur actuellement visible.
+   const count=$('feedCount');if(count)count.textContent=feed.querySelectorAll('.video[data-video-id]').length+' publication(s) chargée(s)';
    const activeCard=getVisibleReelCard(),activePlayer=activeCard?.querySelector('video');
-   const activeSrc=activePlayer?.currentSrc||activePlayer?.src||'',activeTime=activePlayer?.currentTime||0,wasPlaying=!!activePlayer&&!activePlayer.paused;
+   const snapshot=activePlayer?{
+    src:activePlayer.currentSrc||activePlayer.src||'',time:activePlayer.currentTime||0,
+    paused:activePlayer.paused,muted:activePlayer.muted,volume:activePlayer.volume,
+    rate:activePlayer.playbackRate,controls:activePlayer.controls
+   }:null;
    observeReelsVideos();
-   if(activePlayer&&activePlayer.isConnected){
-    try{
-     if(activeSrc&&(activePlayer.currentSrc||activePlayer.src)!==activeSrc)activePlayer.src=activeSrc;
-     if(Math.abs(activePlayer.currentTime-activeTime)>0.35)activePlayer.currentTime=activeTime;
-     if(wasPlaying&&activePlayer.paused)activePlayer.play().catch(()=>{});
-    }catch(_){}
+   if(activePlayer&&activePlayer.isConnected&&snapshot){
+    const restore=()=>{
+     try{
+      if(snapshot.src&&(activePlayer.currentSrc||activePlayer.src)!==snapshot.src)activePlayer.src=snapshot.src;
+      if(Math.abs((activePlayer.currentTime||0)-snapshot.time)>0.35)activePlayer.currentTime=snapshot.time;
+      activePlayer.muted=snapshot.muted;activePlayer.volume=snapshot.volume;
+      activePlayer.playbackRate=snapshot.rate;activePlayer.controls=snapshot.controls;
+      if(snapshot.paused){if(!activePlayer.paused)activePlayer.pause()}
+      else if(activePlayer.paused)activePlayer.play().catch(()=>{});
+     }catch(_){}
+    };
+    restore();requestAnimationFrame(restore);
    }
   }
-  const newest=catalogue.map(x=>x.created_at).filter(Boolean).sort().pop();
-  if(newest)lastVideoSyncAt=newest;
- }catch(error){console.info('Actualisation complète du catalogue différée',error)}
+  if(!finished)console.info('Synchronisation ALBERT-KA paginée : d’autres publications seront récupérées au prochain cycle.',{offset:lastVideoSyncOffset});
+ }catch(error){console.info('Actualisation des publications différée',error)}
  finally{silentVideoSyncBusy=false}
 }
 async function reactivateStoredVideos(){
@@ -2147,6 +2169,7 @@ function showNewPublishedNotice(){
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
 loadFeed().catch(e=>{feedLoading=false;console.warn('Démarrage du fil ALBERT-KA',e);showFeedStatus('Le fil vidéo n’a pas pu démarrer. Touchez Réessayer.',true,true);scheduleFeedRetry()});
+startPublishedVideosSync();
 
 // La présentation reste visible 12 secondes pendant que le fil récupère les publications en arrière-plan.
 (function startAkLaunchSequence(){
