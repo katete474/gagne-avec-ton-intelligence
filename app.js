@@ -670,7 +670,7 @@ function akLowMemoryDevice(){return Number(navigator.deviceMemory||4)<=2||Number
 function akNetworkProfile(){const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};const type=String(c.effectiveType||'').toLowerCase();const lowMemory=akLowMemoryDevice();const saveData=!!c.saveData||lowMemory;const weak=saveData||/^(slow-2g|2g|3g)$/.test(type);const medium=/^3g$/.test(type);return{weak,medium,type,saveData,lowMemory};}
 let feedOffset=0,feedPageSize=akNetworkProfile().lowMemory?1:(akNetworkProfile().weak?1:(akNetworkProfile().medium?2:4)),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
 let randomizedVideoPoolPromise=null,randomizedVideoPoolFinished=false,feedBlockedCreatorIds=null;
-// Chaque session démarre à un point aléatoire du catalogue, sans priorité aux dates.
+// Chaque session démarre à un point aléatoire du videoItems, sans priorité aux dates.
 let feedRandomPivot=Math.random(),feedRandomCursor=null,feedRandomWrapped=false;
 // Chargement progressif : petits lots, sans boucle automatique en fin de fil.
 let feedScrollLoadQueued=false;
@@ -958,8 +958,8 @@ function createVideoCard(v,preload){
   return card;
  }
 
-async function loadRandomizedVideoCatalogue(){
- // Une seule vidéo est demandée à chaque appel : aucun catalogue ni lot de vidéos.
+async function fetchNextFeedVideo(){
+ // Une seule vidéo est demandée à chaque appel : aucun videoItems ni lot de vidéos.
  if(randomizedVideoPoolFinished)return [];
  if(randomizedVideoPoolPromise)return randomizedVideoPoolPromise;
  randomizedVideoPoolPromise=(async()=>{
@@ -1007,15 +1007,15 @@ async function loadMoreFeed(first=false){
  if(first){feed.querySelectorAll('.video').forEach(card=>card.remove());showFeedStatus('Connexion au serveur vidéo…')}
  let data=[];
  try{
-  let catalogue=null;
+  let videoItems=null;
   // Un lien partagé ouvre uniquement sa vidéo; le fil aléatoire commence ensuite.
   if(first&&sharedVideoId){
    const sharedResult=await db.functions.invoke('albertka-feed',{body:{action:'video',video_id:sharedVideoId}});
    const sharedVideo=sharedResult.data?.video;
-   if(!sharedResult.error&&sharedVideo)catalogue=[sharedVideo];
+   if(!sharedResult.error&&sharedVideo)videoItems=[sharedVideo];
   }
-  if(!catalogue)catalogue=await loadRandomizedVideoCatalogue();
-  data=akRecoRank(catalogue);
+  if(!videoItems)videoItems=await fetchNextFeedVideo();
+  data=akRecoRank(videoItems);
   // Classement serveur partagé entre les appareils, avec repli local en cas de réseau lent.
   try{
    const candidateIds=data.map(v=>String(v.id)).filter(Boolean);
@@ -1032,9 +1032,9 @@ async function loadMoreFeed(first=false){
   }catch(recoError){console.warn('Classement serveur indisponible, classement local conservé.',recoError?.message||recoError)}
  }catch(error){
   feedLoading=false;
-  console.warn('Chargement du catalogue vidéo impossible',error);
+  console.warn('Chargement du videoItems vidéo impossible',error);
   if(feedOffset===0){showFeedStatus('Connexion vidéo en cours… nouvelle tentative automatique.',true,true);scheduleFeedRetry()}
-  else showFeedStatus('Le catalogue vidéo est momentanément indisponible.',true,true);
+  else showFeedStatus('Le videoItems vidéo est momentanément indisponible.',true,true);
   return;
  }
  const fetchedCount=data.length;
@@ -1049,7 +1049,7 @@ async function loadMoreFeed(first=false){
   return;
  }
  clearFeedStatus();
- // Le catalogue entier a déjà été mélangé : les anciennes et nouvelles vidéos ont la même chance.
+ // Le videoItems entier a déjà été mélangé : les anciennes et nouvelles vidéos ont la même chance.
  // Afficher et démarrer la première vidéo immédiatement, sans attendre les autres cartes.
  const firstCard=createVideoCard(data[0],'auto');
  const firstPlayer=firstCard.dataset.mediaType==='photo'?null:firstCard.querySelector('video');
@@ -1106,7 +1106,7 @@ async function loadMoreFeed(first=false){
   }
  }
  observeReelsVideos();
- // Précharger progressivement une seule vidéo d'avance, jamais un catalogue complet.
+ // Précharger progressivement une seule vidéo d'avance, jamais un videoItems complet.
  if(feed.querySelectorAll('.video[data-video-id]').length===1&&!feedFinished){
   setTimeout(()=>{if(!feedLoading&&!feedFinished&&feed.querySelectorAll('.video[data-video-id]').length===1)loadMoreFeed(false)},650);
  }
@@ -1204,8 +1204,8 @@ async function syncNewPublishedVideosSilently(){
     offset:lastVideoSyncOffset,limit
    }});
    if(syncResult.error||syncResult.data?.error)throw syncResult.error||new Error(syncResult.data.error);
-   const result=syncResult.data||{},catalogue=Array.isArray(result.videos)?result.videos:[];
-   for(const item of catalogue){
+   const result=syncResult.data||{},videoItems=Array.isArray(result.videos)?result.videos:[];
+   for(const item of videoItems){
     const syncStamp=item?.updated_at||item?.created_at;if(syncStamp&&(!lastVideoSyncNewest||syncStamp>lastVideoSyncNewest))lastVideoSyncNewest=syncStamp;
     if(item?.id&&item.fichier_path&&!known.has(String(item.id))){known.add(String(item.id));allNew.push(item)}
    }
@@ -1217,7 +1217,7 @@ async function syncNewPublishedVideosSilently(){
     if(lastVideoSyncNewest)lastVideoSyncAt=lastVideoSyncNewest;
     lastVideoSyncOffset=0;lastVideoSyncNewest='';
    }
-   if(!catalogue.length&&!result.has_more){finished=true;lastVideoSyncOffset=0;lastVideoSyncNewest=''}
+   if(!videoItems.length&&!result.has_more){finished=true;lastVideoSyncOffset=0;lastVideoSyncNewest=''}
   }
   for(let i=allNew.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[allNew[i],allNew[j]]=[allNew[j],allNew[i]]}
   const sentinel=$('feedMore');
@@ -1266,7 +1266,7 @@ async function reactivateStoredVideos(){
  storedVideoReactivationBusy=true;
  try{
   // Réessayer uniquement les vidéos déjà chargées dans les petites pages du fil.
-  // Ne jamais rapatrier ni ajouter tout le catalogue en une seule fois.
+  // Ne jamais rapatrier ni ajouter tout le videoItems en une seule fois.
   const cards=[...feed.querySelectorAll('.video[data-video-id]')];
   let retried=0;
   for(const card of cards){
@@ -1347,7 +1347,7 @@ function observeReelsVideos(){
  videos.forEach(v=>{v.muted=false;if(v.dataset.reelEventsBound!=='1'){v.dataset.reelEventsBound='1';v.addEventListener('click',()=>{if(document.body.classList.contains('ak-interaction-open')){v.pause();return}activateSound(v);v.controls=true},{passive:true});v.addEventListener('playing',()=>{if(document.body.classList.contains('ak-interaction-open')){v.pause();return}v.closest('.video')?.classList.add('is-playing');const h=v.parentElement.querySelector('.sound-hint');if(h)h.classList.add('sound-ready')});v.addEventListener('pause',()=>v.closest('.video')?.classList.remove('is-playing'));v.addEventListener('ended',()=>v.closest('.video')?.classList.remove('is-playing'))}});
  // Le fil n'est jamais bloqué par un écran de présentation superposé.
  if(!('IntersectionObserver' in window)){if(videos[0])activateSound(videos[0]);videos.forEach((v,i)=>{if(i>0)v.preload='metadata'});return}
- // Précharge uniquement les vidéos proches de l'écran, jamais tout le catalogue à la fois.
+ // Précharge uniquement les vidéos proches de l'écran, jamais tout le videoItems à la fois.
  const connection=navigator.connection||{};
  const profile=akNetworkProfile(),saveData=profile.saveData;
  // Sur les téléphones modestes et en économie de données, ne jamais précharger les vidéos voisines.
