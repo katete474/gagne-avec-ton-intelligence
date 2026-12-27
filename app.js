@@ -1145,7 +1145,8 @@ function requestFeedBatchForCard(card){
  lastFeedBatchTriggerId=id;
  loadMoreFeed(false).finally(()=>{
   const pending=pendingFeedBatchTriggerId;pendingFeedBatchTriggerId='';
-  if(pending&&pending!==lastFeedBatchTriggerId){
+  const activeId=String(getVisibleReelCard()?.dataset?.videoId||'');
+  if(pending&&pending===activeId&&pending!==lastFeedBatchTriggerId){
    const pendingCard=$('feed')?.querySelector('.video[data-video-id="'+CSS.escape(pending)+'"]');
    if(pendingCard)requestFeedBatchForCard(pendingCard);
   }
