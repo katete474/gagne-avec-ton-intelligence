@@ -989,19 +989,19 @@ async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSiz
    if(result.error)throw result.error;
    const page=result.data||[];
    if(!page.length){
-    if(!feedRandomWrapped){feedRandomWrapped=true;feedRandomCursor=null;continue}
+    if(!feedRandomWrapped){feedRandomWrapped=true;feedRandomCursor=feedRandomPivot;continue}
     randomizedVideoPoolFinished=true;break;
    }
    const known=new Set(randomizedVideoPool.map(item=>String(item.id)));
    const fresh=page.filter(item=>item?.id&&item.fichier_path&&!known.has(String(item.id)));
    if(!fresh.length){
-    if(!feedRandomWrapped){feedRandomWrapped=true;feedRandomCursor=null;continue}
+    if(!feedRandomWrapped){feedRandomWrapped=true;feedRandomCursor=feedRandomPivot;continue}
     randomizedVideoPoolFinished=true;break;
    }
    feedRandomCursor=Number(fresh[fresh.length-1].ordre_aleatoire);
    randomizedVideoPool.push(...fresh);
    if(page.length<pageSize){
-    if(!feedRandomWrapped){feedRandomWrapped=true;feedRandomCursor=null}
+    if(!feedRandomWrapped){feedRandomWrapped=true;feedRandomCursor=feedRandomPivot}
     else randomizedVideoPoolFinished=true;
    }
   }
