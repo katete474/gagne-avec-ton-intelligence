@@ -1017,7 +1017,7 @@ async function loadMoreFeed(first=false){
    }
    if(sharedIndex>0){const sharedItem=catalogue.splice(sharedIndex,1)[0];catalogue.unshift(sharedItem)}
   }
-  data=akRecoRank(catalogue.slice(feedOffset,feedOffset+feedPageSize));
+  data=akRecoRank(catalogue);
   // Classement serveur partagé entre les appareils, avec repli local en cas de réseau lent.
   try{
    const candidateIds=data.map(v=>String(v.id)).filter(Boolean);
