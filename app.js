@@ -2182,32 +2182,79 @@ window.adminToggleCreatorBlock=async(id,blocked)=>{
  }catch(e){alert('Action impossible : '+(e.message||e))}
 };
 window.adminSelectCreatorVideo=(id)=>{
- const card=document.querySelector('[data-admin-video="'+id+'"]');if(!card)return;
- document.querySelectorAll('#adminCreatorDetail .admin-media-card').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');window.adminSelectedCreatorVideo=id;
+ if(!isAdmin)return alert('Accès administrateur refusé.');
+ const card=document.querySelector('#adminCreatorDetail [data-admin-video="'+CSS.escape(String(id))+'"]');
+ if(!card)return;
+ document.querySelectorAll('#adminCreatorDetail .admin-media-card').forEach(x=>x.classList.toggle('selected',x===card));
+ window.adminSelectedCreatorVideo=String(id);
  const player=$('adminCreatorMediaPlayer');
  if(player){
   const url=card.dataset.mediaUrl||'',isImage=card.dataset.isImage==='1';
-  // La musique ALBERT-KA s'arrête uniquement lorsque l'administrateur lance la vidéo.
-  player.innerHTML=isImage?'<img class="admin-creator-media-full" src="'+esc(url)+'" alt="Photo de la publication">':'<video class="admin-creator-media-full" controls playsinline webkit-playsinline preload="auto"></video>';
+  player.innerHTML=isImage
+   ?'<img class="admin-creator-media-full" src="'+esc(url)+'" alt="Photo de la publication">'
+   :'<video class="admin-creator-media-full" controls autoplay playsinline webkit-playsinline preload="auto"></video><p class="small muted admin-video-play-status">Ouverture de la vidéo…</p>';
   const media=player.querySelector('video');
   if(media){
-   media.volume=1;media.muted=false;media.src=url;media.load();
-   media.addEventListener('play',()=>{window.pauseBirthdayMusic?.()});
-   const resumeMusic=()=>{if(media.paused||media.ended)window.startBirthdayMusic?.()};
-   media.addEventListener('pause',resumeMusic);
-   media.addEventListener('ended',()=>{window.startBirthdayMusic?.()});
+   media.volume=1;media.muted=false;media.src=url;
+   media.addEventListener('playing',()=>{window.pauseBirthdayMusic?.();const note=player.querySelector('.admin-video-play-status');if(note)note.textContent='Lecture en cours · Utilisez les commandes du lecteur pour mettre en pause ou reprendre.'},{once:true});
    media.addEventListener('error',()=>{
-    let note=player.querySelector('.admin-video-error');
-    if(!note){note=document.createElement('p');note.className='small admin-video-error';note.style.color='#ffb4b4';player.appendChild(note)}
-    note.textContent='Cette vidéo ne peut pas être lue. Vérifiez le fichier ou sa disponibilité dans le stockage.';
+    const note=player.querySelector('.admin-video-play-status');
+    if(note)note.textContent='Lecture impossible : fichier inaccessible ou format non pris en charge.';
+   });
+   media.load();
+   const playPromise=media.play();
+   if(playPromise&&playPromise.catch)playPromise.catch(()=>{
+    const note=player.querySelector('.admin-video-play-status');
+    if(note)note.textContent='Touchez ▶ dans le lecteur pour démarrer la vidéo.';
    });
   }
  }
- const actions=$('adminMediaActions');if(!actions)return;actions.classList.remove('hidden');
- actions.innerHTML='<button class="secondary" onclick="adminCreatorVideoStatus(\'masquee\')">Masquer</button><button class="secondary" onclick="adminCreatorVideoStatus(\'publiee\')">Réafficher</button><button class="danger" onclick="adminCreatorVideoDelete()">Supprimer définitivement</button>';
+ const actions=$('adminMediaActions');if(!actions)return;
+ actions.classList.remove('hidden');
+ const status=card.querySelector('p')?.textContent?.trim().split(' · ')[0]||'';
+ actions.innerHTML='<p class="small muted">État actuel : <b>'+esc(status)+'</b></p>'+
+  '<div class="row" style="flex-wrap:wrap">'+
+  (status==='masquee'?'<button type="button" onclick="adminCreatorVideoStatus(\'publiee\')">↻ Réactiver / réafficher</button>':'<button type="button" class="secondary" onclick="adminCreatorVideoStatus(\'masquee\')">Masquer</button>')+
+  (status==='refusee'?'<button type="button" onclick="adminCreatorVideoStatus(\'publiee\')">Réexaminer et réactiver</button>':'<button type="button" class="danger" onclick="adminCreatorVideoStatus(\'refusee\')">Retirer / refuser</button>')+
+  '<button type="button" class="danger" onclick="adminCreatorVideoDelete()">Supprimer définitivement</button></div>';
+ player?.scrollIntoView({behavior:'smooth',block:'nearest'});
 };
-window.adminCreatorVideoStatus=async(status)=>{if(!isAdmin||!window.adminSelectedCreatorVideo)return;const {error}=await db.from('videos').update({statut:status,updated_at:new Date().toISOString()}).eq('id',window.adminSelectedCreatorVideo);if(error){alert('Action impossible : '+error.message);return}const selected=document.querySelector('[data-admin-video="'+window.adminSelectedCreatorVideo+'"]');if(selected)selected.querySelector('p').textContent=status;alert(status==='masquee'?'Publication masquée.':'Publication réaffichée.');const creatorCard=$('adminCreatorDetail')?.querySelector('.card');if(creatorCard){const creatorId=$('adminCreatorDetail').querySelector('button.danger')?.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];if(creatorId)await window.adminOpenCreator(creatorId)}await loadStats();loadFeed().catch(()=>{})};
-window.adminCreatorVideoDelete=async()=>{const id=window.adminSelectedCreatorVideo;if(!isAdmin||!id)return;if(!confirm('Supprimer définitivement cette photo ou cette vidéo et ses données associées ?'))return;try{const {data,error}=await db.functions.invoke('albertka-admin-delete-video',{body:{video_id:id}});if(error)throw new Error(error.message);if(data?.error)throw new Error(data.error);const creatorId=$('adminCreatorDetail')?.querySelector('button.danger')?.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];if(creatorId)await window.adminOpenCreator(creatorId);await loadStats();loadFeed().catch(()=>{});alert('Publication supprimée définitivement.')}catch(e){alert('Suppression impossible : '+e.message)}};
+window.adminCreatorVideoStatus=async(status)=>{
+ const id=window.adminSelectedCreatorVideo;
+ if(!isAdmin||!id)return alert('Sélectionnez d’abord une publication.');
+ const labels={publiee:'réactiver et réafficher',masquee:'masquer',refusee:'retirer / refuser'};
+ if(!labels[status])return;
+ if(!confirm('Confirmer : '+labels[status]+' cette publication ?'))return;
+ const {error}=await db.from('videos').update({statut:status,updated_at:new Date().toISOString()}).eq('id',id);
+ if(error){alert('Action impossible : '+error.message);return}
+ const card=document.querySelector('#adminCreatorDetail [data-admin-video="'+CSS.escape(id)+'"]');
+ if(card){
+  const line=card.querySelector('p');if(line){const bits=line.textContent.split(' · ');bits[0]=status;line.textContent=bits.join(' · ')}
+ }
+ await loadStats();
+ window.adminSelectCreatorVideo(id);
+ loadFeed().catch(()=>{});
+ alert(status==='masquee'?'Publication masquée.':status==='publiee'?'Publication réactivée et réaffichée.':'Publication retirée / refusée.');
+};
+window.adminCreatorVideoDelete=async()=>{
+ const id=window.adminSelectedCreatorVideo;
+ if(!isAdmin||!id)return;
+ if(!confirm('Supprimer définitivement cette photo ou cette vidéo, son fichier et ses données associées ? Cette action est irréversible.'))return;
+ try{
+  const {data,error}=await db.functions.invoke('albertka-admin-delete-video',{body:{video_id:id}});
+  if(error){let detail=error.message;try{const j=await error.context?.json();if(j?.error)detail=j.error}catch(_){}throw new Error(detail)}
+  if(data?.error)throw new Error(data.error);
+  document.querySelector('#adminCreatorDetail [data-admin-video="'+CSS.escape(id)+'"]')?.remove();
+  window.adminSelectedCreatorVideo=null;
+  $('adminCreatorMediaPlayer').innerHTML='<p class="small muted">Publication supprimée définitivement.</p>';
+  $('adminMediaActions')?.classList.add('hidden');
+  const count=$('adminPublicationSearchCount');
+  if(count){const n=document.querySelectorAll('#adminCreatorDetail .admin-media-card').length;count.textContent=n+' publication(s)';}
+  await loadStats();
+  loadFeed().catch(()=>{});
+  alert('Publication supprimée définitivement.');
+ }catch(e){alert('Suppression impossible : '+(e.message||e))}
+};
 window.adminLoadAllUsers=async()=>{
  if(!isAdmin)return;
  const box=$('adminAllUsers');if(!box)return;
