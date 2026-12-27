@@ -376,14 +376,14 @@
   location.reload();
  });
  window.addEventListener('load',function(){
-  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
+  navigator.serviceWorker.register('./sw.js?v=92',{updateViaCache:'none'}).then(function(reg){
    watchRegistration(reg);
    reg.update().catch(function(){});
    // Vérifie fréquemment les nouvelles versions, sans demander à l'utilisateur de recharger.
    window.setInterval(function(){
     if(document.visibilityState==='visible')reg.update().catch(function(){});
     activateWhenSafe();
-   },60000);
+   },30000);
    // Dès qu'un formulaire/panneau est fermé, applique la mise à jour en attente.
    ['click','pointerup','keyup','change'].forEach(function(type){
     document.addEventListener(type,function(){setTimeout(activateWhenSafe,250)},true);
