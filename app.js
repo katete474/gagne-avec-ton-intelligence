@@ -104,7 +104,7 @@ async function makeCelebrationPhotoVideo(photo){
   if(!videoTracks.length)throw new Error('Le téléphone ne fournit pas de piste vidéo. Rechargez l’application.');
   if(!audioTracks.length)throw new Error('La piste musicale ne démarre pas. Rechargez l’application.');
   stream=new MediaStream([...videoTracks,...audioTracks]);
-  const mime=['video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.4D401E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
   if(!mime)throw new Error('Format vidéo non pris en charge sur ce téléphone.');
   const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:180000,audioBitsPerSecond:64000});
   const chunks=[];
@@ -224,7 +224,7 @@ async function startCameraRecording(){
    await music.play();
    recordStream=new MediaStream([...phoneCameraStream.getVideoTracks(),...phoneCameraAudioDestination.stream.getAudioTracks()]);
   }
-  const types=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+  const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.4D401E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'];
   const mime=types.find(t=>MediaRecorder.isTypeSupported?.(t));
   phoneMediaRecorder=mime?new MediaRecorder(recordStream,{mimeType:mime}):new MediaRecorder(recordStream);
   phoneCameraChunks=[];phoneCameraStartedAt=Date.now();
@@ -316,7 +316,8 @@ async function transcodeVideoForLimits(file,duration,onProgress){
   });
   if(!blob||blob.size<3000)throw new Error('La vidéo adaptée est vide. Réessayez avec un autre fichier.');
   if(blob.size>MAX_BYTES)throw new Error('La vidéo reste trop volumineuse après adaptation automatique. Essayez un fichier source moins lourd.');
-  const output=new File([blob],(file.name||'albertka-video').replace(/\.[^.]+$/,'')+'-albertka.webm',{type:'video/webm',lastModified:Date.now()});
+  const outputMime=mime.split(';')[0],outputExt=outputMime==='video/mp4'?'mp4':'webm';
+  const output=new File([blob],(file.name||'albertka-video').replace(/\.[^.]+$/,'')+'-albertka.'+outputExt,{type:outputMime,lastModified:Date.now()});
   output.__akDurationSeconds=Math.min(MAX_SECONDS,actualDuration);
   return output;
  }finally{
@@ -336,7 +337,9 @@ async function validateSelectedVideo(){
   URL.revokeObjectURL(url);let duration=v.duration;
   if((!Number.isFinite(duration)||duration<=0)&&Number.isFinite(f.__akDurationSeconds)&&f.__akDurationSeconds>0)duration=f.__akDurationSeconds;
   if(!Number.isFinite(duration)||duration<=0){showMsg('submitMsg','Impossible de lire la durée de cette vidéo. Choisissez un autre fichier.',true);selectedVideoFile=null;return}
-  const needsAdaptation=duration>=180||f.size>50*1024*1024;
+  const supportsSocialMp4=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.4D401E,mp4a.40.2','video/mp4'].some(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(_){return false}});
+  const needsSocialFormat=mimeType==='video/webm'&&supportsSocialMp4;
+  const needsAdaptation=duration>=180||f.size>50*1024*1024||needsSocialFormat;
   if(!needsAdaptation){videoDuration=duration;$('durationText').textContent=durationLabel(videoDuration);$('durationBox').classList.remove('hidden');showMsg('submitMsg','Vidéo prête : '+durationLabel(videoDuration)+' · '+(f.size/1024/1024).toFixed(1)+' Mo. Vous pouvez continuer.');return}
   videoPreparationBusy=true;
   const originalName=f.name;
