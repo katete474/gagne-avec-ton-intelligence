@@ -369,9 +369,13 @@ function showSubmitToast(message,isError=false){
  window.submitToastTimer=setTimeout(()=>{toast.style.opacity='0';setTimeout(()=>toast.remove(),250)},isError?4500:2000);
 }
 
-function loadTusClient(){
- if(window.tus&&typeof window.tus.Upload==='function')return Promise.resolve(window.tus);
- return Promise.reject(new Error('Module de transfert local indisponible. Rechargez ALBERT-KA.'));
+async function loadTusClient(){
+ if(window.tus&&typeof window.tus.Upload==='function')return window.tus;
+ if(window.__akTusReady){
+  try{await Promise.race([window.__akTusReady,new Promise(resolve=>setTimeout(()=>resolve(null),12000))])}catch(_){}
+ }
+ if(window.tus&&typeof window.tus.Upload==='function')return window.tus;
+ throw new Error('Module de transfert local indisponible. Vérifiez la connexion puis réessayez.');
 }
 let akUploadTargetPercent=0,akUploadDisplayedPercent=0,akUploadProgressTimer=null;
 function setAkUploadProgress(percent,state='uploading',message='Téléversement en cours'){
