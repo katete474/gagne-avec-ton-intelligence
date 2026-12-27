@@ -43,7 +43,7 @@
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
-<div id="akLaunchSplash" role="status" aria-label="Bienvenue dans ALBERT-KA">
+<div id="akLaunchSplash" role="status" aria-label="Bienvenue dans ALBERT-KA" style="display:none!important">
  <div class="ak-splash-content">
   <div class="ak-splash-logo">AK</div>
   <div class="ak-splash-brand">ALBERT-KA</div>
@@ -318,7 +318,7 @@
   var localTus=document.createElement('script');localTus.src='./tus-local.js?v=1';localTus.async=true;
   localTus.onload=function(){finishTus(window.tus)};localTus.onerror=function(){console.warn('Module TUS indisponible temporairement');finishTus(null)};
   setTimeout(function(){finishTus(window.tus)},10000);document.head.appendChild(localTus);
-  var app=document.createElement('script');app.src='./app.js?v=83';app.async=false;
+  var app=document.createElement('script');app.src='./app.js?v=84';app.async=false;
   var appTimer=setTimeout(function(){showBootError('Le programme principal ne répond pas après 12 secondes.')},12000);
   app.onload=function(){clearTimeout(appTimer)};app.onerror=function(){clearTimeout(appTimer);showBootError('Impossible de charger le programme principal.')};
   document.head.appendChild(app);
@@ -376,7 +376,7 @@
   location.reload();
  });
  window.addEventListener('load',function(){
-  navigator.serviceWorker.register('./sw.js?v=93',{updateViaCache:'none'}).then(function(reg){
+  navigator.serviceWorker.register('./sw.js?v=94',{updateViaCache:'none'}).then(function(reg){
    watchRegistration(reg);
    reg.update().catch(function(){});
    // Vérifie fréquemment les nouvelles versions, sans demander à l'utilisateur de recharger.
