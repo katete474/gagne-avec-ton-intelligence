@@ -53,6 +53,31 @@
   <small>Préparation de vos vidéos…</small>
  </div>
 </div>
+<script>
+/* Sécurité indépendante : ne jamais laisser l'écran de présentation bloquer l'application. */
+(function(){
+ const splash=document.getElementById('akLaunchSplash');
+ const feed=document.getElementById('feed');
+ if(!splash)return;
+ function reveal(message){
+  if(splash.isConnected){
+   splash.classList.add('ak-splash-hidden');
+   setTimeout(function(){if(splash.isConnected)splash.remove()},550);
+  }
+  if(message&&feed&&!feed.children.length){
+   feed.innerHTML='<div class="feed-status feed-error">'+message+'<button type="button" onclick="location.reload()">Recharger</button></div>';
+  }
+ }
+ window.__akSplashFailsafe=setTimeout(function(){
+  reveal('Le démarrage prend trop de temps. Vérifiez votre connexion puis rechargez ALBERT-KA.');
+ },15000);
+ window.addEventListener('error',function(event){
+  if(!feed||feed.children.length||!event.message)return;
+  console.error('Erreur de démarrage ALBERT-KA :',event.message);
+  reveal('Une erreur a interrompu le démarrage. Rechargez ALBERT-KA.');
+ });
+})();
+</script>
 
 <main class="wrap reels-app">
 <header class="app-header">
@@ -257,10 +282,14 @@
   window.__akAppLoaded=true;
   var localTus=document.createElement('script');
   localTus.src='./tus-local.js?v=1';
+  var tusTimer=setTimeout(function(){if(localTus.onerror)localTus.onerror()},10000);
   localTus.onload=function(){
+   clearTimeout(tusTimer);
    var app=document.createElement('script');
-   app.src='./app.js?v=54';app.async=false;
-   app.onerror=function(){var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';};
+   app.src='./app.js?v=55';app.async=false;
+   var appTimer=setTimeout(function(){if(app.onerror)app.onerror()},12000);
+   app.onload=function(){clearTimeout(appTimer)};
+   app.onerror=function(){clearTimeout(appTimer);var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';};
    document.head.appendChild(app);
   };
   localTus.onerror=function(){window.__akAppLoaded=false;var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">Module de transfert local indisponible. Rechargez ALBERT-KA.<button type="button" onclick="location.reload()">Recharger</button></div>';};
