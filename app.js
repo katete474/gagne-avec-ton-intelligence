@@ -742,6 +742,7 @@ $('feedCreatorSearchBack')?.addEventListener('click',async()=>{
 });
 
 async function loadFeed(){
+ feedSyncStartedAt=new Date().toISOString();
  feedCreatorSearchActive=false;const back=$('feedCreatorSearchBack');if(back)back.hidden=true;
  const feed=$('feed');if(!feed)return;
  if(feedRetryTimer){clearTimeout(feedRetryTimer);feedRetryTimer=null}
@@ -1124,9 +1125,11 @@ let silentVideoSyncBusy=false;
 let storedVideoReactivationBusy=false;
 let silentVideoSyncTimer=null;
 let lastVideoSyncAt='';
+let feedSyncStartedAt='';
 function seedVideoSyncCursor(){
- const dates=[...$('feed').querySelectorAll('.video[data-created-at]')].map(card=>card.dataset.createdAt).filter(Boolean).sort();
- if(dates.length)lastVideoSyncAt=dates[dates.length-1];else lastVideoSyncAt=new Date().toISOString();
+ // Ne pas prendre la date d'une vidéo aléatoire comme curseur de synchronisation.
+ lastVideoSyncAt=feedSyncStartedAt||new Date().toISOString();
+ feedSyncStartedAt='';
 }
 async function syncNewPublishedVideosSilently(){
  if(silentVideoSyncBusy||document.visibilityState!=='visible'||!navigator.onLine)return;
@@ -1145,22 +1148,35 @@ async function syncNewPublishedVideosSilently(){
   // Récupérer uniquement les nouveautés depuis le dernier curseur, jamais tout le catalogue.
   const missing=catalogue.filter(item=>item.id&&item.fichier_path&&!known.has(String(item.id)));
   for(let i=missing.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[missing[i],missing[j]]=[missing[j],missing[i]]}
-  const selected=missing.slice(0,profile.weak?3:(profile.medium?4:5));
+  // Intégrer tout le lot reçu pour ne perdre aucune publication si le lot est paginé.
   const sentinel=$('feedMore');
   const endNotice=[...feed.children].find(el=>el.classList.contains('notice')&&!el.id);
-  for(const item of selected){
+  let added=0;
+  for(const item of missing){
    if(feed.querySelector('.video[data-video-id="'+CSS.escape(String(item.id))+'"]'))continue;
-   const card=createVideoCard(item,'metadata');
+   const card=createVideoCard(item,'none'); // aucune lecture ni précharge média en arrière-plan
    if(sentinel)feed.insertBefore(card,sentinel);
    else if(endNotice)feed.insertBefore(card,endNotice);
    else feed.appendChild(card);
+   added++;
   }
-  if(selected.length){
+  if(added){
    feedFinished=false;
    const oldEnd=[...feed.children].find(el=>el.classList.contains('notice')&&!el.id);
    if(oldEnd)oldEnd.remove();
-      const count=$('feedCount');if(count)count.textContent=feedOffset+' vidéo(s) chargée(s)';
+   const count=$('feedCount');if(count)count.textContent=feed.querySelectorAll('.video[data-video-id]').length+' vidéo(s) chargée(s)';
+   // Les nouvelles cartes sont ajoutées après le fil existant. On préserve explicitement
+   // la source, la position et l'état de lecture du lecteur actuellement visible.
+   const activeCard=getVisibleReelCard(),activePlayer=activeCard?.querySelector('video');
+   const activeSrc=activePlayer?.currentSrc||activePlayer?.src||'',activeTime=activePlayer?.currentTime||0,wasPlaying=!!activePlayer&&!activePlayer.paused;
    observeReelsVideos();
+   if(activePlayer&&activePlayer.isConnected){
+    try{
+     if(activeSrc&&(activePlayer.currentSrc||activePlayer.src)!==activeSrc)activePlayer.src=activeSrc;
+     if(Math.abs(activePlayer.currentTime-activeTime)>0.35)activePlayer.currentTime=activeTime;
+     if(wasPlaying&&activePlayer.paused)activePlayer.play().catch(()=>{});
+    }catch(_){}
+   }
   }
   const newest=catalogue.map(x=>x.created_at).filter(Boolean).sort().pop();
   if(newest)lastVideoSyncAt=newest;
@@ -2104,15 +2120,15 @@ function startPublishedVideosSync(){
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'videos'},payload=>{
    if(payload.new?.statut!=='publiee')return;
    const feed=$('feed');if(!feed)return;
-   // Une nouvelle publication doit être visible immédiatement, même si le visiteur était plus bas dans le fil.
-   loadFeed().catch(e=>console.warn('Actualisation après nouvelle publication',e));
+   // Synchronisation silencieuse : ne jamais vider/recharger le fil pendant une lecture.
+   syncNewPublishedVideosSilently().catch(e=>console.info('Publication reçue, synchronisation différée',e));
   })
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'videos',filter:'statut=eq.publiee'},payload=>{
    if(payload.new?.statut!=='publiee')return;
    const feed=$('feed');if(!feed)return;
    const alreadyVisible=feed.querySelector('[data-video-id="'+payload.new.id+'"]');
    if(alreadyVisible)return;
-   if(feed.scrollTop<140){loadFeed().catch(e=>console.warn('Synchronisation du fil impossible',e));}
+   if(feed.scrollTop<140){syncNewPublishedVideosSilently().catch(e=>console.info('Synchronisation différée',e));}
    else{
     let notice=$('newPublishedNotice');
     if(!notice){notice=document.createElement('div');notice.id='newPublishedNotice';notice.className='notice';notice.style.cssText='position:sticky;top:8px;z-index:8;text-align:center;margin:8px';notice.innerHTML='<button type="button" id="refreshPublishedFeed">Une nouvelle vidéo est publiée · Actualiser</button>';feed.prepend(notice);$('refreshPublishedFeed').addEventListener('click',()=>{notice.remove();loadFeed()});}
@@ -2129,7 +2145,8 @@ function showNewPublishedNotice(){
  $('refreshPublishedFeed').addEventListener('click',()=>{notice.remove();loadFeed().catch(console.warn)});
 }
 // Filet de sécurité : récupère aussi les nouvelles publications si le temps réel est indisponible.
-setInterval(async()=>{const feed=$('feed');const connection=navigator.connection;if(!feed||document.hidden||!navigator.onLine||feedLoading||(connection?.saveData||/slow-2g|2g|3g/.test(connection?.effectiveType||'')))return;try{const {data,error}=await db.from('videos').select('id').eq('statut','publiee').order('created_at',{ascending:false}).limit(1).maybeSingle();if(error||!data)return;const first=feed.querySelector('.video[data-video-id]');if(!first||first.dataset.videoId!==data.id){if(feed.scrollTop<120)loadFeed().catch(e=>console.warn('Actualisation périodique',e));else showNewPublishedNotice()}}catch(e){console.warn('Vérification périodique des vidéos',e)}},60000);
+// Le polling de secours est centralisé dans scheduleSilentVideoSync (60 s).
+// Il ajoute les publications en bas du fil et ne déclenche jamais loadFeed().
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
 loadFeed().catch(e=>{feedLoading=false;console.warn('Démarrage du fil ALBERT-KA',e);showFeedStatus('Le fil vidéo n’a pas pu démarrer. Touchez Réessayer.',true,true);scheduleFeedRetry()});
