@@ -183,7 +183,7 @@
     {name:'Willy Mukendi',src:'https://gvuvtsbnxoqmbvjpfrjo.supabase.co/storage/v1/object/public/albertka-videos/visiteurs/2273a884-cf23-4538-b372-875e1d6d122f/1797618240561-1000005711.mp4'},
     {name:'Clarisse Kapinga — C’est ton anniversaire',src:'https://gvuvtsbnxoqmbvjpfrjo.supabase.co/storage/v1/object/public/albertka-videos/visiteurs/395449f1-7b14-4532-83d6-abeb956da473/1798320685401-1000008195.mp4'}
   ];
-  let birthdayTrackIndex=0;
+  let birthdayTrackIndex=1;
   const birthdayAudio=document.createElement('video');
   window.birthdayAudio=birthdayAudio;
   window.birthdayTrackName=birthdayTracks[birthdayTrackIndex].name;
@@ -261,8 +261,19 @@
     if(!birthdayAudio.paused)window.pauseBirthdayMusic();
     else window.startBirthdayMusic();
   };
-  // Aucune musique ne démarre automatiquement à l'ouverture.
-  // Les mélodies restent disponibles via le bouton Musique.
+  // Clarisse Kapinga est la mélodie d'accueil. Tenter l'autoplay dès l'ouverture;
+  // si le navigateur le bloque, démarrer au premier geste de l'utilisateur.
+  let welcomeMusicStarted=false;
+  const startWelcomeMusic=async function(){
+    if(welcomeMusicStarted||!birthdayAudio.paused)return;
+    await window.startBirthdayMusic();
+    if(!birthdayAudio.paused){
+      welcomeMusicStarted=true;
+      ['pointerdown','touchstart','click','keydown'].forEach(type=>document.removeEventListener(type,startWelcomeMusic,true));
+    }
+  };
+  window.addEventListener('load',function(){setTimeout(startWelcomeMusic,250)},{once:true});
+  ['pointerdown','touchstart','click','keydown'].forEach(type=>document.addEventListener(type,startWelcomeMusic,true));
   window.closeVideoSourceChooser=function(){};
 
   window.chooseVideoSource=function(mode){
