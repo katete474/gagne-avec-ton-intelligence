@@ -39,7 +39,7 @@
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=31">
+<link rel="stylesheet" href="./app.css?v=32">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
@@ -376,7 +376,7 @@
   location.reload();
  });
  window.addEventListener('load',function(){
-  navigator.serviceWorker.register('./sw.js?v=92',{updateViaCache:'none'}).then(function(reg){
+  navigator.serviceWorker.register('./sw.js?v=93',{updateViaCache:'none'}).then(function(reg){
    watchRegistration(reg);
    reg.update().catch(function(){});
    // Vérifie fréquemment les nouvelles versions, sans demander à l'utilisateur de recharger.
