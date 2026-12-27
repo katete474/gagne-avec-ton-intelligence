@@ -962,12 +962,9 @@ async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSiz
  if(!Array.isArray(randomizedVideoPool))randomizedVideoPool=[];
  if(randomizedVideoPoolPromise)return randomizedVideoPoolPromise;
  randomizedVideoPoolPromise=(async()=>{
-  // Le fil public lit directement les publications autorisées par les règles RLS.
-  // Il ne doit pas attendre une session anonyme ni une Edge Function.
   const pageSize=8;
   let blockedIds=null;
   while(randomizedVideoPool.length<requiredCount&&!randomizedVideoPoolFinished){
-   const offset=randomizedVideoPool.length;
    if(blockedIds===null){
     try{
      const blocked=await Promise.race([
@@ -976,52 +973,41 @@ async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSiz
      ]);
      if(blocked.error)throw blocked.error;
      blockedIds=(blocked.data||[]).map(x=>String(x.createur_id)).filter(Boolean);
-    }catch(blockError){
-     console.warn('Filtre des profils bloqués indisponible temporairement :',blockError);
-     blockedIds=[];
-    }
+    }catch(blockError){console.warn('Filtre des profils bloqués indisponible temporairement :',blockError);blockedIds=[]}
    }
-   // Parcours indexé d'un ordre aléatoire indépendant de created_at.
-   // On commence à un pivot différent pour chaque chargement du fil, puis on boucle au début.
+   const cursor=feedRandomCursor===null?feedRandomPivot:feedRandomCursor;
    let query=db.from('videos')
     .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at,ordre_aleatoire,categorie,duree_secondes')
     .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','');
-   if(!feedRandomWrapped){
-    query=query.gt('ordre_aleatoire',feedRandomCursor===null?feedRandomPivot:feedRandomCursor)
-     .order('ordre_aleatoire',{ascending:true}).limit(pageSize);
-   }else{
-    query=query.lt('ordre_aleatoire',feedRandomCursor===null?feedRandomPivot:feedRandomCursor)
-     .order('ordre_aleatoire',{ascending:true}).limit(pageSize);
-   }
+   query=!feedRandomWrapped
+    ?query.gt('ordre_aleatoire',cursor).order('ordre_aleatoire',{ascending:true}).limit(pageSize)
+    :query.lt('ordre_aleatoire',cursor).order('ordre_aleatoire',{ascending:true}).limit(pageSize);
    if(blockedIds.length)query=query.not('createur_id','in','('+blockedIds.join(',')+')');
-   const result=await Promise.race([
-    query,
-    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de chargement du fil vidéo dépassé.')),9000))
-   ]);
+   const result=await Promise.race([query,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de chargement du fil vidéo dépassé.')),9000))]);
    if(result.error)throw result.error;
-   let page=result.data||[];
-   if(!page.length&&!feedRandomWrapped){
-    feedRandomWrapped=true;feedRandomCursor=null;
-    let wrappedQuery=db.from('videos')
-     .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at,ordre_aleatoire')
-     .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
-     .lt('ordre_aleatoire',feedRandomPivot).order('ordre_aleatoire',{ascending:true}).limit(pageSize);
-    if(blockedIds.length)wrappedQuery=wrappedQuery.not('createur_id','in','('+blockedIds.join(',')+')');
-    const wrappedResult=await Promise.race([wrappedQuery,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de chargement du fil vidéo dépassé.')),9000))]);
-    if(wrappedResult.error)throw wrappedResult.error;
-    page=wrappedResult.data||[];
+   const page=result.data||[];
+   if(!page.length){
+    if(!feedRandomWrapped){feedRandomWrapped=true;feedRandomCursor=null;continue}
+    randomizedVideoPoolFinished=true;break;
    }
    const known=new Set(randomizedVideoPool.map(item=>String(item.id)));
    const fresh=page.filter(item=>item?.id&&item.fichier_path&&!known.has(String(item.id)));
-   if(fresh.length)feedRandomCursor=Number(fresh[fresh.length-1].ordre_aleatoire);
+   if(!fresh.length){
+    if(!feedRandomWrapped){feedRandomWrapped=true;feedRandomCursor=null;continue}
+    randomizedVideoPoolFinished=true;break;
+   }
+   feedRandomCursor=Number(fresh[fresh.length-1].ordre_aleatoire);
    randomizedVideoPool.push(...fresh);
-   if(page.length<pageSize||fresh.length===0)randomizedVideoPoolFinished=true;
+   if(page.length<pageSize){
+    if(!feedRandomWrapped){feedRandomWrapped=true;feedRandomCursor=null}
+    else randomizedVideoPoolFinished=true;
+   }
   }
   return randomizedVideoPool;
- })().catch(error=>{randomizedVideoPoolPromise=null;throw error})
-   .finally(()=>{randomizedVideoPoolPromise=null});
+ })().catch(error=>{randomizedVideoPoolPromise=null;throw error}).finally(()=>{randomizedVideoPoolPromise=null});
  return randomizedVideoPoolPromise;
 }
+
 async function loadMoreFeed(first=false){
  if(feedCreatorSearchActive||feedLoading||feedFinished)return;
  feedLoading=true;
