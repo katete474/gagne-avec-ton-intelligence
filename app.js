@@ -130,8 +130,9 @@ async function makeCelebrationPhotoVideo(photo){
    }catch(e){finish(new Error('Impossible de démarrer la création vidéo.'))}
   });
   if(!blob||blob.size<3000)throw new Error('Le téléphone n’a produit aucun fichier vidéo exploitable. Essayez encore une fois après avoir fermé les autres applications.');
-  if(!blob.type.includes('webm'))throw new Error('Le format vidéo généré n’est pas reconnu. Réessayez.');
-  selectedVideoFile=new File([blob],'albertka-photo-'+Date.now()+'.webm',{type:mime,lastModified:Date.now()});
+  if(!blob.type.includes('webm')&&!blob.type.includes('mp4'))throw new Error('Le format vidéo généré n’est pas reconnu. Réessayez.');
+  const photoOutputMime=mime.split(';')[0],photoOutputExt=photoOutputMime==='video/mp4'?'mp4':'webm';
+  selectedVideoFile=new File([blob],'albertka-photo-'+Date.now()+'.'+photoOutputExt,{type:photoOutputMime,lastModified:Date.now()});
   videoDuration=40;celebrationPhotoReady=true;
   $('durationText').textContent='00:40';$('durationBox').classList.remove('hidden');
   say('Votre vidéo photo-musique de 40 secondes est prête.');
@@ -296,7 +297,7 @@ async function transcodeVideoForLimits(file,duration,onProgress){
   const tracks=[...canvasStream.getVideoTracks(),...sourceStream.getAudioTracks()];
   if(!tracks.some(t=>t.kind==='video'))throw new Error('Piste vidéo indisponible.');
   combined=new MediaStream(tracks);
-  const mime=['video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.4D401E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
   if(!mime)throw new Error('Format de compression non pris en charge par ce téléphone.');
   const recorder=new MediaRecorder(combined,{mimeType:mime,videoBitsPerSecond:900000,audioBitsPerSecond:64000});
   const chunks=[];let actualDuration=0;
