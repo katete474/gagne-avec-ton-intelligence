@@ -905,6 +905,9 @@ async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSiz
  if(!Array.isArray(randomizedVideoPool))randomizedVideoPool=[];
  if(randomizedVideoPoolPromise)return randomizedVideoPoolPromise;
  randomizedVideoPoolPromise=(async()=>{
+  // La fonction albertka-feed exige un JWT visiteur anonyme. Le créer avant l'appel du catalogue.
+  // Si la création échoue (réseau ou fournisseur désactivé), conserver le secours par lecture directe.
+  try{await ensureVisitorSession()}catch(sessionError){console.warn('Session visiteur indisponible, tentative du catalogue public de secours :',sessionError)}
   // Chargement par petites pages : ne jamais télécharger tout le catalogue au démarrage.
   const pageSize=8;
   let blockedIds=null;
