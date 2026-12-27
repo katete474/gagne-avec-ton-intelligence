@@ -277,55 +277,44 @@
 </script>
 <script>
 (function(){
+ function showBootError(message){
+  var feed=document.getElementById('feed');if(!feed)return;
+  var box=document.getElementById('akBootError');
+  if(!box){box=document.createElement('div');box.id='akBootError';box.className='feed-status feed-error';feed.prepend(box);}
+  box.textContent='ALBERT-KA rencontre un problème de démarrage : '+String(message||'connexion indisponible').slice(0,220)+' ';
+  var btn=document.createElement('button');btn.type='button';btn.textContent='Réessayer';btn.onclick=function(){location.reload()};box.appendChild(btn);
+ }
+ window.addEventListener('error',function(event){if(event&&event.message)showBootError(event.message)});
+ window.addEventListener('unhandledrejection',function(event){if(event&&event.reason)console.error('Erreur asynchrone ALBERT-KA',event.reason)});
  function loadApp(){
   if(window.__akAppLoaded)return;
+  if(!window.supabase||typeof window.supabase.createClient!=='function'){showBootError('Le service de connexion ne répond pas. Réessayez lorsque le réseau revient.');return}
   window.__akAppLoaded=true;
-  // Le fil et le visionnage ne doivent jamais attendre le module TUS d'envoi.
-  // Le module TUS se charge en parallèle et reste disponible pour les publications.
-  var resolveTus;
-  window.__akTusReady=new Promise(function(resolve){resolveTus=resolve});
-  var tusSettled=false;
-  function finishTus(value){if(tusSettled)return;tusSettled=true;resolveTus(value||null)}
-  var localTus=document.createElement('script');
-  localTus.src='./tus-local.js?v=1';
-  localTus.async=true;
-  localTus.onload=function(){finishTus(window.tus)};
-  localTus.onerror=function(){console.warn('Module TUS indisponible temporairement');finishTus(null)};
-  setTimeout(function(){finishTus(window.tus)},10000);
-  document.head.appendChild(localTus);
-
-  var app=document.createElement('script');
-  app.src='./app.js?v=57';app.async=false;
-  var appTimer=setTimeout(function(){if(app.onerror)app.onerror()},12000);
-  app.onload=function(){clearTimeout(appTimer)};
-  app.onerror=function(){clearTimeout(appTimer);var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';};
+  var resolveTus;window.__akTusReady=new Promise(function(resolve){resolveTus=resolve});
+  var tusSettled=false;function finishTus(value){if(tusSettled)return;tusSettled=true;resolveTus(value||null)}
+  var localTus=document.createElement('script');localTus.src='./tus-local.js?v=1';localTus.async=true;
+  localTus.onload=function(){finishTus(window.tus)};localTus.onerror=function(){console.warn('Module TUS indisponible temporairement');finishTus(null)};
+  setTimeout(function(){finishTus(window.tus)},10000);document.head.appendChild(localTus);
+  var app=document.createElement('script');app.src='./app.js?v=58';app.async=false;
+  var appTimer=setTimeout(function(){showBootError('Le programme principal ne répond pas après 12 secondes.')},12000);
+  app.onload=function(){clearTimeout(appTimer)};app.onerror=function(){clearTimeout(appTimer);showBootError('Impossible de charger le programme principal.')};
   document.head.appendChild(app);
+ }
+ function loadEsmFallback(){
+  var timer=setTimeout(function(){showBootError('Les trois services de chargement sont inaccessibles.')},10000);
+  import('https://esm.sh/@supabase/supabase-js@2.90.1?bundle').then(function(mod){
+   clearTimeout(timer);if(!mod||typeof mod.createClient!=='function')throw new Error('Bibliothèque Supabase de secours invalide');
+   window.supabase={createClient:mod.createClient};loadApp();
+  }).catch(function(error){clearTimeout(timer);console.error('Secours SDK ESM indisponible',error);showBootError('Impossible de joindre les services nécessaires au démarrage.')});
  }
  function loadSdk(url,fallback){
   var script=document.createElement('script'),finished=false,timer;
-  function fail(){
-   if(finished)return;
-   finished=true;clearTimeout(timer);script.onerror=null;script.onload=null;
-   if(script.parentNode)script.parentNode.removeChild(script);
-   if(fallback)loadSdk(fallback,null);
-   else{
-    var feed=document.getElementById('feed');
-    if(feed)feed.innerHTML='<div class="feed-status feed-error">Connexion vidéo indisponible. Vérifiez votre connexion puis rechargez ALBERT-KA.<button type="button" onclick="location.reload()">Recharger</button></div>';
-   }
-  }
+  function fail(){if(finished)return;finished=true;clearTimeout(timer);script.onerror=null;script.onload=null;if(script.parentNode)script.parentNode.removeChild(script);if(fallback)loadSdk(fallback,null);else loadEsmFallback()}
   script.src=url;
-  script.onload=function(){
-   if(finished)return;
-   if(window.supabase&&typeof window.supabase.createClient==='function'){
-    finished=true;clearTimeout(timer);loadApp();
-   }else fail();
-  };
-  script.onerror=fail;
-  timer=setTimeout(fail,12000);
-  document.head.appendChild(script);
+  script.onload=function(){if(finished)return;if(window.supabase&&typeof window.supabase.createClient==='function'){finished=true;clearTimeout(timer);loadApp()}else fail()};
+  script.onerror=fail;timer=setTimeout(fail,8000);document.head.appendChild(script);
  }
- loadSdk('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.90.1/dist/umd/supabase.js',
-         'https://unpkg.com/@supabase/supabase-js@2.90.1/dist/umd/supabase.js');
+ loadSdk('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.90.1/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2.90.1/dist/umd/supabase.js');
 })();
 </script>
 <script>
