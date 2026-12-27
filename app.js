@@ -1007,16 +1007,14 @@ async function loadMoreFeed(first=false){
  if(first){feed.querySelectorAll('.video').forEach(card=>card.remove());showFeedStatus('Connexion au serveur vidéo…')}
  let data=[];
  try{
-  const catalogue=await loadRandomizedVideoCatalogue();
+  let catalogue=null;
+  // Un lien partagé ouvre uniquement sa vidéo; le fil aléatoire commence ensuite.
   if(first&&sharedVideoId){
-   let sharedIndex=catalogue.findIndex(item=>String(item.id)===String(sharedVideoId));
-   if(sharedIndex<0){
-    const sharedResult=await db.functions.invoke('albertka-feed',{body:{action:'video',video_id:sharedVideoId}});
-    const sharedVideo=sharedResult.data?.video;
-    if(!sharedResult.error&&sharedVideo){catalogue.unshift(sharedVideo);sharedIndex=0}
-   }
-   if(sharedIndex>0){const sharedItem=catalogue.splice(sharedIndex,1)[0];catalogue.unshift(sharedItem)}
+   const sharedResult=await db.functions.invoke('albertka-feed',{body:{action:'video',video_id:sharedVideoId}});
+   const sharedVideo=sharedResult.data?.video;
+   if(!sharedResult.error&&sharedVideo)catalogue=[sharedVideo];
   }
+  if(!catalogue)catalogue=await loadRandomizedVideoCatalogue();
   data=akRecoRank(catalogue);
   // Classement serveur partagé entre les appareils, avec repli local en cas de réseau lent.
   try{
