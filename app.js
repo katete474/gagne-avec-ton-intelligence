@@ -2128,11 +2128,9 @@ function startPublishedVideosSync(){
    const feed=$('feed');if(!feed)return;
    const alreadyVisible=feed.querySelector('[data-video-id="'+payload.new.id+'"]');
    if(alreadyVisible)return;
-   if(feed.scrollTop<140){syncNewPublishedVideosSilently().catch(e=>console.info('Synchronisation différée',e));}
-   else{
-    let notice=$('newPublishedNotice');
-    if(!notice){notice=document.createElement('div');notice.id='newPublishedNotice';notice.className='notice';notice.style.cssText='position:sticky;top:8px;z-index:8;text-align:center;margin:8px';notice.innerHTML='<button type="button" id="refreshPublishedFeed">Une nouvelle vidéo est publiée · Actualiser</button>';feed.prepend(notice);$('refreshPublishedFeed').addEventListener('click',()=>{notice.remove();loadFeed()});}
-   }
+   // Le signal temps réel ne change jamais le contenu visible : il déclenche
+   // uniquement une récupération silencieuse, avec insertion en fin de fil.
+   syncNewPublishedVideosSilently().catch(e=>console.info('Synchronisation différée',e));
   })
   .subscribe(status=>console.info('Synchronisation des publications ALBERT-KA :',status));
 }
