@@ -295,7 +295,7 @@
   var localTus=document.createElement('script');localTus.src='./tus-local.js?v=1';localTus.async=true;
   localTus.onload=function(){finishTus(window.tus)};localTus.onerror=function(){console.warn('Module TUS indisponible temporairement');finishTus(null)};
   setTimeout(function(){finishTus(window.tus)},10000);document.head.appendChild(localTus);
-  var app=document.createElement('script');app.src='./app.js?v=65';app.async=false;
+  var app=document.createElement('script');app.src='./app.js?v=66';app.async=false;
   var appTimer=setTimeout(function(){showBootError('Le programme principal ne répond pas après 12 secondes.')},12000);
   app.onload=function(){clearTimeout(appTimer)};app.onerror=function(){clearTimeout(appTimer);showBootError('Impossible de charger le programme principal.')};
   document.head.appendChild(app);
