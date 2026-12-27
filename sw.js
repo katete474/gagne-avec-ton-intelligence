@@ -1,5 +1,5 @@
-const CACHE='albertka-stream-seo-v74';
-const CORE=['./','./index.html','./app.css?v=30','./app.js?v=69','./tus-local.js?v=1','./manifest.webmanifest','./liens.html','./icon-192.svg','./icon-512.svg'];
+const CACHE='albertka-stream-seo-v75';
+const CORE=['./','./index.html','./app.css?v=30','./app.js?v=70','./tus-local.js?v=1','./manifest.webmanifest','./liens.html','./icon-192.svg','./icon-512.svg'];
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='AK_SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.allSettled(CORE.map(async url=>{try{const response=await fetch(url,{cache:'reload'});if(response.ok)await cache.put(url,response)}catch(error){console.info('Ressource différée hors connexion :',url)}}));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('albertka-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
