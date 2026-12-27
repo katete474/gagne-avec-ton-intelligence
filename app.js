@@ -520,7 +520,7 @@ async function invokePublicationReliably(payload){
   if(!serverMessage&&err?.context&&typeof err.context.clone==='function'){
    try{const responseBody=await err.context.clone().json();serverMessage=responseBody?.error||responseBody?.message||''}catch(_){}
   }
-  if(serverMessage||([400,401,403,404,409,413,422].includes(status))){
+  if([400,401,403,404,409,413,415,422].includes(status)||(serverMessage&&status>0&&status<500)){
    const fallback=status===403?'Ce profil est bloqué ou la publication n’est pas autorisée.':(err.message||'Le serveur a refusé la publication.');
    throw new Error(serverMessage||fallback);
   }
