@@ -286,7 +286,7 @@
   localTus.onload=function(){
    clearTimeout(tusTimer);
    var app=document.createElement('script');
-   app.src='./app.js?v=55';app.async=false;
+   app.src='./app.js?v=56';app.async=false;
    var appTimer=setTimeout(function(){if(app.onerror)app.onerror()},12000);
    app.onload=function(){clearTimeout(appTimer)};
    app.onerror=function(){clearTimeout(appTimer);var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';};
