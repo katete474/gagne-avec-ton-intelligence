@@ -59,6 +59,30 @@ function renderPaymentInstructions(){const op=$('operator')?.value||'Orange Mone
 const AK_RECO_KEY='albertka-reco-v1';
 function akRecoLoad(){try{return JSON.parse(localStorage.getItem(AK_RECO_KEY)||'{}')}catch(_){return {}}}
 function akRecoSave(state){try{localStorage.setItem(AK_RECO_KEY,JSON.stringify(state))}catch(_){}}
+let akRecoFlushTimer=null,akRecoFlushRunning=false;
+function akRecoQueueEvent(video,kind,amount=1){
+ try{
+  const key='albertka-reco-pending-v1',queue=JSON.parse(localStorage.getItem(key)||'[]');
+  const id=String(video?.id||'');if(!id)return;
+  const found=queue.find(x=>x.video_id===id&&x.event_type===kind);
+  if(found){if(kind==='watch')found.watch_seconds=Math.min(300,(Number(found.watch_seconds)||0)+Math.max(0,Math.floor(amount)));}
+  else queue.push({video_id:id,event_type:kind,watch_seconds:kind==='watch'?Math.max(0,Math.floor(amount)):0});
+  localStorage.setItem(key,JSON.stringify(queue.slice(-120)));
+  if(!akRecoFlushTimer)akRecoFlushTimer=setTimeout(()=>{akRecoFlushTimer=null;akRecoFlushEvents()},18000);
+ }catch(_){}
+}
+async function akRecoFlushEvents(){
+ if(akRecoFlushRunning)return;akRecoFlushRunning=true;
+ try{
+  const key='albertka-reco-pending-v1',queue=JSON.parse(localStorage.getItem(key)||'[]');
+  if(!queue.length)return;
+  await ensureVisitorSession();
+  const batch=queue.slice(0,30),result=await db.functions.invoke('albertka-feed',{body:{action:'reco_events',events:batch}});
+  if(result.error||result.data?.error)throw result.error||new Error(result.data.error);
+  localStorage.setItem(key,JSON.stringify(queue.slice(batch.length)));
+ }catch(error){console.warn('Synchronisation des préférences vidéo différée:',error?.message||error)}
+ finally{akRecoFlushRunning=false}
+}
 function akRecoSignal(video,kind,amount=1){
  if(!video?.id)return;
  const state=akRecoLoad();state.categories=state.categories||{};state.creators=state.creators||{};state.items=state.items||{};
@@ -72,7 +96,7 @@ function akRecoSignal(video,kind,amount=1){
  const weight=kind==='skip'?-1.4:kind==='complete'?2.2:kind==='like'?3:kind==='watch'?Math.min(1.5,amount/12):0;
  if(category)state.categories[category]=(state.categories[category]||0)+weight;
  if(creator)state.creators[creator]=(state.creators[creator]||0)+weight*(kind==='skip'?0.45:0.25);
- state.updated=Date.now();akRecoSave(state);
+ state.updated=Date.now();akRecoSave(state);akRecoQueueEvent(video,kind,amount);
 }
 function akRecoRank(items){
  const state=akRecoLoad(),cats=state.categories||{},creators=state.creators||{},seen=state.items||{};
@@ -1015,6 +1039,20 @@ async function loadMoreFeed(first=false){
    if(sharedIndex>0){const sharedItem=catalogue.splice(sharedIndex,1)[0];catalogue.unshift(sharedItem)}
   }
   data=akRecoRank(catalogue.slice(feedOffset,feedOffset+feedPageSize));
+  // Classement serveur partagé entre les appareils, avec repli local en cas de réseau lent.
+  try{
+   const candidateIds=data.map(v=>String(v.id)).filter(Boolean);
+   if(candidateIds.length>1){
+    const ranked=await Promise.race([
+     (async()=>{await ensureVisitorSession();return db.functions.invoke('albertka-feed',{body:{action:'recommend',candidate_ids:candidateIds}})})(),
+     new Promise((_,reject)=>setTimeout(()=>reject(new Error('recommendation timeout')),1800))
+    ]);
+    if(!ranked.error&&!ranked.data?.error&&Array.isArray(ranked.data?.video_ids)){
+     const order=new Map(ranked.data.video_ids.map((id,i)=>[String(id),i]));
+     data.sort((a,b)=>(order.get(String(a.id))??999)-(order.get(String(b.id))??999));
+    }
+   }
+  }catch(recoError){console.warn('Classement serveur indisponible, classement local conservé.',recoError?.message||recoError)}
  }catch(error){
   feedLoading=false;
   console.warn('Chargement du catalogue vidéo impossible',error);
@@ -1402,7 +1440,7 @@ function observeReelsVideos(){
   },{root:feed,threshold:[0,0.65,1]});
   photoCards.forEach(card=>photoAdvanceObserver.observe(card));
  }
- viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(!entry.isIntersecting||entry.intersectionRatio<0.65){const leaving=entry.target,player=leaving.querySelector('video');if(player&&Number(player.currentTime)>0&&(Number(player.dataset.akRecoAccumulated)||0)<Math.max(3,(Number(player.duration)||30)*0.2))akRecoSignal({id:leaving.dataset.videoId,categorie:leaving.dataset.category,createur_id:leaving.dataset.creatorId},'skip');continue;}if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{await ensureVisitorSession();const result=await db.functions.invoke('albertka-feed',{body:{action:'view',video_id:id}});if(result.error||result.data?.error)throw result.error||new Error(result.data.error);const n=$('views-'+id);if(n)n.textContent=Number(result.data?.views)||Number(n?.textContent||0)}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
+ viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(!entry.isIntersecting||entry.intersectionRatio<0.65){const leaving=entry.target,player=leaving.querySelector('video');if(player&&countedViews.has(leaving.dataset.videoId)&&Number(player.currentTime)>0&&(Number(player.dataset.akRecoAccumulated)||0)<Math.max(3,(Number(player.duration)||30)*0.2))akRecoSignal({id:leaving.dataset.videoId,categorie:leaving.dataset.category,createur_id:leaving.dataset.creatorId},'skip');continue;}if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{await ensureVisitorSession();const result=await db.functions.invoke('albertka-feed',{body:{action:'view',video_id:id}});if(result.error||result.data?.error)throw result.error||new Error(result.data.error);const n=$('views-'+id);if(n)n.textContent=Number(result.data?.views)||Number(n?.textContent||0)}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
 }
 
 async function refreshVideoCounters(id){const r=await db.functions.invoke('albertka-feed',{body:{action:'counters',video_ids:[id]}});if(r.error||r.data?.error)throw r.error||new Error(r.data.error);const v=r.data?.counters?.[0]||{};if($('likes-'+id))$('likes-'+id).textContent=Number(v.likes)||0;if($('comment-count-'+id))$('comment-count-'+id).textContent=Number(v.comments)||0;const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');if(card){const b=card.querySelector('[data-action="like"]');if(b){b.classList.toggle('liked',!!v.liked);b.setAttribute('aria-pressed',String(!!v.liked));b.firstChild.textContent=v.liked?'♥ ':'♡ '}syncReelActionDock(card)}}
