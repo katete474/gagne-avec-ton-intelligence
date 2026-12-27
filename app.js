@@ -1000,7 +1000,7 @@ async function loadMoreFeed(first=false){
  const firstCard=createVideoCard(data[0],'auto');
  const firstPlayer=firstCard.dataset.mediaType==='photo'?null:firstCard.querySelector('video');
  if(firstPlayer){
-  const weakNetwork=akNetworkProfile().weak||akNetworkProfile().medium;firstPlayer.muted=false;firstPlayer.autoplay=true;firstPlayer.playsInline=true;firstPlayer.setAttribute('autoplay','');firstPlayer.setAttribute('playsinline','');firstPlayer.preload='auto';firstPlayer.setAttribute('preload','auto');firstPlayer.setAttribute('fetchpriority','high');
+  const networkProfile=akNetworkProfile(),weakNetwork=networkProfile.weak||networkProfile.medium;firstPlayer.muted=false;firstPlayer.autoplay=true;firstPlayer.playsInline=true;firstPlayer.setAttribute('autoplay','');firstPlayer.setAttribute('playsinline','');firstPlayer.preload=weakNetwork?'metadata':'auto';firstPlayer.setAttribute('preload',weakNetwork?'metadata':'auto');firstPlayer.setAttribute('fetchpriority',weakNetwork?'low':'high');
 
   firstPlayer.addEventListener('error',()=>{firstPlayer.controls=true;const hint=firstCard.querySelector('.sound-hint');if(hint){hint.textContent='Lecture automatique indisponible · utilisez ▶ pour réessayer';hint.classList.add('sound-ready')}console.warn('La première vidéo rencontre une erreur média :',firstPlayer.error?.code,firstPlayer.currentSrc)},{once:true});
  }
