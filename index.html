@@ -39,7 +39,7 @@
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=29">
+<link rel="stylesheet" href="./app.css?v=30">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
@@ -259,7 +259,7 @@
   localTus.src='./tus-local.js?v=1';
   localTus.onload=function(){
    var app=document.createElement('script');
-   app.src='./app.js?v=52';app.async=false;
+   app.src='./app.js?v=53';app.async=false;
    app.onerror=function(){var feed=document.getElementById('feed');if(feed)feed.innerHTML='<div class="feed-status feed-error">ALBERT-KA n’a pas pu démarrer. Vérifiez Internet puis rechargez la page.<button type="button" onclick="location.reload()">Recharger</button></div>';};
    document.head.appendChild(app);
   };
