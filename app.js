@@ -54,6 +54,36 @@ const durationLabel=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+' min
 async function loadSettings(){const {data}=await db.from('parametres_plateforme').select('valeur').eq('cle','paiement').maybeSingle();if(data?.valeur)paymentSettings={...paymentSettings,...data.valeur};renderPaymentInstructions()}
 function renderPaymentInstructions(){const op=$('operator')?.value||'Orange Money';const number=op==='Orange Money'?paymentSettings.orange:paymentSettings.airtel;const box=$('paymentInstructions');if(!box)return;box.classList.remove('hidden');box.innerHTML='Envoyez <b>'+money(videoPrice)+'</b> par <b>'+esc(op)+'</b> au numéro : <b>'+esc(number||'Numéro non encore configuré')+'</b><br>Bénéficiaire : <b>'+esc(paymentSettings.nom||'')+'</b><br><span class="small">Tarif : '+esc(paymentSettings.tarif_minute_fc||100)+' FC par minute commencée.</span>'}
 
+
+// Recommandation ALBERT-KA : apprentissage léger et local, sans profilage externe.
+const AK_RECO_KEY='albertka-reco-v1';
+function akRecoLoad(){try{return JSON.parse(localStorage.getItem(AK_RECO_KEY)||'{}')}catch(_){return {}}}
+function akRecoSave(state){try{localStorage.setItem(AK_RECO_KEY,JSON.stringify(state))}catch(_){}}
+function akRecoSignal(video,kind,amount=1){
+ if(!video?.id)return;
+ const state=akRecoLoad();state.categories=state.categories||{};state.creators=state.creators||{};state.items=state.items||{};
+ const item=state.items[video.id]||{watch:0,complete:0,skip:0,like:0};
+ if(kind==='watch')item.watch=Math.min(3600,(item.watch||0)+amount);
+ if(kind==='complete')item.complete=(item.complete||0)+1;
+ if(kind==='skip')item.skip=(item.skip||0)+1;
+ if(kind==='like')item.like=1;
+ state.items[video.id]=item;
+ const category=String(video.categorie||'').trim(),creator=String(video.createur_id||'').trim();
+ const weight=kind==='skip'?-1.4:kind==='complete'?2.2:kind==='like'?3:kind==='watch'?Math.min(1.5,amount/12):0;
+ if(category)state.categories[category]=(state.categories[category]||0)+weight;
+ if(creator)state.creators[creator]=(state.creators[creator]||0)+weight*(kind==='skip'?0.45:0.25);
+ state.updated=Date.now();akRecoSave(state);
+}
+function akRecoRank(items){
+ const state=akRecoLoad(),cats=state.categories||{},creators=state.creators||{},seen=state.items||{};
+ const recentCreators=[];document.querySelectorAll('#feed .video[data-creator-id]').forEach(c=>recentCreators.push(c.dataset.creatorId));
+ return items.map((v,i)=>({v,i,score:(cats[v.categorie]||0)*1.4+(creators[v.createur_id]||0)+
+   (v.duree_secondes?Math.min(0.5,Number(v.duree_secondes)/1800):0)-
+   ((seen[v.id]?.skip||0)*1.8)-((seen[v.id]?.complete||0)*0.45)-
+   (recentCreators.slice(-3).includes(String(v.createur_id))?1.1:0)+Math.random()*1.1
+ })).sort((a,b)=>b.score-a.score).map(x=>x.v);
+}
+
 let selectedVideoFile=null;
 let celebrationPhotoReady=false;
 window.chooseCelebrationPhoto=function(){const input=$('celebrationPhotoFile');if(input){input.value='';input.click()}};
@@ -758,7 +788,7 @@ function createVideoCard(v,preload){
    if(!preload)preload=akNetworkProfile().weak?'none':'metadata';
   const url=db.storage.from('albertka-videos').getPublicUrl(v.fichier_path).data.publicUrl,card=document.createElement('article');
   // Aucun téléchargement anticipé massif : seul le lecteur actif et ses deux voisins sont préparés.
-  card.className='video';card.dataset.videoId=v.id;card.dataset.createdAt=v.created_at||'';card.dataset.creatorId=v.createur_id||'';card.dataset.creatorName=v.createurs?.nom_affiche||v.nom_createur||'ALBERT-KA';card.dataset.creatorAvatar=v.createurs?.avatar_url||v.avatar_url||'';
+  card.className='video';card.dataset.videoId=v.id;card.dataset.createdAt=v.created_at||'';card.dataset.creatorId=v.createur_id||'';card.dataset.creatorName=v.createurs?.nom_affiche||v.nom_createur||'ALBERT-KA';card.dataset.creatorAvatar=v.createurs?.avatar_url||v.avatar_url||'';card.dataset.category=v.categorie||'';
   card.innerHTML='<video playsinline webkit-playsinline preload="'+preload+'" src="'+esc(url)+'"></video><input class="video-progress" type="range" min="0" max="1000" value="0" step="1" aria-label="Avancer ou reculer dans cette vidéo" title="Avancer ou reculer dans cette vidéo"><div class="sound-hint" aria-live="polite">▶ Touchez la vidéo pour lancer le son</div><div class="video-body"><div class="creator"><div class="avatar" data-avatar-for="'+esc(v.createur_id||'')+'" data-avatar-fallback="'+esc((v.nom_createur||'ALBERT-KA').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK')+'">'+esc((v.nom_createur||'ALBERT-KA').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AK')+'</div><span class="creator-name-orbit"><button type="button" class="creator-name-link" data-creator-id="'+esc(v.createur_id||'')+'">'+esc(v.nom_createur||'ALBERT-KA')+'</button></span><small class="creator-meta">'+new Date(v.created_at).toLocaleDateString('fr-FR')+' · <span id="views-'+v.id+'">'+Number(v.vues||0)+'</span> vues</small></div><div class="caption">'+esc(v.description||v.titre||'')+'</div><div class="actions"><button class="like-button" data-action="like" aria-pressed="false">♡ <span id="likes-'+v.id+'">…</span> J’aime</button><button data-action="comments">💬 <span id="comment-count-'+v.id+'">…</span> Commentaires</button><button class="download-video" data-video-url="'+esc(url)+'" data-video-name="'+esc((v.titre||'video-albert-ka')+'.mp4')+'" onclick="downloadVideo(this)">⬇ Enregistrer</button></div><div class="comments hidden" id="comments-'+v.id+'"><div id="comments-list-'+v.id+'"></div><div class="comment-form"><textarea class="field" id="comment-'+v.id+'" placeholder="Écrivez votre commentaire…" maxlength="1000"></textarea><button type="button" class="secondary comment-music-toggle" onclick="toggleBirthdayMusic()">♫ Écouter la musique</button><div class="form-action-row"><button type="button" data-action="send-comment">Envoyer</button><button type="button" class="secondary comment-panel-close" aria-label="Retour aux vidéos">← Retour aux vidéos</button></div></div></div></div>';
   const isImagePublication=/\.(jpe?g|png|webp|gif|avif)(?:$|\?)/i.test(v.fichier_path||'');
   if(isImagePublication){card.dataset.mediaType='photo';const player=card.querySelector('video');player.removeAttribute('src');player.dataset.akPhoto='1';player.style.display='none';const image=document.createElement('img');image.src=url;image.alt=v.titre||'Photo de célébration';image.loading=preload==='auto'?'eager':'lazy';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';card.insertBefore(image,player);const bar=card.querySelector('.video-progress'),hint=card.querySelector('.sound-hint');if(bar)bar.style.display='none';if(hint)hint.style.display='none';const download=card.querySelector('.download-video');if(download){const ext=(String(v.fichier_path||'').split('.').pop()||'jpg').split('?')[0].toLowerCase();download.dataset.videoName=(v.titre||'photo-albert-ka')+'.'+(ext==='jpeg'?'jpg':ext)}}
@@ -886,10 +916,18 @@ function createVideoCard(v,preload){
   sendButton.addEventListener('click',()=>sendComment(v.id));
   const actionsBar=card.querySelector('.actions');
   const creatorNameButton=card.querySelector('.creator-name-link');if(creatorNameButton&&v.createur_id)creatorNameButton.addEventListener('click',()=>openCreatorProfile(v.createur_id));
+  reelVideo.dataset.akRecoLastTime='0';reelVideo.dataset.akRecoAccumulated='0';
+  reelVideo.addEventListener('timeupdate',()=>{
+   const now=Number(reelVideo.currentTime)||0,last=Number(reelVideo.dataset.akRecoLastTime)||0;
+   const delta=Math.max(0,Math.min(3,now-last));reelVideo.dataset.akRecoLastTime=String(now);
+   if(delta>0.15){reelVideo.dataset.akRecoAccumulated=String((Number(reelVideo.dataset.akRecoAccumulated)||0)+delta);if(Math.floor(Number(reelVideo.dataset.akRecoAccumulated))>=(Number(reelVideo.dataset.akRecoSaved)||0)+5){reelVideo.dataset.akRecoSaved=String(Math.floor(Number(reelVideo.dataset.akRecoAccumulated)/5)*5);akRecoSignal(v,'watch',5)}}
+  });
+  reelVideo.addEventListener('seeking',()=>{reelVideo.dataset.akRecoLastTime=String(Number(reelVideo.currentTime)||0)});
   reelVideo.dataset.akCompletedPlays='0';
   reelVideo.addEventListener('ended',()=>{
    card.classList.remove('is-playing');reelVideo.pause();
-   if(!document.body.classList.contains('ak-interaction-open'))advanceAkAutoReel(reelVideo).catch(error=>console.warn('Passage automatique impossible',error));
+   akRecoSignal(v,'complete');
+   if(!document.body.classList.contains('ak-interaction-open')){if((Number(reelVideo.dataset.akRecoAccumulated)||0)<Math.max(3,(Number(reelVideo.duration)||30)*0.2))akRecoSignal(v,'skip');advanceAkAutoReel(reelVideo).catch(error=>console.warn('Passage automatique impossible',error));}
   });
   return card;
  }
@@ -920,7 +958,7 @@ async function loadRandomizedVideoCatalogue(requiredCount=feedOffset+feedPageSiz
    // Parcours indexé d'un ordre aléatoire indépendant de created_at.
    // On commence à un pivot différent pour chaque chargement du fil, puis on boucle au début.
    let query=db.from('videos')
-    .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at,ordre_aleatoire')
+    .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at,ordre_aleatoire,categorie,duree_secondes')
     .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','');
    if(!feedRandomWrapped){
     query=query.gt('ordre_aleatoire',feedRandomCursor===null?feedRandomPivot:feedRandomCursor)
@@ -976,7 +1014,7 @@ async function loadMoreFeed(first=false){
    }
    if(sharedIndex>0){const sharedItem=catalogue.splice(sharedIndex,1)[0];catalogue.unshift(sharedItem)}
   }
-  data=catalogue.slice(feedOffset,feedOffset+feedPageSize);
+  data=akRecoRank(catalogue.slice(feedOffset,feedOffset+feedPageSize));
  }catch(error){
   feedLoading=false;
   console.warn('Chargement du catalogue vidéo impossible',error);
@@ -1425,6 +1463,7 @@ window.reactVideo=(id,btn)=>{
  let state=pendingLikeSync.get(id);
  if(!state){state={liked:btn.classList.contains('liked'),serverLiked:btn.classList.contains('liked'),running:false};pendingLikeSync.set(id,state)}
  const next=!state.liked,shown=Math.max(0,Number(count?.textContent)||0);
+ if(next&&card){akRecoSignal({id,categorie:card.dataset.category,createur_id:card.dataset.creatorId},'like')}
  state.liked=next;
  btn.classList.toggle('liked',next);btn.setAttribute('aria-pressed',String(next));btn.firstChild.textContent=next?'♥ ':'♡ ';
  if(count)count.textContent=Math.max(0,shown+(next?1:-1));
