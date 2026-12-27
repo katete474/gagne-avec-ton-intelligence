@@ -1108,6 +1108,10 @@ async function loadMoreFeed(first=false){
   }
  }
  observeReelsVideos();
+ // Précharger progressivement une seule vidéo d'avance, jamais un catalogue complet.
+ if(feed.querySelectorAll('.video[data-video-id]').length===1&&!feedFinished){
+  setTimeout(()=>{if(!feedLoading&&!feedFinished&&feed.querySelectorAll('.video[data-video-id]').length===1)loadMoreFeed(false)},650);
+ }
  // Les compteurs sont chargés après l'affichage des cartes.
  const ids=data.map(x=>x.id);
  (async()=>{try{
@@ -1314,6 +1318,9 @@ async function advanceAkAutoReel(currentVideo){
  const feed=$('feed');if(!feed||feedCreatorSearchActive)return;
  const findNext=()=>{let card=currentVideo?.closest('.video[data-video-id]')?.nextElementSibling||null;while(card&&!card.matches('.video[data-video-id]'))card=card.nextElementSibling;return card};
  let nextCard=findNext();
+ // Si le chargement de la prochaine vidéo est déjà en cours, attendre son résultat au lieu de bloquer le fil.
+ if(!nextCard&&feedLoading)await new Promise(resolve=>{const wait=()=>{if(!feedLoading)resolve();else setTimeout(wait,120)};wait()});
+ nextCard=findNext();
  if(!nextCard&&!feedFinished&&!feedLoading){await loadMoreFeed(false);nextCard=findNext()}
  if(!nextCard&&feedFinished&&!feedLoading){
   resetFeedForNextCycle();
