@@ -668,14 +668,12 @@ window.submitVideo=submitVideo;
 const sharedVideoId=new URLSearchParams(location.search).get('video')||'';
 function akLowMemoryDevice(){return Number(navigator.deviceMemory||4)<=2||Number(navigator.hardwareConcurrency||4)<=2;}
 function akNetworkProfile(){const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};const type=String(c.effectiveType||'').toLowerCase();const lowMemory=akLowMemoryDevice();const saveData=!!c.saveData||lowMemory;const weak=saveData||/^(slow-2g|2g|3g)$/.test(type);const medium=/^3g$/.test(type);return{weak,medium,type,saveData,lowMemory};}
-let feedOffset=0,feedPageSize=akNetworkProfile().lowMemory?1:(akNetworkProfile().weak?1:(akNetworkProfile().medium?2:4)),feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
-let randomizedVideoPoolPromise=null,randomizedVideoPoolFinished=false,feedBlockedCreatorIds=null;
+let feedOffset=0,feedLoading=false,feedFinished=false,feedMoreObserver=null,feedRetryTimer=null,feedRetryDelay=2500;
+let nextFeedVideoPromise=null,feedRandomSourceFinished=false,feedBlockedCreatorIds=null;
 // Chaque session démarre à un point aléatoire du videoItems, sans priorité aux dates.
 let feedRandomPivot=Math.random(),feedRandomCursor=null,feedRandomWrapped=false;
 // Chargement progressif : petits lots, sans boucle automatique en fin de fil.
 let feedScrollLoadQueued=false;
-const networkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-networkInfo?.addEventListener?.('change',()=>{if(!feedLoading){const p=akNetworkProfile();feedPageSize=p.lowMemory?1:(p.weak?1:(p.medium?2:4))}});
 function checkFeedScrollForMore(){
  const feed=$('feed');if(!feed)return;
  const remaining=feed.scrollHeight-(feed.scrollTop+feed.clientHeight);
@@ -802,7 +800,7 @@ async function loadFeed(){
  feedCreatorSearchActive=false;const back=$('feedCreatorSearchBack');if(back)back.hidden=true;
  const feed=$('feed');if(!feed)return;
  if(feedRetryTimer){clearTimeout(feedRetryTimer);feedRetryTimer=null}
- feedRetryDelay=2500;feedOffset=0;feedLoading=false;feedFinished=false;randomizedVideoPoolPromise=null;randomizedVideoPoolFinished=false;feedBlockedCreatorIds=null;feedRandomPivot=Math.random();feedRandomCursor=null;feedRandomWrapped=false;activeReelElement=null;
+ feedRetryDelay=2500;feedOffset=0;feedLoading=false;feedFinished=false;nextFeedVideoPromise=null;feedRandomSourceFinished=false;feedBlockedCreatorIds=null;feedRandomPivot=Math.random();feedRandomCursor=null;feedRandomWrapped=false;activeReelElement=null;
  if(feedMoreObserver)feedMoreObserver.disconnect();
  feed.innerHTML='';
  showFeedStatus('Chargement des vidéos publiées…');
@@ -960,9 +958,9 @@ function createVideoCard(v,preload){
 
 async function fetchNextFeedVideo(){
  // Une seule vidéo est demandée à chaque appel : aucun videoItems ni lot de vidéos.
- if(randomizedVideoPoolFinished)return [];
- if(randomizedVideoPoolPromise)return randomizedVideoPoolPromise;
- randomizedVideoPoolPromise=(async()=>{
+ if(feedRandomSourceFinished)return [];
+ if(nextFeedVideoPromise)return nextFeedVideoPromise;
+ nextFeedVideoPromise=(async()=>{
   if(!Array.isArray(feedBlockedCreatorIds)){
    try{
     const blocked=await Promise.race([
@@ -992,11 +990,11 @@ async function fetchNextFeedVideo(){
    feedRandomWrapped=true;feedRandomCursor=feedRandomPivot;
    item=await fetchOne(true,feedRandomPivot);
   }
-  if(!item){randomizedVideoPoolFinished=true;return []}
+  if(!item){feedRandomSourceFinished=true;return []}
   feedRandomCursor=Number(item.ordre_aleatoire);
   return [item];
- })().catch(error=>{throw error}).finally(()=>{randomizedVideoPoolPromise=null});
- return randomizedVideoPoolPromise;
+ })().catch(error=>{throw error}).finally(()=>{nextFeedVideoPromise=null});
+ return nextFeedVideoPromise;
 }
 
 async function loadMoreFeed(first=false){
@@ -1096,7 +1094,7 @@ async function loadMoreFeed(first=false){
  if(first&&sharedVideoId){const sharedCard=feed.querySelector('.video[data-video-id="'+CSS.escape(String(sharedVideoId))+'"]');if(sharedCard){feed.scrollTop=0;const sharedPlayer=sharedCard.querySelector('video');if(sharedPlayer){sharedPlayer.muted=true;sharedPlayer.pause()}setTimeout(()=>showInstallNotice(),1800)}}
  const count=$('feedCount');if(count)count.textContent=feed.querySelectorAll('.video[data-video-id]').length+' vidéo(s) affichée(s)';
  feedLoading=false;feedRetryDelay=5000;
- if(randomizedVideoPoolFinished){feedFinished=true;feed.querySelectorAll('.notice:not(#feedMore)').forEach(el=>el.remove())}
+ if(feedRandomSourceFinished){feedFinished=true;feed.querySelectorAll('.notice:not(#feedMore)').forEach(el=>el.remove())}
  else{
   const more=document.createElement('div');more.id='feedMore';more.className='notice';more.textContent='Faites défiler pour découvrir les autres vidéos…';feed.appendChild(more);
   if('IntersectionObserver' in window){
@@ -1142,7 +1140,7 @@ $('reelDownload')?.addEventListener('click',()=>{const c=getVisibleReelCard(),b=
 let reelNavigationLock=false;
 function resetFeedForNextCycle(){
  const feed=$('feed');if(!feed)return;
- randomizedVideoPoolFinished=false;randomizedVideoPoolPromise=null;feedBlockedCreatorIds=null;
+ feedRandomSourceFinished=false;nextFeedVideoPromise=null;feedBlockedCreatorIds=null;
  feedOffset=0;feedFinished=false;feedRandomPivot=Math.random();feedRandomCursor=null;feedRandomWrapped=false;
  if(feedMoreObserver)feedMoreObserver.disconnect();
  feed.querySelectorAll('.video[data-video-id],#feedMore,.notice').forEach(el=>el.remove());
