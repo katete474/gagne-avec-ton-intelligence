@@ -669,7 +669,12 @@ function submitVideo(){
  if(!isSimplePhoto&&!allowedVideoMimes.includes(selectedMime))return showMsg('submitMsg','Format vidéo non accepté. Utilisez MP4, WebM, MOV, M4V ou 3GP.',true);
  if(file.size>(isSimplePhoto?12:50)*1024*1024)return showMsg('submitMsg',isSimplePhoto?'La photo dépasse 12 Mo.':'La vidéo préparée dépasse encore 50 Mo. Choisissez un autre fichier.',true);
  if(!isSimplePhoto&&duration>=180)return showMsg('submitMsg','La vidéo doit être préparée automatiquement avant la publication. Attendez la fin de la préparation.',true);
- const btn=$(isPhotoPublication?'submitPhotoBtn':'submitBtn');if(btn.disabled)return;
+ const btn=$(isPhotoPublication?'submitPhotoBtn':'submitBtn');
+ // Une seule publication active par onglet : son état de progression reste isolé.
+ // Les autres visiteurs et les autres navigateurs gardent leurs propres sessions.
+ if(window.__akSubmissionInProgress){showSubmitToast('Une publication est déjà en cours dans cet onglet. Elle continue en arrière-plan.',true);return;}
+ if(btn.disabled)return;
+ window.__akSubmissionInProgress=true;
  btn.disabled=true;btn.textContent='Soumission en cours…';
  // On ferme immédiatement le formulaire : le transfert continue pendant que l’utilisateur retrouve le fil vidéo.
  $('submitCard').classList.add('hidden');document.body.classList.remove('ak-submit-open');$('videoSourceChooser')?.classList.add('hidden');window.stopBirthdayMusic?.();resumeFeedAfterSubmit();
@@ -730,7 +735,7 @@ function submitVideo(){
    document.body.classList.add('ak-submit-open');pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
    showSubmitToast('Échec de l’envoi : '+(error.message||'Veuillez réessayer.'),true);
    showMsg('submitMsg','Votre vidéo n’a pas été envoyée. Vérifiez votre connexion puis réessayez. Détail : '+(error.message||'erreur inconnue'),true);
-  }finally{btn.disabled=false;btn.textContent=isPhotoPublication?'♫ Soumettre ma photo avec la musique':'Envoyer gratuitement ma vidéo'}
+  }finally{window.__akSubmissionInProgress=false;btn.disabled=false;btn.textContent=isPhotoPublication?'♫ Soumettre ma photo avec la musique':'Envoyer gratuitement ma vidéo'}
  })();
 }
 window.submitVideo=submitVideo;
