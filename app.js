@@ -1902,6 +1902,33 @@ window.loadCreatorDashboard=async()=>{
   $("creatorFollowers").innerHTML="";$("creatorMyFollowsDashboard").innerHTML="";await loadMyFollows();
  }catch(e){creatorNotice("creatorSpaceLoginMsg",e.message,true)}
 };
+window.loadMyPublications=async()=>{
+ const box=$("creatorMyPublications");if(!box)return;
+ box.textContent="Chargement de vos publications…";
+ try{
+  const data=await creatorSpaceApi("my_publications",{offset:0,limit:50});
+  const videos=data.videos||[];
+  if(!videos.length){box.textContent="Vous n’avez pas encore de publication enregistrée depuis ce téléphone.";return}
+  box.innerHTML=videos.map(v=>'<article class="creator-list-item" data-my-publication="'+esc(v.id)+'"><b>'+esc(v.titre||(v.is_photo?"Photo de célébration":"Vidéo de célébration"))+'</b><div class="small muted">'+new Date(v.created_at).toLocaleDateString("fr-FR")+' · '+esc(v.statut||"")+'</div><button type="button" class="danger" onclick="deleteMyPublication(\''+esc(v.id)+'\')">Supprimer ma publication</button></article>').join("");
+ }catch(e){box.textContent="Impossible de charger vos publications : "+(e.message||e)}
+};
+window.deleteMyPublication=async(id)=>{
+ if(!id||!confirm("Supprimer définitivement votre publication ? Le fichier et ses interactions seront également supprimés. Cette action est irréversible."))return;
+ try{
+  const {data,error}=await db.functions.invoke("albertka-admin-delete-video",{body:{video_id:id}});
+  if(error){let detail=error.message;try{const j=await error.context?.json();if(j?.error)detail=j.error}catch(_){}throw new Error(detail)}
+  if(data?.error)throw new Error(data.error);
+  document.querySelector('[data-my-publication="'+CSS.escape(id)+'"]')?.remove();
+  document.querySelector('#feed .video[data-video-id="'+CSS.escape(id)+'"]')?.remove();
+  const box=$("creatorMyPublications");
+  if(box&&!box.querySelector("[data-my-publication]"))box.textContent="Aucune publication restante.";
+  alert("Votre publication a été supprimée définitivement.");
+  creatorSpaceApi("creator_dashboard",{creator_id:getActiveCreatorProfile()?.id}).then(data=>{
+   const stats=data.stats||{};
+   $("creatorStats").innerHTML=[["Vidéos",stats.videos_count],["Abonnés",stats.followers_count],["Vues",stats.views_count],["J’aime",stats.likes_count]].map(([label,value])=>'<div class="creator-stat"><b>'+Number(value||0).toLocaleString("fr-FR")+'</b><span>'+label+'</span></div>').join("");
+  }).catch(()=>{});
+ }catch(e){alert("Suppression impossible : "+(e.message||e))}
+};
 window.loadCreatorFollowers=async()=>{const box=$("creatorFollowers");box.textContent="Chargement des abonnés…";try{const data=await creatorSpaceApi("creator_followers",{creator_id:getActiveCreatorProfile()?.id});box.innerHTML=data.followers?.length?data.followers.map(f=>'<div class="creator-list-item"><b>'+esc(f.nom_abonne||"Visiteur")+'</b><div class="small muted">Abonné depuis le '+new Date(f.created_at).toLocaleDateString("fr-FR")+'</div></div>').join(""):'Aucun abonné pour le moment.'}catch(e){box.textContent=e.message}};
 window.loadMyFollows=async()=>{const boxes=[$("creatorMyFollows"),$("creatorMyFollowsDashboard")].filter(Boolean);boxes.forEach(b=>b.textContent="Chargement de vos abonnements…");try{const data=await creatorSpaceApi("my_follows");const markup=data.follows?.length?data.follows.map(f=>'<div class="creator-list-item"><b>'+esc(f.profile.nom_affiche||"Créateur")+'</b><p class="small muted">'+esc(f.profile.bio||"")+'</p><button type="button" class="secondary" onclick="openCreatorProfile(\''+f.createur_id+'\')">Voir son profil</button></div>').join(""):'Vous ne suivez encore aucun créateur.';boxes.forEach(b=>b.innerHTML=markup)}catch(e){boxes.forEach(b=>b.textContent=e.message)}};
 async function compressCreatorAvatar(file){if(!file||!file.type.startsWith("image/"))throw new Error("Choisissez une photo JPG, PNG ou WebP.");if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Format accepté : JPG, PNG ou WebP.");const image=await createImageBitmap(file);const scale=Math.min(1,512/Math.max(image.width,image.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const ctx=canvas.getContext("2d");ctx.drawImage(image,0,0,canvas.width,canvas.height);const dataUrl=canvas.toDataURL("image/jpeg",0.78);image.close?.();return {avatar_base64:dataUrl.split(",")[1],avatar_mime:"image/jpeg"}}
