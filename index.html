@@ -39,7 +39,7 @@
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=35">
+<link rel="stylesheet" href="./app.css?v=36">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
@@ -116,6 +116,7 @@
 <button class="secondary" type="button" onclick="openCreatorSpace()" title="Mon espace créateur" aria-label="Mon espace créateur"><span>●</span><small>Profil</small></button>
 <button class="secondary" type="button" onclick="openAkSharePanel()" title="Partager l’application" aria-label="Partager"><span>↗</span><small>Partager</small></button>
 <button class="secondary" type="button" onclick="openAkMusicPanel()" title="Musique" aria-label="Musique"><span>♫</span><small>Musique</small></button>
+<button class="secondary ak-support-call-button" type="button" onclick="openAkSupportPanel()" title="Contacter l’assistance" aria-label="Contacter l’assistance"><span>☎</span><small>Aide</small></button>
 <button class="secondary" type="button" onclick="openMyVideos()" title="Mes vidéos" aria-label="Mes vidéos"><span>▣</span><small>Mes vidéos</small></button>
 <button class="secondary" type="button" onclick="openPrivateInbox()" title="Boîte de réception" aria-label="Messages"><span>✉</span><small>Messages</small></button>
 </nav></header>
@@ -184,6 +185,17 @@
   <button type="button" class="secondary" onclick="copyAkAppLink()">Copier le lien</button>
  </div><div id="akShareNotice" class="notice hidden" role="status"></div>
  <button type="button" class="ak-return-button" onclick="closeAkSharePanel()">← Retour à la vidéo</button>
+</section>
+<section id="akSupportPanel" class="card hidden ak-utility-panel ak-support-panel" aria-label="Assistance ALBERT-KA">
+ <div class="ak-panel-heading"><div><small>ALBERT-KA · ASSISTANCE</small><h2>Comment pouvons-nous vous aider ?</h2></div><button type="button" class="secondary" onclick="closeAkSupportPanel()">← Retour</button></div>
+ <div class="ak-support-welcome"><span class="ak-support-phone">☎</span><div><b>Nous sommes à votre écoute</b><p class="small muted">Décrivez le problème rencontré ou le message affiché. Notre équipe recevra votre demande sur WhatsApp.</p></div></div>
+ <label class="ak-support-label" for="akSupportMessage">Votre message</label>
+ <textarea id="akSupportMessage" class="field ak-support-message" rows="6" maxlength="2500" placeholder="Exemple : lorsque je clique sur Publier, un message d’erreur apparaît…"></textarea>
+ <p class="small muted">N’envoyez pas de mot de passe ni de code confidentiel.</p>
+ <div id="akSupportNotice" class="notice hidden" role="status"></div>
+ <div class="ak-panel-actions"><button type="button" onclick="sendAkSupportMessage()">↗ Envoyer sur WhatsApp</button></div>
+ <p class="small muted ak-support-footnote">WhatsApp s’ouvrira avec votre message déjà préparé. Appuyez sur « Envoyer » dans WhatsApp pour nous le transmettre.</p>
+ <button type="button" class="ak-return-button" onclick="closeAkSupportPanel()">← Retour à la vidéo</button>
 </section>
 <section id="akMusicPanel" class="card hidden ak-utility-panel" aria-label="Musique ALBERT-KA">
  <div class="ak-panel-heading"><div><small>ALBERT-KA · AMBIANCE</small><h2>Musique</h2></div><button type="button" class="secondary" onclick="closeAkMusicPanel()">← Retour</button></div>
@@ -348,7 +360,7 @@
   var localTus=document.createElement('script');localTus.src='./tus-local.js?v=1';localTus.async=true;
   localTus.onload=function(){finishTus(window.tus)};localTus.onerror=function(){console.warn('Module TUS indisponible temporairement');finishTus(null)};
   setTimeout(function(){finishTus(window.tus)},10000);document.head.appendChild(localTus);
-  var app=document.createElement('script');app.src='./app.js?v=98';app.async=false;
+  var app=document.createElement('script');app.src='./app.js?v=99';app.async=false;
   var appTimer=setTimeout(function(){showBootError('Le programme principal ne répond pas après 12 secondes.')},12000);
   app.onload=function(){clearTimeout(appTimer)};app.onerror=function(){clearTimeout(appTimer);showBootError('Impossible de charger le programme principal.')};
   document.head.appendChild(app);
