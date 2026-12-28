@@ -39,18 +39,28 @@
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=33">
+<link rel="stylesheet" href="./app.css?v=34">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
-<div id="akLaunchSplash" role="status" aria-label="Bienvenue dans ALBERT-KA" style="display:flex!important">
+<div id="akLaunchSplash" role="dialog" aria-label="Bienvenue dans ALBERT-KA" style="display:flex!important">
  <div class="ak-splash-content">
-  <div class="ak-splash-logo">AK</div>
-  <div class="ak-splash-brand">ALBERT-KA</div>
-  <h1>Les plus beaux moments de célébration</h1>
-  <p>Anniversaires · Mariages · Fêtes familiales · Célébrations scolaires</p>
+  <div class="ak-splash-topline"><span>✨ VOTRE ESPACE DE CÉLÉBRATION</span><span class="ak-splash-free">100 % GRATUIT</span></div>
+  <div class="ak-splash-brandmark"><div class="ak-splash-logo">AK</div><div><div class="ak-splash-brand">ALBERT-KA</div><small>APPLICATION DES VIDÉOS</small></div></div>
+  <div class="ak-splash-hero">
+   <div class="ak-splash-eyebrow">LES MOMENTS HEUREUX MÉRITENT D’ÊTRE PARTAGÉS</div>
+   <h1>Vos fêtes. Vos souvenirs.<br><span>Votre communauté.</span></h1>
+   <p>Découvrez de belles célébrations, publiez vos vidéos et photos, et faites voyager vos meilleurs souvenirs auprès de vos proches.</p>
+  </div>
+  <div class="ak-splash-celebrations" aria-label="Types de célébrations"><span>🎂 Anniversaires</span><span>💍 Mariages</span><span>🎓 Fêtes scolaires</span><span>🎉 Fêtes familiales</span></div>
+  <div class="ak-splash-actions">
+   <button type="button" class="ak-splash-primary" onclick="clearTimeout(window.akLaunchSplashTimer);document.getElementById('akLaunchSplash').classList.add('ak-splash-hidden');setTimeout(function(){document.getElementById('akLaunchSplash')?.remove()},500)">▶ DÉCOUVRIR LES VIDÉOS</button>
+   <button type="button" class="ak-splash-publish" onclick="clearTimeout(window.akLaunchSplashTimer);document.getElementById('akLaunchSplash').classList.add('ak-splash-hidden');if(window.openSubmit){setTimeout(function(){document.getElementById('akLaunchSplash')?.remove();window.openSubmit()},500)}else{window.__akSplashIntent='publish';setTimeout(function(){document.getElementById('akLaunchSplash')?.remove()},500)}">＋ PUBLIER MA VIDÉO OU PHOTO</button>
+   <button type="button" class="ak-splash-share" onclick="if(window.shareApp)window.shareApp();else window.__akSplashIntent='share'">↗ INVITER MES AMIS À REJOINDRE ALBERT-KA</button>
+  </div>
+  <div class="ak-splash-trust"><span>✓ Accès gratuit</span><span>✓ Vidéos et photos</span><span>✓ Partage facile</span></div>
   <div class="ak-splash-loader"><span></span></div>
-  <small>Préparation de vos vidéos…</small>
+  <small class="ak-splash-loading-text">Votre fil de célébrations se prépare…</small>
  </div>
 </div>
 <script>
@@ -382,7 +392,7 @@
   console.info('ALBERT-KA : mise à jour en arrière-plan, sans rechargement.');
  });
  window.addEventListener('load',function(){
-  navigator.serviceWorker.register('./sw.js?v=107',{updateViaCache:'none'}).then(function(reg){
+  navigator.serviceWorker.register('./sw.js?v=108',{updateViaCache:'none'}).then(function(reg){
    watchRegistration(reg);
    reg.update().catch(function(){});
    // Vérifie fréquemment les nouvelles versions, sans demander à l'utilisateur de recharger.
