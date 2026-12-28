@@ -1182,7 +1182,7 @@ async function loadMoreFeed(first=false){
  if(firstPlayer)firstPlayer.load();
  (()=>{
   observeReelsVideos();
-  if(firstPlayer){
+  if(firstPlayer&&!window.__akSplashActive){
    // Chrome, Firefox, Safari, Edge et navigateurs intégrés Facebook/Messenger.
    // Si l'autoplay sonore est interdit, démarrer en muet et demander un toucher pour le son.
    firstPlayer.setAttribute('playsinline','');firstPlayer.setAttribute('webkit-playsinline','');
@@ -1495,7 +1495,7 @@ function observeReelsVideos(){
  };;
  videos.forEach(v=>{v.muted=false;if(v.dataset.reelEventsBound!=='1'){v.dataset.reelEventsBound='1';v.addEventListener('click',()=>{if(document.body.classList.contains('ak-interaction-open')){v.pause();return}activateSound(v);v.controls=true},{passive:true});v.addEventListener('playing',()=>{if(document.body.classList.contains('ak-interaction-open')){v.pause();return}v.closest('.video')?.classList.add('is-playing');const h=v.parentElement.querySelector('.sound-hint');if(h)h.classList.add('sound-ready')});v.addEventListener('pause',()=>v.closest('.video')?.classList.remove('is-playing'));v.addEventListener('ended',()=>v.closest('.video')?.classList.remove('is-playing'))}});
  // Le fil n'est jamais bloqué par un écran de présentation superposé.
- if(!('IntersectionObserver' in window)){if(videos[0])activateSound(videos[0]);videos.forEach((v,i)=>{if(i>0)v.preload='metadata'});return}
+ if(!('IntersectionObserver' in window)){if(videos[0]&&!window.__akSplashActive)activateSound(videos[0]);videos.forEach((v,i)=>{if(i>0)v.preload='metadata'});return}
  // Précharge uniquement les vidéos proches de l'écran, jamais tout le videoItems à la fois.
  const connection=navigator.connection||{};
  const profile=akNetworkProfile(),saveData=profile.saveData;
@@ -1517,6 +1517,7 @@ function observeReelsVideos(){
   });
  });
  reelsObserver=new IntersectionObserver(entries=>{
+  if(window.__akSplashActive)return;
   if(document.body.classList.contains('ak-interaction-open')){videos.forEach(other=>other.pause());activeReelElement=null;return}
   let active=null,activeRatio=0;
   const feedRect=feed.getBoundingClientRect();
@@ -1584,6 +1585,14 @@ function observeReelsVideos(){
  viewObserver=new IntersectionObserver(async entries=>{for(const entry of entries){if(!entry.isIntersecting||entry.intersectionRatio<0.65){const leaving=entry.target,player=leaving.querySelector('video');if(player&&countedViews.has(leaving.dataset.videoId)&&Number(player.currentTime)>0&&(Number(player.dataset.akRecoAccumulated)||0)<Math.max(3,(Number(player.duration)||30)*0.2))akRecoSignal({id:leaving.dataset.videoId,categorie:leaving.dataset.category,createur_id:leaving.dataset.creatorId},'skip');continue;}if(entry.isIntersecting&&entry.intersectionRatio>=0.65){const card=entry.target,id=card.dataset.videoId;if(!id||countedViews.has(id))continue;countedViews.add(id);try{const seenKey='albertka-videos-deja-vues-v1';let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||'[]')}catch(e){seen=[]}if(!seen.includes(id)){seen.unshift(id);localStorage.setItem(seenKey,JSON.stringify(seen.slice(0,500)))}}catch(e){}try{await ensureVisitorSession();const result=await db.functions.invoke('albertka-feed',{body:{action:'view',video_id:id}});if(result.error||result.data?.error)throw result.error||new Error(result.data.error);const n=$('views-'+id);if(n)n.textContent=Number(result.data?.views)||Number(n?.textContent||0)}catch(e){console.warn('Vue non enregistrée',e)}}}},{root:feed,threshold:[0.65]});feed.querySelectorAll('.video[data-video-id]').forEach(card=>viewObserver.observe(card));
 }
 
+
+window.__akStartFeedAfterSplash=()=>{
+ const feed=$('feed');if(!feed)return;
+ feed.style.visibility='visible';
+ try{observeReelsVideos()}catch(error){console.warn('Réactivation du fil après présentation',error)}
+ const card=getVisibleReelCard(),player=card?.querySelector('video:not([data-ak-photo="1"])');
+ if(player){player.muted=false;const attempt=player.play();if(attempt?.catch)attempt.catch(()=>{player.muted=true;player.play().catch(()=>{})})}
+};
 async function refreshVideoCounters(id){const r=await db.functions.invoke('albertka-feed',{body:{action:'counters',video_ids:[id]}});if(r.error||r.data?.error)throw r.error||new Error(r.data.error);const v=r.data?.counters?.[0]||{};if($('likes-'+id))$('likes-'+id).textContent=Number(v.likes)||0;if($('comment-count-'+id))$('comment-count-'+id).textContent=Number(v.comments)||0;const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');if(card){const b=card.querySelector('[data-action="like"]');if(b){b.classList.toggle('liked',!!v.liked);b.setAttribute('aria-pressed',String(!!v.liked));b.firstChild.textContent=v.liked?'♥ ':'♡ '}syncReelActionDock(card)}}
 let akShareTargetUrl='https://katete474.github.io/gagne-avec-ton-intelligence/',akShareTargetTitle='ALBERT-KA';
 window.openAkSharePanel=(videoId=null)=>{
@@ -2487,10 +2496,13 @@ function showNewPublishedNotice(){
 // Il ajoute les publications en bas du fil et ne déclenche jamais loadFeed().
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
+window.__akSplashActive=!!document.getElementById('akLaunchSplash');
+const initialFeedElement=document.getElementById('feed');
+if(window.__akSplashActive&&initialFeedElement)initialFeedElement.style.visibility='hidden';
 loadFeed().catch(e=>{feedLoading=false;console.warn('Démarrage du fil ALBERT-KA',e);showFeedStatus('Le fil vidéo n’a pas pu démarrer. Touchez Réessayer.',true,true);scheduleFeedRetry()});
 startPublishedVideosSync();
 
-// La présentation reste visible 12 secondes pendant que le fil récupère les publications en arrière-plan.
+// La présentation reste visible au moins 15 secondes pendant le chargement silencieux du fil.
 (function startAkLaunchSequence(){
  const splash=document.getElementById('akLaunchSplash');
  if(!splash)return;
@@ -2498,9 +2510,12 @@ startPublishedVideosSync();
  // une première interaction de l'utilisateur avant d'autoriser le son.
  try{window.startBirthdayMusic?.()}catch(error){console.info('Musique d’accueil en attente d’autorisation du navigateur',error)}
  window.akLaunchSplashTimer=setTimeout(()=>{
+  window.__akSplashActive=false;
   splash.classList.add('ak-splash-hidden');
+  const feed=document.getElementById('feed');if(feed)feed.style.visibility='visible';
+  if(typeof window.__akStartFeedAfterSplash==='function')window.__akStartFeedAfterSplash();
   setTimeout(()=>splash.remove(),550);
- },12000);
+ },15000);
 })();
 
 // Traite une action demandée depuis l'écran de présentation avant la fin du chargement.
