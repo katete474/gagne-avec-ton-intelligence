@@ -2573,4 +2573,42 @@ if(headerFeed&&!headerFeed.dataset.akHeaderAvatarSync){
 }
 updateHeaderActiveProfile();
 
+
+const ALBERTKA_VAPID_PUBLIC_KEY="BOd2RvltPkeX1uTgTNtTL7fUuWVxc5ZUBwq6Mv7_OS6i72SJbnZzW_OaR-yGGb-CjbyRg_NeNW1zVM-zmEFSaIo";
+function akUrlBase64ToUint8Array(base64String){
+ const padding="=".repeat((4-base64String.length%4)%4);
+ const raw=atob((base64String+padding).replace(/-/g,"+").replace(/_/g,"/"));
+ return Uint8Array.from([...raw].map(char=>char.charCodeAt(0)));
+}
+window.enableAdminPushNotifications=async()=>{
+ const status=$("adminPushStatus");
+ const say=value=>{if(status)status.textContent=value};
+ try{
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+   say("Ce navigateur ne prend pas en charge les notifications push. Utilisez Chrome sur Android.");
+   return;
+  }
+  if(!window.isSecureContext){say("Les notifications nécessitent une connexion HTTPS.");return;}
+  await ensureVisitorSession();
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted"){say("Autorisation refusée. Autorisez les notifications dans les paramètres du navigateur.");return;}
+  const registration=await navigator.serviceWorker.ready;
+  if(!registration.pushManager){say("Gestion des notifications indisponible sur ce navigateur.");return;}
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:akUrlBase64ToUint8Array(ALBERTKA_VAPID_PUBLIC_KEY)});
+  const {data,error}=await db.functions.invoke("albertka-push",{body:{action:"subscribe",subscription:subscription.toJSON()}});
+  if(error)throw new Error(data?.error||error.message);
+  say("Notifications activées sur ce téléphone. Elles pourront arriver même lorsque l’application est fermée.");
+ }catch(error){console.error("ALBERT-KA push subscribe",error);say(error?.message||"Activation impossible. Réessayez.");}
+};
+window.testAdminPushNotification=async()=>{
+ const status=$("adminPushStatus");
+ const say=value=>{if(status)status.textContent=value};
+ try{
+  const {data,error}=await db.functions.invoke("albertka-push",{body:{action:"test"}});
+  if(error)throw new Error(data?.error||error.message);
+  say(data?.sent>0?"Notification de test envoyée. Vérifiez le volet de notifications du téléphone.":"Aucun téléphone n’est encore abonné. Activez d’abord les notifications.");
+ }catch(error){console.error("ALBERT-KA push test",error);say(error?.message||"Test impossible.");}
+};
+
 })();
