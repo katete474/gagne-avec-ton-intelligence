@@ -817,3 +817,15 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 @media(max-height:620px){.ak-welcome-content{gap:9px}.ak-welcome-logo{width:78px;height:78px;border-radius:24px;font-size:37px}.ak-welcome-content h1{font-size:30px}.ak-welcome-content p{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.ak-welcome-content,.ak-welcome-logo,.ak-welcome-sparkles,.ak-welcome-dots i{animation:none}}
 
+
+/* Assistance ALBERT-KA */
+.ak-support-call-button{border:1px solid rgba(242,193,78,.65)!important;background:linear-gradient(145deg,#f7d477,#e8a82f)!important;color:#172238!important}
+.ak-support-call-button span{font-size:17px;font-weight:900}
+.ak-support-call-button small{color:#172238!important;font-weight:850}
+.ak-support-welcome{display:flex;align-items:center;gap:13px;padding:15px;margin:14px 0 18px;border:1px solid #31435e;border-radius:15px;background:linear-gradient(135deg,#142943,#101b2d)}
+.ak-support-phone{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:50%;background:#f2c14e;color:#172238;font-size:25px;font-weight:900}
+.ak-support-welcome b{color:#f6d77e}
+.ak-support-welcome p{margin:5px 0 0;line-height:1.5}
+.ak-support-label{display:block;margin:10px 0 7px;font-weight:800;color:#f4d27b}
+.ak-support-message{width:100%;min-height:145px;resize:vertical;box-sizing:border-box;line-height:1.5}
+.ak-support-footnote{margin:12px 2px;text-align:center;line-height:1.5}
