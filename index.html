@@ -120,6 +120,10 @@
 <button class="secondary" type="button" onclick="openMyVideos()" title="Mes vidéos" aria-label="Mes vidéos"><span>▣</span><small>Mes vidéos</small></button>
 <button class="secondary" type="button" onclick="openPrivateInbox()" title="Boîte de réception" aria-label="Messages"><span>✉</span><small>Messages</small></button>
 </nav></header>
+<div id="akOpenChromeNotice" role="region" aria-label="Ouvrir ALBERT-KA dans Chrome" style="display:none;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:#17243a;border-bottom:1px solid #344762;color:#fff;font-size:12px;flex:0 0 auto">
+ <span style="flex:1;min-width:0">Pour une lecture plus fluide, ouvrez ALBERT-KA dans Google Chrome.</span>
+ <button type="button" onclick="window.akOpenInChrome()" style="flex:0 0 auto;padding:9px 12px;border:0;border-radius:10px;background:#f5c84c;color:#101827;font-weight:800">Ouvrir dans Chrome</button>
+</div>
 <section id="feedCreatorSearchPanel" class="card hidden ak-search-panel" aria-label="Rechercher un profil"><div id="feedSearchNotice" class="notice hidden" role="status"></div><div class="ak-panel-heading"><div><small>ALBERT-KA · RECHERCHE</small><h2>Retrouver un profil</h2></div><button type="button" class="secondary" onclick="closeFeedCreatorSearchPanel()">← Retour au fil</button></div><p class="small muted">Saisissez le nom ou le prénom du créateur pour retrouver ses vidéos.</p><form id="feedCreatorSearch" role="search" onsubmit="return false"><input id="feedCreatorSearchInput" type="search" autocomplete="off" maxlength="80" placeholder="⌕ Rechercher un auteur…" aria-label="Rechercher les vidéos d’un auteur"><button type="button" id="feedCreatorSearchButton">Rechercher</button></form><div id="feedCreatorSearchResults" class="feed-creator-search-results" aria-live="polite"></div></section>
 <div id="installNotice" class="install-notice hidden" role="status" aria-live="polite"><span class="install-notice-text">Installer ALBERT-KA sur ce téléphone</span><button type="button" class="install-notice-action" onclick="installApp()">Installer</button><button type="button" class="install-notice-close" aria-label="Fermer" onclick="dismissInstallNotice()">×</button></div>
 <div id="celebrationTicker" class="celebration-ticker" role="region" aria-label="Types de célébrations autorisées">
@@ -360,7 +364,7 @@
   var localTus=document.createElement('script');localTus.src='./tus-local.js?v=1';localTus.async=true;
   localTus.onload=function(){finishTus(window.tus)};localTus.onerror=function(){console.warn('Module TUS indisponible temporairement');finishTus(null)};
   setTimeout(function(){finishTus(window.tus)},10000);document.head.appendChild(localTus);
-  var app=document.createElement('script');app.src='./app.js?v=110';app.async=false;
+  var app=document.createElement('script');app.src='./app.js?v=111';app.async=false;
   var appTimer=setTimeout(function(){showBootError('Le programme principal ne répond pas après 12 secondes.')},12000);
   app.onload=function(){clearTimeout(appTimer)};app.onerror=function(){clearTimeout(appTimer);showBootError('Impossible de charger le programme principal.')};
   document.head.appendChild(app);
@@ -417,7 +421,7 @@
   console.info('ALBERT-KA : mise à jour en arrière-plan, sans rechargement.');
  });
  window.addEventListener('load',function(){
-  navigator.serviceWorker.register('./sw.js?v=120',{updateViaCache:'none'}).then(function(reg){
+  navigator.serviceWorker.register('./sw.js?v=121',{updateViaCache:'none'}).then(function(reg){
    watchRegistration(reg);
    reg.update().catch(function(){});
    // Vérifie fréquemment les nouvelles versions, sans demander à l'utilisateur de recharger.
