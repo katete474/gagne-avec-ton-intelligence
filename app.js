@@ -2138,7 +2138,7 @@ if('serviceWorker' in navigator){
  });
  window.addEventListener('load',async()=>{
   try{
-   const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+   const registration=await navigator.serviceWorker.register('./sw.js?v=111',{updateViaCache:'none'});
    await registration.update().catch(()=>{});
    // Vérification légère à l'ouverture, au retour dans l'app et après reconnexion.
    setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)registration.update().catch(()=>{})},15*60*1000);
