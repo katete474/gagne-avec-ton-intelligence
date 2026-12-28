@@ -1604,6 +1604,25 @@ window.openAkSharePanel=(videoId=null)=>{
  $('akSharePanel')?.classList.remove('hidden');$('akShareNotice')?.classList.add('hidden')
 };
 window.closeAkSharePanel=()=>{leaveAkExclusivePanel('akSharePanel');akShareTargetUrl='https://katete474.github.io/gagne-avec-ton-intelligence/';akShareTargetTitle='ALBERT-KA'};
+window.openAkSupportPanel=()=>{
+ enterAkExclusivePanel('akSupportPanel');
+ $('akSharePanel')?.classList.add('hidden');$('akMusicPanel')?.classList.add('hidden');
+ const field=$('akSupportMessage');if(field)field.value='';
+ $('akSupportNotice')?.classList.add('hidden');
+ try{window.startBirthdayMusic?.()}catch(error){console.info('Musique d’assistance indisponible',error)}
+ setTimeout(()=> $('akSupportMessage')?.focus(),180);
+};
+window.closeAkSupportPanel=()=>leaveAkExclusivePanel('akSupportPanel');
+window.sendAkSupportMessage=()=>{
+ const field=$('akSupportMessage'),notice=$('akSupportNotice'),message=String(field?.value||'').trim();
+ if(!message){if(notice){notice.textContent='Veuillez décrire votre problème avant l’envoi.';notice.classList.remove('hidden');notice.classList.add('feed-error')}field?.focus();return}
+ const supportNumber='243816419442';
+ const body='Bonjour ALBERT-KA, je vous contacte depuis l’application pour signaler un problème.\n\n'+message+'\n\nApplication : https://katete474.github.io/gagne-avec-ton-intelligence/';
+ const url='https://wa.me/'+supportNumber+'?text='+encodeURIComponent(body);
+ // Le visiteur confirme lui-même l'envoi dans WhatsApp.
+ window.open(url,'_blank','noopener,noreferrer');
+ if(notice){notice.textContent='WhatsApp est en cours d’ouverture. Vérifiez votre message puis appuyez sur Envoyer.';notice.classList.remove('hidden');notice.classList.remove('feed-error')}
+};
 window.openAkMusicPanel=()=>{enterAkExclusivePanel('akMusicPanel');$('akSharePanel')?.classList.add('hidden')};
 window.closeAkMusicPanel=()=>{leaveAkExclusivePanel('akMusicPanel')};
 window.copyAkAppLink=async()=>{const url=akShareTargetUrl;try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);else{const field=document.createElement('textarea');field.value=url;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw new Error('Copie non autorisée par le navigateur.')}showMsg('akShareNotice','Lien copié. Vous pouvez le coller dans WhatsApp ou ailleurs.')}catch(e){showMsg('akShareNotice','Copie impossible : '+e.message,true)}};
