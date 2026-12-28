@@ -1,0 +1,27 @@
+name: ALBERT-KA fast search validation
+on:
+  push:
+    branches:
+      - ak-fast-profile-search-20261228
+  pull_request:
+    branches:
+      - Gagne-avec-ton-inteligence.com
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check browser scripts
+        run: |
+          node --check app.js
+          node --check sw.js
+      - name: Check optimized profile search
+        run: |
+          grep -q 'creatorProfileSearchCache=new Map' app.js
+          grep -q 'setTimeout(()=>window.searchExistingCreatorProfiles(method),450)' app.js
+          ! grep -q 'const pageSize = 500' app.js
+          grep -q 'app.js?v=109' index.html
+          grep -q 'albertka-stream-seo-v124' sw.js
