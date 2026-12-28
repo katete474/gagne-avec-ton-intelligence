@@ -699,6 +699,16 @@ function submitVideo(){
    // La nouvelle publication sera ajoutée discrètement par le mécanisme feed_since.
    syncNewPublishedVideosSilently().catch(error=>console.warn('Synchronisation silencieuse après publication :',error));
    showSubmitToast(isSimplePhoto?'Votre photo simple a été publiée avec succès !':isPhotoPublication?'Votre photo avec la musique ALBERT-KA a été publiée avec succès !':'Votre vidéo a été envoyée avec succès !');
+   // Garder une action immédiate pour retirer sa publication si l'auteur constate une erreur.
+   const publishedToast=$('submitToast'),publishedId=String(publication.data.video.id);
+   if(publishedToast){
+    if(window.submitToastTimer)clearTimeout(window.submitToastTimer);
+    window.submitToastTimer=setTimeout(()=>{publishedToast.style.opacity='0';setTimeout(()=>publishedToast.remove(),250)},12000);
+    const removeButton=document.createElement('button');removeButton.type='button';removeButton.textContent='Supprimer cette publication';
+    removeButton.style.cssText='display:block;margin:10px auto 0;padding:9px 14px;border-radius:10px;border:1px solid #ffd2d2;background:#7d2430;color:#fff;font-weight:800';
+    removeButton.addEventListener('click',()=>window.deleteMyPublication(publishedId));
+    publishedToast.appendChild(removeButton);
+   }
   }catch(error){
    if(activeSubmissionId)akRecordPublicationEvent({submission_id:activeSubmissionId,event_type:'failed',media_type:isSimplePhoto?'photo':'video',mime_type:akNormalizeMediaMime(file)||null,file_size_bytes:file.size,duration_seconds:duration||null,error_code:error?.status||error?.name||'submission_error',error_message:error?.message||'publication impossible'});
    setAkUploadProgress(transferCompleted?99:akUploadDisplayedPercent,'error','Échec : '+(error.message||'publication impossible'));
