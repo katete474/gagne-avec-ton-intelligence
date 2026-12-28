@@ -39,7 +39,7 @@
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.svg">
-<link rel="stylesheet" href="./app.css?v=34">
+<link rel="stylesheet" href="./app.css?v=35">
 <title>ALBERT-KA — Application des vidéos</title>
 </head>
 <body>
@@ -61,6 +61,19 @@
   <div class="ak-splash-trust"><span>✓ Accès gratuit</span><span>✓ Vidéos et photos</span><span>✓ Partage facile</span></div>
   <div class="ak-splash-loader"><span></span></div>
   <small class="ak-splash-loading-text">Votre fil de célébrations se prépare…</small>
+ </div>
+</div>
+<div id="akWelcomeScreen" class="ak-welcome-screen" aria-label="Bienvenue dans ALBERT-KA" aria-hidden="true">
+ <div class="ak-welcome-glow ak-welcome-glow-one"></div><div class="ak-welcome-glow ak-welcome-glow-two"></div>
+ <div class="ak-welcome-content">
+  <div class="ak-welcome-sparkles" aria-hidden="true">✦　✧　✦</div>
+  <div class="ak-welcome-logo">AK</div>
+  <div class="ak-welcome-kicker">HEUREUX DE VOUS ACCUEILLIR</div>
+  <h1>Bienvenue chez<br><span>ALBERT-KA</span></h1>
+  <p>Votre espace de partage, de joie et de belles célébrations.</p>
+  <div class="ak-welcome-divider"><span></span><b>♥</b><span></span></div>
+  <div class="ak-welcome-footer">Chaque fête mérite d’être partagée.</div>
+  <div class="ak-welcome-dots" aria-hidden="true"><i></i><i></i><i></i></div>
  </div>
 </div>
 <script>
@@ -335,7 +348,7 @@
   var localTus=document.createElement('script');localTus.src='./tus-local.js?v=1';localTus.async=true;
   localTus.onload=function(){finishTus(window.tus)};localTus.onerror=function(){console.warn('Module TUS indisponible temporairement');finishTus(null)};
   setTimeout(function(){finishTus(window.tus)},10000);document.head.appendChild(localTus);
-  var app=document.createElement('script');app.src='./app.js?v=96';app.async=false;
+  var app=document.createElement('script');app.src='./app.js?v=97';app.async=false;
   var appTimer=setTimeout(function(){showBootError('Le programme principal ne répond pas après 12 secondes.')},12000);
   app.onload=function(){clearTimeout(appTimer)};app.onerror=function(){clearTimeout(appTimer);showBootError('Impossible de charger le programme principal.')};
   document.head.appendChild(app);
@@ -392,7 +405,7 @@
   console.info('ALBERT-KA : mise à jour en arrière-plan, sans rechargement.');
  });
  window.addEventListener('load',function(){
-  navigator.serviceWorker.register('./sw.js?v=109',{updateViaCache:'none'}).then(function(reg){
+  navigator.serviceWorker.register('./sw.js?v=110',{updateViaCache:'none'}).then(function(reg){
    watchRegistration(reg);
    reg.update().catch(function(){});
    // Vérifie fréquemment les nouvelles versions, sans demander à l'utilisateur de recharger.
