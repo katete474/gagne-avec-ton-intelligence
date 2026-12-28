@@ -2191,7 +2191,13 @@ async function loadStats(){
 }
 let adminRequestId=0;
 window.adminTab=async(tab,btn)=>{const requestId=++adminRequestId;activeTab=tab;document.querySelectorAll('#adminPanel .tabs button').forEach(b=>b.classList.toggle('active',b.getAttribute('onclick')?.includes("'"+tab+"'")));if(btn)btn.classList.add('active');const z=$('adminContent');z.textContent='Chargement…';if(!isAdmin)return z.textContent='Accès refusé.';
-if(tab==='opens'){const {data,error}=await db.rpc('admin_daily_open_stats');if(error)return z.textContent='Statistiques indisponibles : '+error.message;const counts=new Map((data||[]).map(x=>[String(x.jour).slice(0,10),Number(x.nombre_appareils)]));const today=localDayKey();const totalToday=counts.get(today)||0;const options=(data||[]).map(x=>{const k=String(x.jour).slice(0,10);return '<option value="'+k+'" '+(k===today?'selected':'')+'>'+new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'</option>'}).join('');const rows=(data||[]).map(x=>{const k=String(x.jour).slice(0,10);return '<div class="item"><b>'+new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'</b><p class="small muted">Téléphones distincts : <strong style="color:var(--gold)">'+Number(x.nombre_appareils)+'</strong></p></div>'}).join('');z.innerHTML='<h3>Fréquentation quotidienne</h3><p class="small muted">Un téléphone est compté une seule fois par journée. La journée est clôturée à 23 h (heure locale) ; les statistiques précédentes restent conservées.</p><div class="stat" style="margin:10px 0"><b>'+totalToday+'</b><span class="small muted">Téléphones pour la journée en cours</span></div><label for="adminOpenDate">Consulter une journée précise</label><select id="adminOpenDate" class="field" onchange="adminShowOpenDate(this.value)"><option value="'+today+'">Journée en cours · '+today+'</option>'+options+'</select><div id="adminOpenDateResult" class="notice">Chargement…</div><h3 style="margin-top:18px">Historique complet</h3><div>'+ (rows||'<p>Aucune journée enregistrée.</p>') +'</div><button class="secondary" onclick="adminTab(\'opens\',this)">Actualiser</button>';window.adminOpenCounts=Object.fromEntries(counts);window.adminShowOpenDate(today);}
+if(tab==='opens'){const {data,error}=await db.rpc('admin_daily_open_stats');if(error)return z.textContent='Statistiques indisponibles : '+error.message;const counts=new Map((data||[]).map(x=>[String(x.jour).slice(0,10),Number(x.nombre_appareils)]));const today=localDayKey();const totalToday=counts.get(today)||0;const options=(data||[]).map(x=>{const k=String(x.jour).slice(0,10);return '<option value="'+k+'" '+(k===today?'selected':'')+'>'+new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'</option>'}).join('');const rows=(data||[]).map(x=>{const k=String(x.jour).slice(0,10);return '<div class="item"><b>'+new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'</b><p class="small muted">Téléphones distincts : <strong style="color:var(--gold)">'+Number(x.nombre_appareils)+'</strong></p></div>'}).join('');z.innerHTML='<h3>Fréquentation quotidienne</h3><p class="small muted">Un téléphone est compté une seule fois par journée. La journée est clôturée à 23 h (heure locale) ; les statistiques précédentes restent conservées.</p><div class="stat" style="margin:10px 0"><b>'+totalToday+'</b><span class="small muted">Téléphones pour la journée en cours</span></div><label for="adminOpenDate">Consulter une journée précise</label><select id="adminOpenDate" class="field" onchange="adminShowOpenDate(this.value)"><option value="'+today+'">Journée en cours · '+today+'</option>'+options+'</select><div id="adminOpenDateResult" class="notice">Chargement…</div><h3 style="margin-top:18px">Historique complet</h3><div>'+ (rows||'<p>Aucune journée enregistrée.</p>') +'</div><button class="secondary" onclick="adminTab(\'opens\',this)">Actualiser</button>';window.adminOpenCounts=Object.fromEntries(counts);window.adminShowOpenDate(today);
+ const {data:recentVisits, error:recentVisitsError}=await db.rpc('admin_recent_app_visits',{p_limit:40});
+ if(!recentVisitsError){
+  const visitRows=(recentVisits||[]).map(v=>'<div class="item"><b>'+esc(v.browser_name||'Navigateur inconnu')+(v.in_app_browser?' · navigateur intégré':'')+'</b><p class="small muted">'+new Date(v.visited_at).toLocaleString('fr-FR')+' · '+(v.entry_type==='video_link'?'Lien vidéo':'Page d’accueil')+(v.referrer_host?' · provenance : '+esc(v.referrer_host):' · accès direct')+'</p></div>').join('');
+  $('adminContent').insertAdjacentHTML('beforeend','<h3 style="margin-top:18px">Dernières ouvertures · navigateur détecté</h3><p class="small muted">Les 40 visites les plus récentes enregistrées sur ALBERT-KA.</p>'+(visitRows||'<p>Aucune visite détaillée enregistrée pour le moment.</p>'));
+ }else console.warn('Détails des visites indisponibles',recentVisitsError.message);
+}
 else if(tab==='payments'){const {data,error}=await db.from('demandes_paiement').select('*').order('created_at',{ascending:false}).limit(100);if(error)return z.textContent=error.message;z.innerHTML='<h3>Demandes de paiement</h3>'+(data.length?data.map(p=>'<div class="item"><b>'+money(p.montant_fc)+'</b> · '+esc(p.operateur)+'<p class="small">Nom : '+esc(p.nom_payeur||'—')+'<br>Téléphone : '+esc(p.telephone_payeur||'—')+'<br>Durée : '+esc(p.duree_secondes||'—')+' secondes<br>Référence : '+esc(p.reference_transaction||'—')+'<br>Capture : '+(p.preuve_path?'<button class="secondary" onclick="openPaymentProof(\''+p.preuve_path+'\')">Voir la capture</button>':'<span class="error">Absente</span>')+'<br>État : <b>'+esc(p.statut)+'</b><br>Reçu le : '+new Date(p.created_at).toLocaleString('fr-FR')+'</p><div class="row">'+(p.statut==='en_attente'?'<button onclick="paymentStatus(\''+p.id+'\',\'valide\')">Valider et publier</button><button class="danger" onclick="paymentStatus(\''+p.id+'\',\'refuse\')">Refuser</button>':'<span class="muted small">Demande traitée</span>')+'</div></div>').join(''):'<p>Aucune demande.</p>')}
 else if(tab==='videos'){
  const {data,error}=await db.from('videos').select('id,titre,description,fichier_path,miniature_path,categorie,statut,duree_secondes,created_at,nom_createur,createur_id,createurs!videos_createur_id_fkey(id,nom_affiche,avatar_url)').order('created_at',{ascending:false}).limit(100);
@@ -2530,10 +2536,37 @@ startPublishedVideosSync();
 // Elle est suspendue lorsque l'application est masquée, hors ligne ou en mode économie de données.
 
 async function recordDailyAppOpen(){try{const {data:{session}}=await db.auth.getSession();const user=session?.user;if(!user?.is_anonymous)return;const {error}=await db.from('ouvertures_quotidiennes').insert({visitor_id:user.id,jour:localDayKey()});if(error&&error.code!=='23505')console.warn('Ouverture quotidienne non enregistrée',error.message)}catch(e){console.warn('Comptage quotidien indisponible',e)}}
+function akBrowserContext(){
+ const ua=String(navigator.userAgent||'');
+ const low=ua.toLowerCase();
+ let browser='Navigateur inconnu',inside=false;
+ if(/FBAN|FBAV|FB_IAB|FB4A|FB_IOS/i.test(ua)){browser='Facebook';inside=true}
+ else if(/Instagram/i.test(ua)){browser='Instagram';inside=true}
+ else if(/TikTok/i.test(ua)){browser='TikTok';inside=true}
+ else if(/WhatsApp/i.test(ua)){browser='WhatsApp';inside=true}
+ else if(/Line\//i.test(ua)){browser='LINE';inside=true}
+ else if(/Edg\//i.test(ua))browser='Microsoft Edge';
+ else if(/SamsungBrowser/i.test(ua))browser='Samsung Internet';
+ else if(/OPR\//i.test(ua))browser='Opera';
+ else if(/Firefox\//i.test(ua))browser='Firefox';
+ else if(/CriOS\//i.test(ua))browser='Chrome (iOS)';
+ else if(/Chrome\//i.test(ua))browser='Chrome';
+ else if(/Safari\//i.test(ua))browser='Safari';
+ const referrerHost=(()=>{try{return document.referrer?new URL(document.referrer).hostname.slice(0,120):''}catch(_){return ''}})();
+ return {browser_name:browser,in_app_browser:inside,user_agent:ua.slice(0,350),referrer_host:referrerHost||null,entry_type:new URLSearchParams(location.search).has('video')?'video_link':'home'};
+}
+async function recordAppVisit(){
+ try{
+  const {data:{session}}=await db.auth.getSession();const user=session?.user;if(!user?.is_anonymous)return;
+  const context=akBrowserContext();
+  const {error}=await db.from('albertka_app_visits').insert({visitor_id:user.id,...context});
+  if(error)console.warn('Visite ALBERT-KA non enregistrée',error.message);
+ }catch(e){console.warn('Suivi de visite indisponible',e)}
+}
 function scheduleDailyOpenRollover(){const now=new Date(),next=new Date(now);next.setHours(23,0,0,0);if(next<=now)next.setDate(next.getDate()+1);setTimeout(async()=>{await recordDailyAppOpen();scheduleDailyOpenRollover()},Math.max(1000,next-now+1200))}
 scheduleDailyOpenRollover();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)recordDailyAppOpen()});
-ensureVisitorSession().then(recordDailyAppOpen).catch(e=>console.warn('Session visiteur indisponible',e));
+ensureVisitorSession().then(async()=>{await recordDailyAppOpen();await recordAppVisit()}).catch(e=>console.warn('Session visiteur indisponible',e));
 loadSettings().catch(e=>console.warn('Paramètres indisponibles',e));
 window.addEventListener('online',()=>{if(!feedLoading&&!feedFinished&&feedOffset===0)scheduleFeedRetry()});
 const syncNetworkInfo=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
