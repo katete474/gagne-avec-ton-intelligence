@@ -546,7 +546,7 @@ async function uploadVideoReliably(file,filePath){
      upload.start();
     }catch(error){reject(error)}
    });
-   setAkUploadProgress(99,'uploading','Fichier transféré · confirmation de la publication');
+   setAkUploadProgress(100,'done','Transfert du fichier terminé avec succès · enregistrement de la publication en cours');
    return {path:filePath};
   }catch(error){
    const status=akTusHttpStatus(error);
@@ -646,7 +646,7 @@ async function invokePublicationReliably(payload){
   try{retryAfter=Number(err?.context?.headers?.get?.('Retry-After')||0)*1000}catch(_){}
   const wait=Math.min(30000,Math.max(retryAfter,Math.min(30000,Math.max(2500,attempt*3000))));
   const detail=status>=500?'Le serveur ALBERT-KA est momentanément indisponible (HTTP '+status+').':(err.message||'Connexion au serveur interrompue.');
-  setAkUploadProgress(99,'uploading',detail+' Nouvelle tentative '+attempt+'/'+maxRetries+' dans '+Math.ceil(wait/1000)+' s.');
+  setAkUploadProgress(100,'done','Fichier transféré à 100 % · confirmation de publication : '+detail+' Nouvelle tentative '+attempt+'/'+maxRetries+' dans '+Math.ceil(wait/1000)+' s.');
   showSubmitToast('Votre fichier est transféré. ALBERT-KA vérifie la publication automatiquement ('+attempt+'/'+maxRetries+').',true);
   await new Promise(resolve=>setTimeout(resolve,wait));
  }
@@ -703,17 +703,19 @@ function submitVideo(){
    }
    const clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await uploadVideoReliably(file,filePath);transferCompleted=true;
-   const miniaturePath=isSimplePhoto?null:await createAndUploadVideoThumbnail(file,videoId);
+   // La miniature est facultative : elle ne doit jamais retarder la confirmation de la publication.
+   const miniaturePath=null;
    akRecordPublicationEvent({submission_id:videoId,event_type:'upload_succeeded',media_type:isSimplePhoto?'photo':'video',mime_type:akNormalizeMediaMime(file)||null,file_size_bytes:file.size,duration_seconds:duration||null});
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
    const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,lookup_method:'name',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,miniature_path:miniaturePath,categorie:category,duree_secondes:duration,facebook_consent:$('facebookShareConsent').checked,social_consent:$('facebookShareConsent').checked});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
    if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
    akRecordPublicationEvent({submission_id:videoId,event_type:'published',media_type:isSimplePhoto?'photo':'video',mime_type:akNormalizeMediaMime(file)||null,file_size_bytes:file.size,duration_seconds:duration||null});
-   setAkUploadProgress(100,'done','Publication réussie');hideAkUploadProgress(2200);
+   setAkUploadProgress(100,'done','Publication confirmée · les partages Facebook, Instagram et TikTok continuent en arrière-plan');hideAkUploadProgress(3500);
    $('videoCaption').value='';$('facebookShareConsent').checked=false;$('videoFile').value='';$('cameraCaptureFile').value='';if($('newCreatorAvatarFile'))$('newCreatorAvatarFile').value='';if($('celebrationPhotoFile'))$('celebrationPhotoFile').value='';if($('submitPhotoBtn'))$('submitPhotoBtn').classList.add('hidden');if($('photoReadyMsg'))$('photoReadyMsg').classList.add('hidden');if($('choosePhotoBtn'))$('choosePhotoBtn').textContent='🖼️ Ajouter une photo';celebrationPhotoReady=false;resetCreatorSubmitMode();
    selectedVideoFile=null;videoDuration=0;$('durationBox').classList.add('hidden');
    $('submitMsg').classList.add('hidden');
+   if(!isSimplePhoto&&!akLowMemoryDevice()){createAndUploadVideoThumbnail(file,videoId).then(path=>{if(path)return db.functions.invoke('albertka-creator-space',{body:{action:'attach_thumbnail',video_id:videoId,miniature_path:path}})}).then(result=>{if(result?.error||result?.data?.error)console.warn('Miniature différée non associée :',result?.data?.error||result?.error?.message||'')}).catch(error=>console.warn('Miniature différée indisponible :',error?.message||error));}
    // Synchronisation silencieuse : ne jamais vider/recharger le fil ni interrompre le lecteur actif.
    // La nouvelle publication sera ajoutée discrètement par le mécanisme feed_since.
    syncNewPublishedVideosSilently().catch(error=>console.warn('Synchronisation silencieuse après publication :',error));
@@ -730,7 +732,7 @@ function submitVideo(){
    }
   }catch(error){
    if(activeSubmissionId)akRecordPublicationEvent({submission_id:activeSubmissionId,event_type:'failed',media_type:isSimplePhoto?'photo':'video',mime_type:akNormalizeMediaMime(file)||null,file_size_bytes:file.size,duration_seconds:duration||null,error_code:error?.status||error?.name||'submission_error',error_message:error?.message||'publication impossible'});
-   setAkUploadProgress(transferCompleted?99:akUploadDisplayedPercent,'error','Échec : '+(error.message||'publication impossible'));
+   setAkUploadProgress(transferCompleted?100:akUploadDisplayedPercent,'error',transferCompleted?'Fichier transféré avec succès, mais enregistrement de la publication non confirmé : '+(error.message||'erreur inconnue'):'Échec du transfert : '+(error.message||'publication impossible'));
    console.error('Soumission vidéo échouée :',error);
    document.body.classList.add('ak-submit-open');pauseFeedForSubmit();$('submitCard').classList.remove('hidden');window.startBirthdayMusic?.();
    showSubmitToast('Échec de l’envoi : '+(error.message||'Veuillez réessayer.'),true);
