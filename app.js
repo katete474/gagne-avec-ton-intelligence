@@ -1755,7 +1755,7 @@ window.loadVisitorPrivateThread=async()=>{const box=$('privateVisitorThread');tr
 
 let visitorSessionPromise=null;
 async function ensureVisitorSession(){if(visitorSessionPromise)return visitorSessionPromise;const task=(async()=>{let {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;if(session?.user?.is_anonymous===true)return session;if(session){const {error:outError}=await db.auth.signOut();if(outError)throw outError}const {data,error}=await db.auth.signInAnonymously();if(error)throw error;if(!data?.session?.user?.is_anonymous)throw new Error('Impossible de créer une session visiteur anonyme. Vérifiez le fournisseur Anonyme dans Supabase.');return data.session})();visitorSessionPromise=task;try{return await task}finally{if(visitorSessionPromise===task)visitorSessionPromise=null}}
-async function checkAdmin(){const {data:{session}}=await db.auth.getSession();const u=session?.user;if(!u)return false;const {data,error}=await db.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();if(error||!data)return false;adminUser=u;return true}
+async function checkAdmin(){const {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;const u=session?.user;if(!u)return false;const {data,error}=await db.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();if(error)throw error;if(!data)return false;adminUser=u;return true}}=await db.auth.getSession();const u=session?.user;if(!u)return false;const {data,error}=await db.from('admins').select('user_id').eq('user_id',u.id).maybeSingle();if(error||!data)return false;adminUser=u;return true}
 const ACTIVE_CREATOR_PROFILE_KEY='albertka_active_creator_profile_v1';
 function getActiveCreatorProfile(){try{return JSON.parse(localStorage.getItem(ACTIVE_CREATOR_PROFILE_KEY)||'null')}catch(_){return null}}
 const akHeaderCreatorCache=new Map();
@@ -2168,14 +2168,7 @@ document.addEventListener('play',event=>{
  const v=event.target;
  if(v instanceof HTMLVideoElement&&v!==window.birthdayAudio&&!$('adminCard')?.classList.contains('hidden'))v.pause();
 },true);
-window.openAdmin=()=>{
- pauseAllVideosForAdmin();
- document.body.classList.add('admin-open');
- $('adminCard').classList.remove('hidden');
- $('adminCard').scrollTop=0;
- window.startBirthdayMusic?.();
- restoreAdmin();
-};
+window.openAdmin=async()=>{pauseAllVideosForAdmin();document.body.classList.add('admin-open');$('adminCard').classList.remove('hidden');$('adminCard').scrollTop=0;window.startBirthdayMusic?.();try{await restoreAdmin()}catch(error){console.warn('Vérification administrateur différée :',error?.message||error);if(!isAdmin){$('adminLogin').classList.remove('hidden');$('adminPanel').classList.add('hidden')}}};
 window.closeAdmin=()=>{
  document.querySelectorAll('#adminContent video').forEach(v=>{try{v.pause();v.removeAttribute('src');v.load()}catch(_){}});
  $('adminCard').classList.add('hidden');
@@ -2188,10 +2181,10 @@ window.closeAdmin=()=>{
  }
 };
 async function callAdminPin(action,pin,activation_code){await ensureVisitorSession();const {data,error}=await db.functions.invoke('albertka-admin-pin',{body:{action,pin,activation_code}});if(error)throw error;if(data?.error)throw new Error(data.error);if(!data?.ok)throw new Error('Réponse serveur invalide.')}
-window.adminPinLogin=async()=>{const pin=$('adminPin').value.trim();if(!/^\d{4}$/.test(pin))return showMsg('adminMsg','Entrez votre PIN à 4 chiffres.',true);try{await callAdminPin('login',pin);$('adminPin').value='';await restoreAdmin();if(!isAdmin)throw new Error('Droits administrateur non confirmés.')}catch(e){showMsg('adminMsg',e.message||'Connexion impossible.',true)}};
+let adminPinLoginBusy=false;window.adminPinLogin=async()=>{if(adminPinLoginBusy)return;const pin=$('adminPin').value.trim();if(!/^\d{4}$/.test(pin))return showMsg('adminMsg','Entrez votre PIN à 4 chiffres.',true);adminPinLoginBusy=true;const button=document.querySelector('#adminLogin button[onclick="adminPinLogin()"]');if(button)button.disabled=true;try{await callAdminPin('login',pin);$('adminPin').value='';const ok=await restoreAdmin();if(!ok||!isAdmin)throw new Error('Droits administrateur non confirmés.');$('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');$('adminCard').classList.remove('hidden');document.body.classList.add('admin-open')}catch(e){showMsg('adminMsg',e.message||'Connexion impossible.',true)}finally{adminPinLoginBusy=false;if(button)button.disabled=false}};
 window.adminPinSetup=async()=>{const token=$('adminActivation').value.trim(),pin=$('adminPinNew').value.trim(),confirm=$('adminPinConfirm').value.trim();if(!token)return showMsg('adminMsg','Saisissez le code d’activation.',true);if(!/^\d{4}$/.test(pin))return showMsg('adminMsg','Le PIN doit contenir exactement 4 chiffres.',true);if(pin!==confirm)return showMsg('adminMsg','Les deux PIN ne correspondent pas.',true);try{await callAdminPin('setup',pin,token);$('adminActivation').value='';$('adminPinNew').value='';$('adminPinConfirm').value='';showMsg('adminMsg','Administration activée. Votre PIN est enregistré de manière sécurisée.');await restoreAdmin()}catch(e){showMsg('adminMsg',e.message||'Activation impossible.',true)}};
 window.adminLogout=async()=>{adminRequestId++;await db.auth.signOut();adminUser=null;isAdmin=false;$('adminPanel').classList.add('hidden');$('adminLogin').classList.remove('hidden');$('adminPin').value='';closeAdmin()};
-async function restoreAdmin(){const panelWasHidden=$('adminPanel').classList.contains('hidden');const {data:{session}}=await db.auth.getSession();if(!session){isAdmin=false;return}const ok=await checkAdmin();if(ok){isAdmin=true;$('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');await loadStats();if(panelWasHidden){activeTab='videos';await adminTab('videos',document.querySelector('#adminPanel .tabs button'))}}else{isAdmin=false;$('adminPanel').classList.add('hidden');$('adminLogin').classList.remove('hidden')}}
+let adminRestorePromise=null;async function restoreAdmin(){if(adminRestorePromise)return adminRestorePromise;const task=(async()=>{const panelWasHidden=$('adminPanel').classList.contains('hidden');const {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;if(!session){isAdmin=false;$('adminPanel').classList.add('hidden');$('adminLogin').classList.remove('hidden');return false}let ok=false;try{ok=await checkAdmin()}catch(error){console.warn('Contrôle administrateur momentanément indisponible :',error?.message||error);if(isAdmin){$('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');return true}throw error}if(ok){isAdmin=true;$('adminLogin').classList.add('hidden');$('adminPanel').classList.remove('hidden');try{await loadStats()}catch(error){console.warn('Actualisation des statistiques différée :',error?.message||error)}if(panelWasHidden){activeTab='videos';await adminTab('videos',document.querySelector('#adminPanel .tabs button'))}return true}isAdmin=false;$('adminPanel').classList.add('hidden');$('adminLogin').classList.remove('hidden');return false})();adminRestorePromise=task;try{return await task}finally{if(adminRestorePromise===task)adminRestorePromise=null}}
 function localDayKey(date=new Date()){const bucket=new Date(date);if(bucket.getHours()>=23)bucket.setDate(bucket.getDate()+1);const y=bucket.getFullYear(),m=String(bucket.getMonth()+1).padStart(2,'0'),d=String(bucket.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
 async function adminUsersRequest(action,payload={}){const {data,error}=await db.functions.invoke('albertka-admin-users',{body:{action,...payload}});if(error){let message=error.message;try{const j=await error.context?.json();if(j?.error)message=j.error}catch(_){}throw new Error(data?.error||message)}if(data?.error)throw new Error(data.error);return data||{}}
 async function loadStats(){
@@ -2513,7 +2506,7 @@ function showNewPublishedNotice(){
 // Filet de sécurité : récupère aussi les nouvelles publications si le temps réel est indisponible.
 // Le polling de secours est centralisé dans scheduleSilentVideoSync (60 s).
 // Il ajoute les publications en bas du fil et ne déclenche jamais loadFeed().
-db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden'))return;restoreAdmin()},250)}});
+db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'){setTimeout(()=>{if($('adminCard').classList.contains('hidden')||adminPinLoginBusy)return;restoreAdmin().catch(error=>console.warn('Session administrateur conservée pendant une vérification réseau :',error?.message||error))},500)}});
 // Le fil public ne dépend pas de la création de session visiteur ni des paramètres de paiement.
 window.__akSplashActive=!!document.getElementById('akLaunchSplash');
 const initialFeedElement=document.getElementById('feed');
