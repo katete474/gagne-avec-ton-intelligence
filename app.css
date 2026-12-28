@@ -758,3 +758,32 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 .ak-first-swipe-hint.ak-hint-dismissed{opacity:0;visibility:hidden}
 @keyframes akFingerSwipe{0%,100%{transform:translateY(13px)}50%{transform:translateY(-17px)}}
 @media(prefers-reduced-motion:reduce){.ak-swipe-finger{animation:none}}
+
+
+/* Nouvelle page de présentation ALBERT-KA : accueil promotionnel, mobile-first. */
+#akLaunchSplash{overflow-y:auto;align-items:center;background:radial-gradient(ellipse at 50% 0%,#34547d 0%,#142744 34%,#081326 72%,#050914 100%)!important}
+#akLaunchSplash:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 22%,#ffd16624 0 2px,transparent 3px),radial-gradient(circle at 88% 31%,#73dce433 0 2px,transparent 3px),radial-gradient(circle at 18% 76%,#ffffff22 0 2px,transparent 3px);background-size:150px 150px,190px 190px,230px 230px}
+.ak-splash-content{position:relative;z-index:1;width:min(100%,490px);gap:15px;padding:12px 0 18px}
+.ak-splash-topline{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#dce8fa;font-size:9px;font-weight:900;letter-spacing:1.1px}
+.ak-splash-free{padding:6px 9px;border:1px solid #80e6b088;border-radius:20px;background:#80e6b018;color:#9df0c3;letter-spacing:.6px}
+.ak-splash-brandmark{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 2px;text-align:left}
+.ak-splash-logo{width:64px;height:64px;flex:0 0 64px;border:2px solid #ffe7a6;border-radius:19px;background:linear-gradient(145deg,#fff0b5,#e6a52d);color:#172238;font-size:32px;box-shadow:0 10px 32px #0006,0 0 28px #ffd16635}
+.ak-splash-brand{font-size:25px;line-height:1.1;letter-spacing:1.7px}
+.ak-splash-brandmark small{display:block;margin-top:5px;color:#b8c9df;font-size:9px;font-weight:850;letter-spacing:2px}
+.ak-splash-hero{width:100%;padding:21px 17px 19px;border:1px solid #ffffff24;border-radius:23px;background:linear-gradient(145deg,#ffffff14,#ffffff05);box-shadow:0 18px 45px #0003;text-align:left}
+.ak-splash-eyebrow{color:#ffdf88;font-size:9px;font-weight:950;letter-spacing:1.05px;line-height:1.5}
+.ak-splash-content h1{margin:11px 0 10px;font-size:clamp(29px,7.5vw,39px);line-height:1.08;letter-spacing:-1.1px}
+.ak-splash-content h1 span{color:#ffdc7c}
+.ak-splash-content p{max-width:410px;color:#e0e9f7;font-size:13px;line-height:1.6}
+.ak-splash-celebrations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%}
+.ak-splash-celebrations span{padding:10px 8px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff0b;color:#f7f9ff;font-size:11px;font-weight:800;text-align:center}
+.ak-splash-actions{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:2px}
+.ak-splash-actions button{width:100%;min-height:48px;padding:12px;border-radius:13px;font-size:12px;font-weight:950;letter-spacing:.25px}
+.ak-splash-primary{background:linear-gradient(110deg,#ffe89d,#f2bb48)!important;color:#172238!important;box-shadow:0 7px 20px #f4bd4c35}
+.ak-splash-publish{border:1px solid #8de8b6!important;background:linear-gradient(110deg,#1d8b5c,#176747)!important;color:#fff!important}
+.ak-splash-share{border:1px solid #8ac8ff88!important;background:#17385c!important;color:#eaf5ff!important}
+.ak-splash-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 14px;color:#c9d9ed;font-size:10px;font-weight:750}
+.ak-splash-loader{margin-top:1px;height:3px}
+.ak-splash-content small.ak-splash-loading-text{font-size:10px}
+@media(max-height:700px){.ak-splash-content{gap:10px;padding:2px 0 10px}.ak-splash-hero{padding:15px}.ak-splash-content h1{font-size:clamp(25px,6vw,32px)}.ak-splash-celebrations span{padding:7px}.ak-splash-actions button{min-height:42px}}
+@media(max-width:360px){.ak-splash-topline{font-size:8px}.ak-splash-brand{font-size:21px}.ak-splash-hero{padding:15px 13px}.ak-splash-content p{font-size:12px}}
