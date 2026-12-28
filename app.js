@@ -1092,9 +1092,9 @@ async function fetchRandomFeedBatch(batchSize=20){
   // Le choix est aléatoire parmi les publications récentes, puis le lot complet est mélangé.
   const recentCutoff=new Date(Date.now()-24*60*60*1000).toISOString();
   let recentQuery=db.from('videos')
-   .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at,ordre_aleatoire,categorie,duree_secondes')
+   .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at,updated_at,ordre_aleatoire,categorie,duree_secondes')
    .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
-   .gte('created_at',recentCutoff).order('created_at',{ascending:false}).limit(100);
+   .gte('updated_at',recentCutoff).order('created_at',{ascending:false}).limit(100);
   if(blockedIds.length)recentQuery=recentQuery.not('createur_id','in','('+blockedIds.join(',')+')');
   const recentResult=await Promise.race([recentQuery,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de découverte des nouvelles vidéos dépassé.')),6000))]);
   if(recentResult.error)throw recentResult.error;
