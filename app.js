@@ -602,7 +602,7 @@ async function createAndUploadVideoThumbnail(file,videoId){
   ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.70));
   if(!blob||blob.size<1200||blob.size>350000)return null;
-  const path='miniatures/'+videoId+'.jpg';
+  const path='visiteurs/'+videoId+'/miniature.jpg';
   const {error}=await db.storage.from('albertka-videos').upload(path,blob,{upsert:false,contentType:'image/jpeg',cacheControl:'3600'});
   if(error){console.warn('Miniature ALBERT-KA non enregistrée :',error.message);return null}
   return path;
