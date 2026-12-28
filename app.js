@@ -2129,24 +2129,7 @@ window.installApp=async()=>{
 };
 window.addEventListener('appinstalled',()=>{installPrompt=null;hideInstallNotice();try{sessionStorage.setItem(installNoticeDismissKey,'1')}catch(_){}});
 
-if('serviceWorker' in navigator){
- // Les mises à jour du site sont appliquées automatiquement, sans réinstaller l'APK.
- // Une nouvelle version du service worker ne doit jamais recharger l'écran actif.
- // Elle prend le contrôle en arrière-plan ; le nouvel affichage sera utilisé à la prochaine ouverture volontaire.
- navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  console.info('Nouvelle version ALBERT-KA synchronisée en arrière-plan, sans rechargement.');
- });
- window.addEventListener('load',async()=>{
-  try{
-   const registration=await navigator.serviceWorker.register('./sw.js?v=111',{updateViaCache:'none'});
-   await registration.update().catch(()=>{});
-   // Vérification légère à l'ouverture, au retour dans l'app et après reconnexion.
-   setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)registration.update().catch(()=>{})},15*60*1000);
-   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine)registration.update().catch(()=>{})});
-   window.addEventListener('online',()=>registration.update().catch(()=>{}));
-  }catch(error){console.info('Synchronisation automatique des mises à jour différée',error)}
- });
-}
+// Le service worker est enregistré une seule fois par le chargeur principal (index.html).
 // Accès discret : cinq pressions rapides n’importe où dans l’application ouvrent l’administration (protégée par son code).
 let adminGlobalTapCount=0,adminGlobalTapTimer=null;
 document.addEventListener('click',event=>{
@@ -2573,35 +2556,54 @@ function akUrlBase64ToUint8Array(base64String){
  const raw=atob((base64String+padding).replace(/-/g,"+").replace(/_/g,"/"));
  return Uint8Array.from([...raw].map(char=>char.charCodeAt(0)));
 }
+function akIsEmbeddedSocialBrowser(){
+ const ua=navigator.userAgent||"";
+ return /FBAN|FBAV|FB_IAB|Instagram/i.test(ua);
+}
+function akPushBrowserHelp(){
+ if(akIsEmbeddedSocialBrowser())return "Ouvrez d’abord ALBERT-KA dans Google Chrome : dans Facebook, touchez ⋮ puis « Ouvrir dans un navigateur externe ».";
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))return "Ce navigateur ne prend pas en charge les notifications. Ouvrez le lien directement dans Google Chrome.";
+ if(!window.isSecureContext)return "Les notifications nécessitent l’adresse HTTPS officielle d’ALBERT-KA.";
+ return "";
+}
 window.enableAdminPushNotifications=async()=>{
  const status=$("adminPushStatus");
  const say=value=>{if(status)status.textContent=value};
  try{
-  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
-   say("Ce navigateur ne prend pas en charge les notifications push. Utilisez Chrome sur Android.");
+  const help=akPushBrowserHelp();if(help){say(help);return;}
+  if(!isAdmin){say("Reconnectez-vous à l’espace administrateur avec votre PIN, puis réessayez.");return;}
+  if(Notification.permission==="denied"){
+   say("Les notifications sont bloquées par Android/Chrome. Activez-les dans Chrome : ⋮ > Paramètres > Paramètres des sites > Notifications > ALBERT-KA > Autoriser. Puis revenez ici.");
    return;
   }
-  if(!window.isSecureContext){say("Les notifications nécessitent une connexion HTTPS.");return;}
+  // Demander l’autorisation immédiatement pendant le clic, avant toute attente réseau.
+  let permission=Notification.permission;
+  if(permission==="default")permission=await Notification.requestPermission();
+  if(permission!=="granted"){say("Autorisation non accordée. Vérifiez les paramètres de notifications de Chrome sur le téléphone.");return;}
   await ensureVisitorSession();
-  const permission=await Notification.requestPermission();
-  if(permission!=="granted"){say("Autorisation refusée. Autorisez les notifications dans les paramètres du navigateur.");return;}
   const registration=await navigator.serviceWorker.ready;
-  if(!registration.pushManager){say("Gestion des notifications indisponible sur ce navigateur.");return;}
+  if(!registration?.pushManager)throw new Error("Le service de notifications du navigateur n’est pas prêt. Rechargez ALBERT-KA dans Chrome.");
   let subscription=await registration.pushManager.getSubscription();
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:akUrlBase64ToUint8Array(ALBERTKA_VAPID_PUBLIC_KEY)});
   const {data,error}=await db.functions.invoke("albertka-push",{body:{action:"subscribe",subscription:subscription.toJSON()}});
   if(error)throw new Error(data?.error||error.message);
-  say("Notifications activées sur ce téléphone. Elles pourront arriver même lorsque l’application est fermée.");
- }catch(error){console.error("ALBERT-KA push subscribe",error);say(error?.message||"Activation impossible. Réessayez.");}
+  say("Notifications enregistrées sur ce téléphone. Appuyez maintenant sur « Tester ».");
+ }catch(error){console.error("ALBERT-KA push subscribe",error);say(error?.message||"Activation impossible. Vérifiez la connexion et réessayez.");}
 };
 window.testAdminPushNotification=async()=>{
  const status=$("adminPushStatus");
  const say=value=>{if(status)status.textContent=value};
  try{
+  const help=akPushBrowserHelp();if(help){say(help);return;}
+  if(!isAdmin){say("Reconnectez-vous à l’espace administrateur avec votre PIN.");return;}
+  if(Notification.permission!=="granted"){say("Les notifications ne sont pas autorisées. Appuyez d’abord sur « Activer les notifications ».");return;}
+  const registration=await navigator.serviceWorker.ready;
+  const subscription=await registration.pushManager.getSubscription();
+  if(!subscription){say("Ce téléphone n’est pas encore inscrit. Appuyez d’abord sur « Activer les notifications ».");return;}
   const {data,error}=await db.functions.invoke("albertka-push",{body:{action:"test"}});
   if(error)throw new Error(data?.error||error.message);
-  say(data?.sent>0?"Notification de test envoyée. Vérifiez le volet de notifications du téléphone.":"Aucun téléphone n’est encore abonné. Activez d’abord les notifications.");
- }catch(error){console.error("ALBERT-KA push test",error);say(error?.message||"Test impossible.");}
+  say(data?.sent>0?"Test envoyé au téléphone. Regardez le volet des notifications Android.":"Aucun abonnement actif sur le compte administrateur. Réactivez les notifications.");
+ }catch(error){console.error("ALBERT-KA push test",error);say(error?.message||"Test impossible. Vérifiez Internet puis réessayez.");}
 };
 
 })();
