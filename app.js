@@ -639,7 +639,7 @@ async function invokePublicationReliably(payload){
    const fallback=status===500
     ?'Le serveur ALBERT-KA rencontre encore une erreur technique (HTTP 500). Votre fichier a été transféré, mais la publication n’est pas confirmée. Gardez le fichier et réessayez plus tard avec le même envoi.'
     :'Le serveur ne confirme pas encore la publication (HTTP '+(status||'réseau')+'). Votre fichier local est conservé.';
-   throw new Error(serverMessage||err.message||fallback);
+   throw new Error(serverMessage||(status===500?fallback:(err.message||fallback)));
   }
   attempt++;
   let retryAfter=0;
