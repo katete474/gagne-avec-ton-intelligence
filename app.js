@@ -1062,9 +1062,9 @@ async function fetchRandomFeedBatch(batchSize=20){
   };
   const shuffle=items=>{for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}return items};
   const getBatch=async(excludeIds,includeRecentHistory=true,desiredCount=batchSize)=>{
-   // À la première page d'une nouvelle ouverture, exclure les 40 dernières vidéos
-   // présentées sur ce téléphone. En pagination, les cartes déjà dans le fil sont aussi exclues.
-   const effectiveExclude=[...new Set([...(excludeIds||[]),...(includeRecentHistory?akFeedHistoryLoad():[])])];
+   // Ne jamais exclure une vidéo parce qu'elle a déjà été regardée sur ce téléphone.
+   // Seules les cartes déjà présentes dans ce fil sont évitées pendant le même cycle.
+   const effectiveExclude=[...new Set(excludeIds||[])];
    const pivot=Math.random();
    const first=await fetchSegment(pivot,true,desiredCount,effectiveExclude);
    const selected=[...first];
@@ -1094,11 +1094,11 @@ async function fetchRandomFeedBatch(batchSize=20){
   let recentQuery=db.from('videos')
    .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at,updated_at,ordre_aleatoire,categorie,duree_secondes')
    .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
-   .gte('updated_at',recentCutoff).order('created_at',{ascending:false}).limit(100);
+   .gte('created_at',recentCutoff).order('created_at',{ascending:false}).limit(100);
   if(blockedIds.length)recentQuery=recentQuery.not('createur_id','in','('+blockedIds.join(',')+')');
   const recentResult=await Promise.race([recentQuery,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de découverte des nouvelles vidéos dépassé.')),6000))]);
   if(recentResult.error)throw recentResult.error;
-  const recentExclude=[...new Set([...excludeFromFeed(),...akFeedHistoryLoad()])];
+  const recentExclude=excludeFromFeed();
   const recentPool=shuffle((recentResult.data||[]).filter(v=>!recentExclude.includes(String(v.id))));
   const discoveryBatch=recentPool.slice(0,Math.min(3,batchSize));
   const discoveryIds=discoveryBatch.map(v=>String(v.id));
@@ -1157,7 +1157,7 @@ async function loadMoreFeed(first=false){
   feed.querySelectorAll('.notice:not(#feedMore)').forEach(el=>el.remove());
   return;
  }
- akFeedHistoryRemember(data);
+ // Pas d'historique d'exclusion : les vidéos restent éligibles aux prochains mélanges.
  clearFeedStatus();
  // Les 20 vidéos du lot sont mélangées avant affichage, sans déplacer la vidéo en cours.
  // Afficher et démarrer la première vidéo immédiatement, sans attendre les autres cartes.
