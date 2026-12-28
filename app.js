@@ -1657,7 +1657,7 @@ function akTryOpenChromeFromFacebook(){
  // Tentative unique : si Facebook bloque l'ouverture automatique, le bouton reste disponible.
  setTimeout(()=>{try{location.href=akChromeIntentFor(current.toString())}catch(error){console.info('Facebook a bloqué la redirection automatique vers Chrome',error)}},900);
 }
-window.addEventListener('load',()=>setTimeout(akTryOpenChromeFromFacebook,350),{once:true});
+if(document.readyState==='complete')setTimeout(akTryOpenChromeFromFacebook,350);else window.addEventListener('load',()=>setTimeout(akTryOpenChromeFromFacebook,350),{once:true});
 
 let akShareTargetUrl='https://katete474.github.io/gagne-avec-ton-intelligence/',akShareTargetTitle='ALBERT-KA';
 window.openAkSharePanel=(videoId=null)=>{
