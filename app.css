@@ -750,3 +750,11 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 }
 #akLaunchSplash{animation:akSplashEmergencyExit 11s linear forwards}
 #akLaunchSplash.ak-splash-hidden{animation:none}
+
+/* Indication de défilement affichée une seule fois au premier affichage. */
+.ak-first-swipe-hint{position:absolute;inset:0;z-index:14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.16),transparent);opacity:1;transition:opacity .18s ease}
+.ak-swipe-finger{font-size:54px;line-height:1;filter:drop-shadow(0 3px 8px #000);animation:akFingerSwipe 1.15s ease-in-out infinite}
+.ak-swipe-label{max-width:82%;padding:9px 13px;border:1px solid #ffffff70;border-radius:20px;background:#07111dcc;color:#fff;font-size:13px;font-weight:800;text-align:center;text-shadow:0 1px 3px #000}
+.ak-first-swipe-hint.ak-hint-dismissed{opacity:0;visibility:hidden}
+@keyframes akFingerSwipe{0%,100%{transform:translateY(13px)}50%{transform:translateY(-17px)}}
+@media(prefers-reduced-motion:reduce){.ak-swipe-finger{animation:none}}
