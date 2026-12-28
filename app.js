@@ -1624,6 +1624,41 @@ window.__akStartFeedAfterSplash=()=>{
  if(player){player.muted=false;const attempt=player.play();if(attempt?.catch)attempt.catch(()=>{player.muted=true;player.play().catch(()=>{})})}
 };
 async function refreshVideoCounters(id){const r=await db.functions.invoke('albertka-feed',{body:{action:'counters',video_ids:[id]}});if(r.error||r.data?.error)throw r.error||new Error(r.data.error);const v=r.data?.counters?.[0]||{};if($('likes-'+id))$('likes-'+id).textContent=Number(v.likes)||0;if($('comment-count-'+id))$('comment-count-'+id).textContent=Number(v.comments)||0;const card=document.querySelector('.video[data-video-id="'+CSS.escape(String(id))+'"]');if(card){const b=card.querySelector('[data-action="like"]');if(b){b.classList.toggle('liked',!!v.liked);b.setAttribute('aria-pressed',String(!!v.liked));b.firstChild.textContent=v.liked?'♥ ':'♡ '}syncReelActionDock(card)}}
+// Ouverture externe : sur Android, proposer puis tenter Chrome depuis le navigateur intégré de Facebook.
+// Le lien HTTPS et son paramètre ?video=... restent inchangés pour le partage et les aperçus.
+const AK_CHROME_APP_BASE='https://katete474.github.io/gagne-avec-ton-intelligence/';
+function akIsFacebookAndroidBrowser(){
+ const ua=String(navigator.userAgent||'');
+ return /Android/i.test(ua)&&/FBAN|FBAV|FB_IAB|FB4A|FB_IOS/i.test(ua);
+}
+function akChromeIntentFor(targetUrl){
+ const target=new URL(targetUrl,AK_CHROME_APP_BASE);
+ target.searchParams.set('ak_chrome_attempt','1');
+ const fallback=encodeURIComponent(target.toString());
+ return 'intent://'+target.host+target.pathname+target.search+target.hash+
+  '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+fallback+';end';
+}
+window.akOpenInChrome=function(){
+ try{
+  const target=new URL(location.href);
+  target.searchParams.set('ak_chrome_attempt','1');
+  location.href=akChromeIntentFor(target.toString());
+ }catch(error){console.warn('Ouverture Chrome ALBERT-KA indisponible',error)}
+};
+function akTryOpenChromeFromFacebook(){
+ if(!akIsFacebookAndroidBrowser())return;
+ const notice=document.getElementById('akOpenChromeNotice');
+ if(notice)notice.style.display='flex';
+ const current=new URL(location.href);
+ // Un marqueur évite toute boucle si Android ouvre la page de secours dans le même navigateur.
+ if(current.searchParams.get('ak_chrome_attempt')==='1')return;
+ current.searchParams.set('ak_chrome_attempt','1');
+ try{history.replaceState(history.state,'',current.toString())}catch(_){}
+ // Tentative unique : si Facebook bloque l'ouverture automatique, le bouton reste disponible.
+ setTimeout(()=>{try{location.href=akChromeIntentFor(current.toString())}catch(error){console.info('Facebook a bloqué la redirection automatique vers Chrome',error)}},900);
+}
+if(document.readyState==='complete')setTimeout(akTryOpenChromeFromFacebook,350);else window.addEventListener('load',()=>setTimeout(akTryOpenChromeFromFacebook,350),{once:true});
+
 let akShareTargetUrl='https://katete474.github.io/gagne-avec-ton-intelligence/',akShareTargetTitle='ALBERT-KA';
 window.openAkSharePanel=(videoId=null)=>{
  enterAkExclusivePanel('akSharePanel');$('akMusicPanel')?.classList.add('hidden');
