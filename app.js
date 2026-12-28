@@ -2510,13 +2510,19 @@ startPublishedVideosSync();
  // une première interaction de l'utilisateur avant d'autoriser le son.
  try{window.startBirthdayMusic?.()}catch(error){console.info('Musique d’accueil en attente d’autorisation du navigateur',error)}
  window.akLaunchSplashTimer=setTimeout(()=>{
-  window.__akSplashActive=false;
   splash.classList.add('ak-splash-hidden');
-  const feed=document.getElementById('feed');if(feed)feed.style.visibility='visible';
-  if(typeof window.__akStartFeedAfterSplash==='function')window.__akStartFeedAfterSplash();
-  const intent=window.__akSplashIntent;window.__akSplashIntent=null;
-  setTimeout(()=>{if(intent==='publish'&&typeof window.openSubmit==='function')window.openSubmit();if(intent==='share'&&typeof window.shareApp==='function')window.shareApp()},600);
   setTimeout(()=>splash.remove(),550);
+  const welcome=document.getElementById('akWelcomeScreen');
+  if(welcome){welcome.classList.add('ak-welcome-visible');welcome.setAttribute('aria-hidden','false')}
+  window.akWelcomeScreenTimer=setTimeout(()=>{
+   if(welcome){welcome.classList.add('ak-welcome-leaving');welcome.setAttribute('aria-hidden','true')}
+   window.__akSplashActive=false;
+   const feed=document.getElementById('feed');if(feed)feed.style.visibility='visible';
+   if(typeof window.__akStartFeedAfterSplash==='function')window.__akStartFeedAfterSplash();
+   const intent=window.__akSplashIntent;window.__akSplashIntent=null;
+   setTimeout(()=>{if(intent==='publish'&&typeof window.openSubmit==='function')window.openSubmit();if(intent==='share'&&typeof window.shareApp==='function')window.shareApp()},600);
+   setTimeout(()=>{if(welcome)welcome.remove()},600);
+  },3500);
  },15000);
 })();
 
