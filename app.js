@@ -2514,15 +2514,13 @@ startPublishedVideosSync();
   splash.classList.add('ak-splash-hidden');
   const feed=document.getElementById('feed');if(feed)feed.style.visibility='visible';
   if(typeof window.__akStartFeedAfterSplash==='function')window.__akStartFeedAfterSplash();
+  const intent=window.__akSplashIntent;window.__akSplashIntent=null;
+  setTimeout(()=>{if(intent==='publish'&&typeof window.openSubmit==='function')window.openSubmit();if(intent==='share'&&typeof window.shareApp==='function')window.shareApp()},600);
   setTimeout(()=>splash.remove(),550);
  },15000);
 })();
 
-// Traite une action demandée depuis l'écran de présentation avant la fin du chargement.
-if(window.__akSplashIntent){
- const intent=window.__akSplashIntent;window.__akSplashIntent=null;
- setTimeout(()=>{if(intent==='publish'&&typeof window.openSubmit==='function')window.openSubmit();if(intent==='share'&&typeof window.shareApp==='function')window.shareApp()},250);
-}
+// Les actions choisies sur la présentation sont exécutées après les 15 secondes minimales.
 // Synchronisation légère : une vérification espacée remplace le flux temps réel permanent.
 // Elle est suspendue lorsque l'application est masquée, hors ligne ou en mode économie de données.
 
