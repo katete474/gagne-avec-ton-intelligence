@@ -1,0 +1,27 @@
+name: ALBERT-KA upload success validation
+on:
+  push:
+    branches:
+      - ak-upload-success-background-20261228
+  pull_request:
+    branches:
+      - Gagne-avec-ton-inteligence.com
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check browser scripts
+        run: |
+          node --check app.js
+          node --check sw.js
+      - name: Check upload and background publication separation
+        run: |
+          grep -q "Transfert du fichier terminé avec succès" app.js
+          grep -q "createAndUploadVideoThumbnail(file,videoId).then" app.js
+          grep -q "timeoutId=setTimeout" app.js
+          grep -q "app.js?v=110" index.html
+          grep -q "albertka-stream-seo-v125" sw.js
