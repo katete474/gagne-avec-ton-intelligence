@@ -618,7 +618,16 @@ async function invokePublicationReliably(payload){
  // si cette publication existe déjà, ce qui évite les doublons après une réponse perdue.
  let attempt=0;
  while(true){
-  const result=await db.functions.invoke('albertka-creator-space',{body:payload});
+  let result;
+  try{
+   let timeoutId;
+   result=await Promise.race([
+    db.functions.invoke('albertka-creator-space',{body:payload}),
+    new Promise((_,reject)=>{timeoutId=setTimeout(()=>{const timeoutError=new Error('Le serveur met trop de temps à confirmer la publication. Nouvelle vérification automatique.');timeoutError.status=0;reject(timeoutError)},25000)})
+   ]).finally(()=>clearTimeout(timeoutId));
+  }catch(timeoutOrNetworkError){
+   result={error:timeoutOrNetworkError,data:{error:timeoutOrNetworkError?.message||'Délai de confirmation dépassé.'}};
+  }
   if(!result.error&&!result.data?.error)return result;
   const err=result.error||new Error(result.data?.error||'Erreur de publication');
   const status=Number(err?.context?.status||err?.status||0);
