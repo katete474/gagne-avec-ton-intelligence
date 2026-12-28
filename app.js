@@ -719,6 +719,27 @@ let nextFeedVideoPromise=null,feedRandomSourceFinished=false,feedBlockedCreatorI
 let feedRandomPivot=Math.random(),feedRandomCursor=null,feedRandomWrapped=false;
 // Chargement progressif : petits lots, sans boucle automatique en fin de fil.
 let feedScrollLoadQueued=false;
+
+// Historique local des vidéos récemment proposées : évite de revoir le même début
+// à chaque réouverture, même lorsque le visiteur n'a pas encore de profil.
+const AK_FEED_HISTORY_KEY='albertka-feed-recent-v2';
+function akFeedHistoryLoad(){
+ try{
+  const value=JSON.parse(localStorage.getItem(AK_FEED_HISTORY_KEY)||'[]');
+  return Array.isArray(value)?value.map(String).filter(Boolean).slice(-40):[];
+ }catch(_){return []}
+}
+function akFeedHistoryRemember(items){
+ try{
+  const history=akFeedHistoryLoad();
+  for(const item of items||[]){
+   const id=String(item?.id||'');if(!id)continue;
+   const index=history.indexOf(id);if(index>=0)history.splice(index,1);
+   history.push(id);
+  }
+  localStorage.setItem(AK_FEED_HISTORY_KEY,JSON.stringify(history.slice(-40)));
+ }catch(_){}
+}
 function checkFeedScrollForMore(){
  const feed=$('feed');if(!feed)return;
  const remaining=feed.scrollHeight-(feed.scrollTop+feed.clientHeight);
@@ -1040,26 +1061,28 @@ async function fetchRandomFeedBatch(batchSize=20){
    return result.data||[];
   };
   const shuffle=items=>{for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}return items};
-  const getBatch=async(excludeIds)=>{
+  const getBatch=async(excludeIds,includeRecentHistory=true)=>{
+   // À la première page d'une nouvelle ouverture, exclure les 40 dernières vidéos
+   // présentées sur ce téléphone. En pagination, les cartes déjà dans le fil sont aussi exclues.
+   const effectiveExclude=[...new Set([...(excludeIds||[]),...(includeRecentHistory?akFeedHistoryLoad():[])])];
    const pivot=Math.random();
-   const first=await fetchSegment(pivot,true,batchSize,excludeIds);
+   const first=await fetchSegment(pivot,true,batchSize,effectiveExclude);
    const selected=[...first];
    const selectedIds=new Set(selected.map(v=>String(v.id)));
    if(selected.length<batchSize){
-    const second=await fetchSegment(pivot,false,batchSize-selected.length,[...excludeIds,...selectedIds]);
+    const second=await fetchSegment(pivot,false,batchSize-selected.length,[...effectiveExclude,...selectedIds]);
     for(const item of second){if(!selectedIds.has(String(item.id))){selected.push(item);selectedIds.add(String(item.id))}}
    }
-   // Quand toutes les publications uniques ont déjà été vues, démarrer un nouveau tour aléatoire.
-   if(selected.length===0&&excludeIds.length){
-    return await getBatch([]);
-   }
-   // S'il reste moins de 20 vidéos inédites, compléter le lot avec des vidéos aléatoires
-   // sans répéter une vidéo à l'intérieur du même lot.
+   // Si l'historique local couvre toutes les publications disponibles, recommencer
+   // un nouveau cycle aléatoire plutôt que de laisser le fil vide.
+   if(selected.length===0&&effectiveExclude.length)return await getBatch([],false);
+   // Compléter uniquement avec des vidéos qui ne sont ni dans l'historique ni dans ce lot.
    if(selected.length>0&&selected.length<batchSize){
-    const filler=await fetchSegment(Math.random(),true,batchSize-selected.length,[...selectedIds]);
+    const fillerExclude=[...effectiveExclude,...selectedIds];
+    const filler=await fetchSegment(Math.random(),true,batchSize-selected.length,fillerExclude);
     for(const item of filler){if(!selectedIds.has(String(item.id))){selected.push(item);selectedIds.add(String(item.id))}}
     if(selected.length<batchSize){
-     const fillerWrap=await fetchSegment(Math.random(),false,batchSize-selected.length,[...selectedIds]);
+     const fillerWrap=await fetchSegment(Math.random(),false,batchSize-selected.length,[...effectiveExclude,...selectedIds]);
      for(const item of fillerWrap){if(!selectedIds.has(String(item.id))){selected.push(item);selectedIds.add(String(item.id))}}
     }
    }
@@ -1119,6 +1142,7 @@ async function loadMoreFeed(first=false){
   feed.querySelectorAll('.notice:not(#feedMore)').forEach(el=>el.remove());
   return;
  }
+ akFeedHistoryRemember(data);
  clearFeedStatus();
  // Les 20 vidéos du lot sont mélangées avant affichage, sans déplacer la vidéo en cours.
  // Afficher et démarrer la première vidéo immédiatement, sans attendre les autres cartes.
