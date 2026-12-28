@@ -616,13 +616,12 @@ async function createAndUploadVideoThumbnail(file,videoId){
 async function invokePublicationReliably(payload){
  // Les appels répétés réutilisent le même video_id : le serveur vérifie d'abord
  // si cette publication existe déjà, ce qui évite les doublons après une réponse perdue.
- let attempt=0,lastStatus=0;
+ let attempt=0;
  while(true){
   const result=await db.functions.invoke('albertka-creator-space',{body:payload});
   if(!result.error&&!result.data?.error)return result;
   const err=result.error||new Error(result.data?.error||'Erreur de publication');
   const status=Number(err?.context?.status||err?.status||0);
-  lastStatus=status||lastStatus;
   let serverMessage=result.data?.error||'';
   if(!serverMessage&&err?.context&&typeof err.context.clone==='function'){
    try{const responseBody=await err.context.clone().json();serverMessage=responseBody?.error||responseBody?.message||''}catch(_){}
