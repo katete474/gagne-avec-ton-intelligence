@@ -56,7 +56,7 @@
   <div class="ak-splash-actions">
    <button type="button" class="ak-splash-primary" onclick="clearTimeout(window.akLaunchSplashTimer);document.getElementById('akLaunchSplash').classList.add('ak-splash-hidden');setTimeout(function(){document.getElementById('akLaunchSplash')?.remove()},500)">▶ DÉCOUVRIR LES VIDÉOS</button>
    <button type="button" class="ak-splash-publish" onclick="clearTimeout(window.akLaunchSplashTimer);document.getElementById('akLaunchSplash').classList.add('ak-splash-hidden');if(window.openSubmit){setTimeout(function(){document.getElementById('akLaunchSplash')?.remove();window.openSubmit()},500)}else{window.__akSplashIntent='publish';setTimeout(function(){document.getElementById('akLaunchSplash')?.remove()},500)}">＋ PUBLIER MA VIDÉO OU PHOTO</button>
-   <button type="button" class="ak-splash-share" onclick="if(window.shareApp)window.shareApp();else window.__akSplashIntent='share'">↗ INVITER MES AMIS À REJOINDRE ALBERT-KA</button>
+   <button type="button" class="ak-splash-share" onclick="if(window.shareApp)window.shareApp();else window.__akSplashIntent='share';clearTimeout(window.akLaunchSplashTimer);document.getElementById('akLaunchSplash').classList.add('ak-splash-hidden');setTimeout(function(){document.getElementById('akLaunchSplash')?.remove()},500)">↗ INVITER MES AMIS À REJOINDRE ALBERT-KA</button>
   </div>
   <div class="ak-splash-trust"><span>✓ Accès gratuit</span><span>✓ Vidéos et photos</span><span>✓ Partage facile</span></div>
   <div class="ak-splash-loader"><span></span></div>
@@ -335,7 +335,7 @@
   var localTus=document.createElement('script');localTus.src='./tus-local.js?v=1';localTus.async=true;
   localTus.onload=function(){finishTus(window.tus)};localTus.onerror=function(){console.warn('Module TUS indisponible temporairement');finishTus(null)};
   setTimeout(function(){finishTus(window.tus)},10000);document.head.appendChild(localTus);
-  var app=document.createElement('script');app.src='./app.js?v=94';app.async=false;
+  var app=document.createElement('script');app.src='./app.js?v=95';app.async=false;
   var appTimer=setTimeout(function(){showBootError('Le programme principal ne répond pas après 12 secondes.')},12000);
   app.onload=function(){clearTimeout(appTimer)};app.onerror=function(){clearTimeout(appTimer);showBootError('Impossible de charger le programme principal.')};
   document.head.appendChild(app);
