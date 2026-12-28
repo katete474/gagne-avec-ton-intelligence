@@ -1810,6 +1810,7 @@ function setActiveCreatorProfile(profile,code='',method='name'){try{if(profile?.
 function restoreActiveProfileForSubmit(){updateHeaderActiveProfile();const p=getActiveCreatorProfile();if(!p?.id||!p?.nom_affiche)return;window.selectedExistingCreatorProfile=p;window.selectedExistingCreatorMethod=p.method||'name';window.selectedExistingCreatorCode=p.code||''; $('submitCard').dataset.creatorMode='existing';$('existingProfileSearchBox').classList.remove('hidden');$('newProfileNameBox').classList.add('hidden');$('submitExistingProfileBtn').classList.add('active');$('submitNewProfileBtn').classList.remove('active');$('existingProfileSelected').textContent='Profil actif sur ce téléphone : '+p.nom_affiche;$('submitProfileModeHint').textContent='Ce profil est déjà actif sur ce téléphone. Pour en changer, recherchez et sélectionnez un autre profil.';}
 window.selectedExistingCreatorProfile=null;window.selectedExistingCreatorMethod='';window.selectedExistingCreatorCode='';
 let creatorProfileSearchTimer=null, creatorProfileSearchResults=[], creatorProfileSearchRequestId=0;
+const creatorProfileSearchCache=new Map();
 function renderCreatorProfileResults(target){
  const box=$(target);if(!box)return;
  box.classList.add('ak-profile-results-list');
@@ -1826,8 +1827,43 @@ function openCreatorResults(){if(!creatorProfileSearchResults.length)return;$('c
 function closeCreatorResults(){$('creatorResultsModal').style.display='none';$('creatorResultsModal').classList.add('hidden');}
 $('openCreatorResults')?.addEventListener('click',openCreatorResults);$('closeCreatorResults')?.addEventListener('click',closeCreatorResults);$('creatorResultsModal')?.addEventListener('click',e=>{if(e.target===$('creatorResultsModal'))closeCreatorResults();});
 function setCreatorSearchStatus(message,loading=false){const box=$('existingProfileResults');if(!box)return;if(loading){box.innerHTML='<div class="creator-search-loading" role="status" aria-live="polite"><span class="creator-search-spinner" aria-hidden="true"></span><span>'+esc(message)+'</span></div>';}else{box.textContent=message;}}
-window.searchExistingCreatorProfiles=async()=>{const requestId=++creatorProfileSearchRequestId,name=$('existingProfileName').value.trim();window.selectedExistingCreatorProfile=null;window.selectedExistingCreatorMethod='name';window.selectedExistingCreatorCode='';$('payerName').value='';$('existingProfileSelected').textContent='';window.lastCreatorSearchMethod='name';if(name.length<2){setCreatorSearchStatus('Saisissez au moins 2 lettres du nom.');return}setCreatorSearchStatus('Recherche des profils correspondant à « '+name+' »…',true);try{await ensureVisitorSession();const {data,error}=await db.functions.invoke('albertka-creator-space',{body:{action:'lookup_profiles',method:'name',name}});if(requestId!==creatorProfileSearchRequestId)return;if(error)throw new Error(data?.error||error.message);if(data?.error)throw new Error(data.error);creatorProfileSearchResults=Array.isArray(data?.profiles)?data.profiles:[];creatorProfileSearchResults.sort((a,b)=>normalizeCreatorSearch(a.nom_affiche||'').localeCompare(normalizeCreatorSearch(b.nom_affiche||''),'fr'));if(!creatorProfileSearchResults.length){setCreatorSearchStatus('Aucun profil trouvé.');$('openCreatorResults')?.classList.add('hidden');closeCreatorResults();return}setCreatorSearchStatus(creatorProfileSearchResults.length+' profil(s) trouvé(s). Faites défiler la liste et touchez votre profil.');renderCreatorProfileResults('existingProfileResults');$('openCreatorResults')?.classList.add('hidden');closeCreatorResults();}catch(e){if(requestId!==creatorProfileSearchRequestId)return;setCreatorSearchStatus('Recherche impossible : '+e.message)}};
-function scheduleCreatorProfileSearch(method){clearTimeout(creatorProfileSearchTimer);creatorProfileSearchRequestId++;setCreatorSearchStatus(method==='name'?'Recherche des profils correspondants…':'Recherche du profil…',true);creatorProfileSearchTimer=setTimeout(()=>window.searchExistingCreatorProfiles(method),250)}
+window.searchExistingCreatorProfiles=async()=>{
+ const requestId=++creatorProfileSearchRequestId,name=$('existingProfileName')?.value.trim()||'',query=normalizeCreatorSearch(name);
+ window.selectedExistingCreatorProfile=null;window.selectedExistingCreatorMethod='name';window.selectedExistingCreatorCode='';$('payerName').value='';$('existingProfileSelected').textContent='';window.lastCreatorSearchMethod='name';
+ if(query.length<2){setCreatorSearchStatus('Saisissez au moins 2 lettres du nom.');return}
+ const cached=creatorProfileSearchCache.get(query);
+ if(cached){
+  creatorProfileSearchResults=cached.slice();
+  setCreatorSearchStatus(cached.length+' profil(s) trouvé(s). Touchez votre profil.');
+  renderCreatorProfileResults('existingProfileResults');
+  $('openCreatorResults')?.classList.add('hidden');closeCreatorResults();return;
+ }
+ // Affiche immédiatement les correspondances déjà reçues pour le début du nom,
+ // puis actualise avec le résultat serveur sans bloquer la saisie.
+ const parentKey=[...creatorProfileSearchCache.keys()].filter(k=>query.startsWith(k)&&k.length>=2).sort((a,b)=>b.length-a.length)[0];
+ if(parentKey){
+  const local=creatorProfileSearchCache.get(parentKey).filter(p=>creatorSearchScore(query,normalizeCreatorSearch(p.nom_affiche||''))>=55).slice(0,40);
+  if(local.length){creatorProfileSearchResults=local;setCreatorSearchStatus(local.length+' résultat(s) rapide(s), vérification en cours…');renderCreatorProfileResults('existingProfileResults');}
+  else setCreatorSearchStatus('Recherche des profils correspondants…',true);
+ }else setCreatorSearchStatus('Recherche des profils correspondants…',true);
+ try{
+  await ensureVisitorSession();
+  const {data,error}=await db.functions.invoke('albertka-creator-space',{body:{action:'lookup_profiles',method:'name',name}});
+  if(requestId!==creatorProfileSearchRequestId)return;
+  if(error)throw new Error(data?.error||error.message);
+  if(data?.error)throw new Error(data.error);
+  creatorProfileSearchResults=Array.isArray(data?.profiles)?data.profiles:[];
+  creatorProfileSearchResults=creatorProfileSearchResults.filter(p=>p?.id&&p?.nom_affiche)
+   .map(p=>({...p,_score:creatorSearchScore(query,normalizeCreatorSearch(p.nom_affiche))}))
+   .filter(p=>p._score>=55).sort((a,b)=>b._score-a._score).slice(0,40);
+  creatorProfileSearchCache.set(query,creatorProfileSearchResults);
+  while(creatorProfileSearchCache.size>60)creatorProfileSearchCache.delete(creatorProfileSearchCache.keys().next().value);
+  if(!creatorProfileSearchResults.length){setCreatorSearchStatus('Aucun profil trouvé. Essayez d’autres lettres du nom.');$('openCreatorResults')?.classList.add('hidden');closeCreatorResults();return}
+  setCreatorSearchStatus(creatorProfileSearchResults.length+' profil(s) trouvé(s). Touchez votre photo et votre nom pour sélectionner votre profil.');
+  renderCreatorProfileResults('existingProfileResults');$('openCreatorResults')?.classList.add('hidden');closeCreatorResults();
+ }catch(e){if(requestId!==creatorProfileSearchRequestId)return;setCreatorSearchStatus('Recherche impossible : '+(e.message||'connexion indisponible'))}
+};
+function scheduleCreatorProfileSearch(method){clearTimeout(creatorProfileSearchTimer);creatorProfileSearchRequestId++;setCreatorSearchStatus('Recherche rapide des profils…',true);creatorProfileSearchTimer=setTimeout(()=>window.searchExistingCreatorProfiles(method),450)}
 
 $('existingProfileName')?.addEventListener('input',()=>{const v=$('existingProfileName').value.trim();window.selectedExistingCreatorProfile=null;window.selectedExistingCreatorCode='';$('payerName').value='';$('existingProfileSelected').textContent='';if(v.length>=2){scheduleCreatorProfileSearch('name')}else{clearTimeout(creatorProfileSearchTimer);creatorProfileSearchRequestId++;setCreatorSearchStatus('Saisissez au moins 2 lettres de votre nom.');}});
 $('searchCreatorByCode')?.addEventListener('click',()=>window.searchExistingCreatorProfiles('code'));
