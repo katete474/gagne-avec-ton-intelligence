@@ -60,18 +60,23 @@
  const feed=document.getElementById('feed');
  if(!splash)return;
  function reveal(message){
+  const feed=document.getElementById('feed');
+  if(message&&feed&&!feed.querySelector('.video[data-video-id]')&&!window.__akBootFailureShown){
+   window.__akBootFailureShown=true;
+   let box=feed.querySelector('#feedStatus')||feed.querySelector('.feed-status');
+   if(!box){box=document.createElement('div');box.id='feedStatus';box.className='feed-status';feed.prepend(box)}
+   box.classList.add('feed-error');
+   box.innerHTML='<div>'+message+'</div><button type="button" onclick="location.reload()">Recharger</button>';
+   feed.querySelectorAll('.feed-status').forEach(function(item){if(item!==box)item.remove()});
+  }
   if(splash.isConnected){
    splash.classList.add('ak-splash-hidden');
    setTimeout(function(){if(splash.isConnected)splash.remove()},550);
   }
-  const feed=document.getElementById('feed');
-  if(message&&feed&&!feed.querySelector('.video[data-video-id]')){
-   feed.innerHTML='<div class="feed-status feed-error">'+message+'<button type="button" onclick="location.reload()">Recharger</button></div>';
-  }
  }
  window.__akSplashFailsafe=setTimeout(function(){
   reveal('Le démarrage prend trop de temps. Vérifiez votre connexion puis rechargez ALBERT-KA.');
- },9000);
+ },22000);
  window.addEventListener('error',function(event){
   if(!feed||feed.children.length||!event.message)return;
   console.error('Erreur de démarrage ALBERT-KA :',event.message);
