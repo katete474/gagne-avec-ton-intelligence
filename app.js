@@ -1061,34 +1061,49 @@ async function fetchRandomFeedBatch(batchSize=20){
    return result.data||[];
   };
   const shuffle=items=>{for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}return items};
-  const getBatch=async(excludeIds,includeRecentHistory=true)=>{
+  const getBatch=async(excludeIds,includeRecentHistory=true,desiredCount=batchSize)=>{
    // À la première page d'une nouvelle ouverture, exclure les 40 dernières vidéos
    // présentées sur ce téléphone. En pagination, les cartes déjà dans le fil sont aussi exclues.
    const effectiveExclude=[...new Set([...(excludeIds||[]),...(includeRecentHistory?akFeedHistoryLoad():[])])];
    const pivot=Math.random();
-   const first=await fetchSegment(pivot,true,batchSize,effectiveExclude);
+   const first=await fetchSegment(pivot,true,desiredCount,effectiveExclude);
    const selected=[...first];
    const selectedIds=new Set(selected.map(v=>String(v.id)));
-   if(selected.length<batchSize){
-    const second=await fetchSegment(pivot,false,batchSize-selected.length,[...effectiveExclude,...selectedIds]);
+   if(selected.length<desiredCount){
+    const second=await fetchSegment(pivot,false,desiredCount-selected.length,[...effectiveExclude,...selectedIds]);
     for(const item of second){if(!selectedIds.has(String(item.id))){selected.push(item);selectedIds.add(String(item.id))}}
    }
    // Si l'historique local couvre toutes les publications disponibles, recommencer
    // un nouveau cycle aléatoire plutôt que de laisser le fil vide.
-   if(selected.length===0&&effectiveExclude.length)return await getBatch([],false);
+   if(selected.length===0&&effectiveExclude.length)return await getBatch([],false,desiredCount);
    // Compléter uniquement avec des vidéos qui ne sont ni dans l'historique ni dans ce lot.
-   if(selected.length>0&&selected.length<batchSize){
+   if(selected.length>0&&selected.length<desiredCount){
     const fillerExclude=[...effectiveExclude,...selectedIds];
-    const filler=await fetchSegment(Math.random(),true,batchSize-selected.length,fillerExclude);
+    const filler=await fetchSegment(Math.random(),true,desiredCount-selected.length,fillerExclude);
     for(const item of filler){if(!selectedIds.has(String(item.id))){selected.push(item);selectedIds.add(String(item.id))}}
-    if(selected.length<batchSize){
-     const fillerWrap=await fetchSegment(Math.random(),false,batchSize-selected.length,[...effectiveExclude,...selectedIds]);
+    if(selected.length<desiredCount){
+     const fillerWrap=await fetchSegment(Math.random(),false,desiredCount-selected.length,[...effectiveExclude,...selectedIds]);
      for(const item of fillerWrap){if(!selectedIds.has(String(item.id))){selected.push(item);selectedIds.add(String(item.id))}}
     }
    }
-   return shuffle(selected);
+   return selected;
   };
-  return await getBatch(excludeFromFeed());
+  // Découverte : réserver jusqu'à 3 places par lot aux vidéos approuvées depuis moins de 24 h.
+  // Le choix est aléatoire parmi les publications récentes, puis le lot complet est mélangé.
+  const recentCutoff=new Date(Date.now()-24*60*60*1000).toISOString();
+  let recentQuery=db.from('videos')
+   .select('id,titre,description,fichier_path,vues,nom_createur,createur_id,created_at,ordre_aleatoire,categorie,duree_secondes')
+   .eq('statut','publiee').not('fichier_path','is',null).neq('fichier_path','')
+   .gte('created_at',recentCutoff).order('created_at',{ascending:false}).limit(100);
+  if(blockedIds.length)recentQuery=recentQuery.not('createur_id','in','('+blockedIds.join(',')+')');
+  const recentResult=await Promise.race([recentQuery,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Délai de découverte des nouvelles vidéos dépassé.')),6000))]);
+  if(recentResult.error)throw recentResult.error;
+  const recentExclude=[...new Set([...excludeFromFeed(),...akFeedHistoryLoad()])];
+  const recentPool=shuffle((recentResult.data||[]).filter(v=>!recentExclude.includes(String(v.id))));
+  const discoveryBatch=recentPool.slice(0,Math.min(3,batchSize));
+  const discoveryIds=discoveryBatch.map(v=>String(v.id));
+  const regularBatch=await getBatch([...excludeFromFeed(),...discoveryIds],true,batchSize-discoveryBatch.length);
+  return shuffle([...discoveryBatch,...regularBatch]);
  })().finally(()=>{nextFeedVideoPromise=null});
  return nextFeedVideoPromise;
 }
