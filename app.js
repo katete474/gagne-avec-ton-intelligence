@@ -2149,14 +2149,16 @@ window.installApp=async()=>{
 window.addEventListener('appinstalled',()=>{installPrompt=null;hideInstallNotice();try{sessionStorage.setItem(installNoticeDismissKey,'1')}catch(_){}});
 
 // Le service worker est enregistré une seule fois par le chargeur principal (index.html).
-// Accès discret : cinq pressions rapides n’importe où dans l’application ouvrent l’administration (protégée par son code).
-let adminGlobalTapCount=0,adminGlobalTapTimer=null;
+// Accès discret : dix pressions rapides sur le logo jaune AK en haut ouvrent l’administration (toujours protégée par le PIN).
+let adminLogoTapCount=0,adminLogoTapTimer=null;
 document.addEventListener('click',event=>{
  if(!$('adminCard')?.classList.contains('hidden'))return;
- adminGlobalTapCount++;
- clearTimeout(adminGlobalTapTimer);
- if(adminGlobalTapCount>=5){adminGlobalTapCount=0;event.preventDefault();event.stopImmediatePropagation();openAdmin();return;}
- adminGlobalTapTimer=setTimeout(()=>{adminGlobalTapCount=0},4000);
+ const logo=event.target instanceof Element?event.target.closest('.app-header .brand .logo'):null;
+ if(!logo){adminLogoTapCount=0;clearTimeout(adminLogoTapTimer);return;}
+ adminLogoTapCount++;
+ clearTimeout(adminLogoTapTimer);
+ if(adminLogoTapCount>=10){adminLogoTapCount=0;event.preventDefault();event.stopImmediatePropagation();openAdmin();return;}
+ adminLogoTapTimer=setTimeout(()=>{adminLogoTapCount=0},8000);
 },true);
 let adminFeedReturnState=null;
 function pauseAllVideosForAdmin(){
