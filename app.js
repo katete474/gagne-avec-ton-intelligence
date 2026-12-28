@@ -624,9 +624,11 @@ async function invokePublicationReliably(payload){
   if(!serverMessage&&err?.context&&typeof err.context.clone==='function'){
    try{const responseBody=await err.context.clone().json();serverMessage=responseBody?.error||responseBody?.message||''}catch(_){}
   }
-  if([400,401,403,404,409,413,415,422].includes(status)||(serverMessage&&status>0&&status<500)){
-   const fallback=status===403?'Ce profil est bloqué ou la publication n’est pas autorisée.':(err.message||'Le serveur a refusé la publication.');
-   throw new Error(serverMessage||fallback);
+  if([400,401,403,404,409,413,415,422,500].includes(status)||(serverMessage&&status>0&&status<500)){
+   const fallback=status===500
+    ?'Le serveur ALBERT-KA a rencontré une erreur technique (HTTP 500). Le fichier a été transféré, mais la publication n’est pas confirmée. Votre fichier local est conservé et l’administrateur est alerté. Ne soumettez pas plusieurs fois le même fichier.'
+    :(status===403?'Ce profil est bloqué ou la publication n’est pas autorisée.':(err.message||'Le serveur a refusé la publication.'));
+   throw new Error(status===500?fallback:(serverMessage||fallback));
   }
   attempt++;
   if(attempt>=8)throw new Error('Le fichier a été transféré, mais le serveur ne confirme pas encore la publication. Votre soumission porte un identifiant unique : réessayez plus tard sans modifier le fichier.');
