@@ -569,6 +569,50 @@ async function uploadVideoReliably(file,filePath){
   }
  }
 }
+
+async function createAndUploadVideoThumbnail(file,videoId){
+ if(!file||!String(file.type||'').toLowerCase().startsWith('video/'))return null;
+ let objectUrl=null,video=null;
+ try{
+  objectUrl=URL.createObjectURL(file);
+  video=document.createElement('video');
+  video.muted=true;video.playsInline=true;video.preload='metadata';video.src=objectUrl;
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('thumbnail metadata timeout')),9000);
+   const done=fn=>{clearTimeout(timer);video.removeEventListener('loadedmetadata',ready);video.removeEventListener('error',fail);fn()};
+   const ready=()=>done(resolve),fail=()=>done(()=>reject(new Error('thumbnail video unreadable')));
+   video.addEventListener('loadedmetadata',ready,{once:true});video.addEventListener('error',fail,{once:true});
+   try{video.load()}catch(e){done(()=>reject(e))}
+  });
+  if(!Number.isFinite(video.videoWidth)||!video.videoWidth||!Number.isFinite(video.videoHeight)||!video.videoHeight)return null;
+  const targetTime=Math.min(1.2,Math.max(0,Number(video.duration||0)*0.12));
+  if(targetTime>0.05){
+   await new Promise((resolve,reject)=>{
+    const timer=setTimeout(resolve,4500);
+    const done=()=>{clearTimeout(timer);video.removeEventListener('seeked',done);resolve()};
+    video.addEventListener('seeked',done,{once:true});
+    try{video.currentTime=targetTime}catch(_){done()}
+   });
+  }
+  const canvas=document.createElement('canvas');canvas.width=360;canvas.height=640;
+  const ctx=canvas.getContext('2d');if(!ctx)return null;
+  const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);
+  const w=video.videoWidth*scale,h=video.videoHeight*scale;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.70));
+  if(!blob||blob.size<1200||blob.size>350000)return null;
+  const path='miniatures/'+videoId+'.jpg';
+  const {error}=await db.storage.from('albertka-videos').upload(path,blob,{upsert:false,contentType:'image/jpeg',cacheControl:'3600'});
+  if(error){console.warn('Miniature ALBERT-KA non enregistrée :',error.message);return null}
+  return path;
+ }catch(error){console.warn('Création de miniature différée :',error?.message||error);return null}
+ finally{
+  try{if(video){video.pause();video.removeAttribute('src');video.load()}}catch(_){}
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+ }
+}
+
 async function invokePublicationReliably(payload){
  let attempt=0;
  while(true){
@@ -640,9 +684,10 @@ function submitVideo(){
    }
    const clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),filePath='visiteurs/'+videoId+'/'+Date.now()+'-'+clean;
    const up=await uploadVideoReliably(file,filePath);transferCompleted=true;
+   const miniaturePath=isSimplePhoto?null:await createAndUploadVideoThumbnail(file,videoId);
    akRecordPublicationEvent({submission_id:videoId,event_type:'upload_succeeded',media_type:isSimplePhoto?'photo':'video',mime_type:akNormalizeMediaMime(file)||null,file_size_bytes:file.size,duration_seconds:duration||null});
    if(up.error)throw new Error('Échec du transfert vidéo : '+up.error.message);
-   const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,lookup_method:'name',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,categorie:category,duree_secondes:duration,facebook_consent:$('facebookShareConsent').checked,social_consent:$('facebookShareConsent').checked});
+   const publication=await invokePublicationReliably({action:isSimplePhoto?'publish_photo':'publish_video',mode,video_id:videoId,target_creator_id:targetCreatorId,lookup_method:'name',titre:caption.slice(0,140)||(isSimplePhoto?'Photo de célébration':'Vidéo de festivité'),description:caption||null,fichier_path:filePath,miniature_path:miniaturePath,categorie:category,duree_secondes:duration,facebook_consent:$('facebookShareConsent').checked,social_consent:$('facebookShareConsent').checked});
    if(publication.error)throw new Error(publication.data?.error||publication.error.message||'Publication de la vidéo impossible.');
    if(publication.data?.error||!publication.data?.video?.id||publication.data.video.statut!=='publiee')throw new Error(publication.data?.error||'La vidéo n’a pas été confirmée comme publiée.');
    akRecordPublicationEvent({submission_id:videoId,event_type:'published',media_type:isSimplePhoto?'photo':'video',mime_type:akNormalizeMediaMime(file)||null,file_size_bytes:file.size,duration_seconds:duration||null});
