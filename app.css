@@ -829,3 +829,12 @@ body.ak-exclusive-panel-mode .reels-app>[data-ak-exclusive-visible="true"] .chat
 .ak-support-label{display:block;margin:10px 0 7px;font-weight:800;color:#f4d27b}
 .ak-support-message{width:100%;min-height:145px;resize:vertical;box-sizing:border-box;line-height:1.5}
 .ak-support-footnote{margin:12px 2px;text-align:center;line-height:1.5}
+
+
+/* Correctif stabilité administration + fil vidéo plein écran mobile */
+#adminCard{position:fixed!important;inset:0!important;z-index:100000!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom))!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;border:0!important;border-radius:0!important;background:#080f1d!important;box-sizing:border-box!important;-webkit-overflow-scrolling:touch!important}
+#adminCard .admin-top{position:sticky!important;top:calc(-12px - env(safe-area-inset-top))!important;z-index:30!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:8px 0 10px!important;background:#080f1d!important}
+#adminCard #adminPanel,#adminCard #adminLogin{width:100%!important;min-width:0!important}#adminCard #adminContent{min-width:0!important;overflow-wrap:anywhere!important}#adminCard video{max-width:100%!important}
+.reels-section{flex:1 1 0!important;min-height:0!important;height:auto!important}.reels-feed{flex:1 1 0!important;min-height:0!important;height:100%!important;overscroll-behavior-y:contain!important}.video{flex:0 0 100%!important;height:100%!important;min-height:100%!important;max-height:100%!important}.video video{display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;object-fit:contain!important}
+#feed .feed-status{max-height:30vh!important;overflow:auto!important}#feed:has(.video[data-video-id])>.feed-status{display:none!important}
+@media(max-height:560px){.app-header{flex-basis:32px!important;height:32px!important;min-height:32px!important;max-height:32px!important}.reel-action-dock{flex-basis:32px!important;height:32px!important;min-height:32px!important}.reel-action-dock button{height:27px!important;min-height:27px!important}}
