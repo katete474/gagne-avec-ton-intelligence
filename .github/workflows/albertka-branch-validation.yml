@@ -1,0 +1,27 @@
+name: ALBERT-KA branch validation
+on:
+  push:
+    branches:
+      - ak-scalability-staging-2026-12-28
+  pull_request:
+    branches:
+      - Gagne-avec-ton-inteligence.com
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check browser scripts
+        run: |
+          node --check app.js
+          node --check sw.js
+      - name: Check isolated submission safeguards
+        run: |
+          grep -q 'window.__akSubmissionInProgress' app.js
+          grep -q 'const retryable=\[0,408,425,429,500,502,503,504\].includes(status)' app.js
+          grep -q 'app.js?v=106' index.html
+          grep -q 'app.js?v=106' sw.js
+          grep -q 'albertka-stream-seo-v121' sw.js
