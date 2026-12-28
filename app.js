@@ -2503,6 +2503,11 @@ startPublishedVideosSync();
  },12000);
 })();
 
+// Traite une action demandée depuis l'écran de présentation avant la fin du chargement.
+if(window.__akSplashIntent){
+ const intent=window.__akSplashIntent;window.__akSplashIntent=null;
+ setTimeout(()=>{if(intent==='publish'&&typeof window.openSubmit==='function')window.openSubmit();if(intent==='share'&&typeof window.shareApp==='function')window.shareApp()},250);
+}
 // Synchronisation légère : une vérification espacée remplace le flux temps réel permanent.
 // Elle est suspendue lorsque l'application est masquée, hors ligne ou en mode économie de données.
 
