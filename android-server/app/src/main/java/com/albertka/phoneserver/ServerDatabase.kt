@@ -203,6 +203,14 @@ class ServerDatabase(context: Context) :
                         if (c.moveToFirst()) c.getString(0) else null
                     }
                     if (fileName != null) filesToDelete.add(fileName)
+                    val linkedPosts = mutableListOf<String>()
+                    db.rawQuery("SELECT id FROM posts WHERE video_id = ?", arrayOf(id)).use { c ->
+                        while (c.moveToNext()) linkedPosts.add(c.getString(0))
+                    }
+                    linkedPosts.forEach { postId ->
+                        db.delete("comments", "post_id = ?", arrayOf(postId))
+                        db.delete("reactions", "post_id = ?", arrayOf(postId))
+                    }
                     db.delete("posts", "video_id = ?", arrayOf(id))
                     db.delete("videos", "id = ?", arrayOf(id))
                 }
@@ -274,8 +282,11 @@ class ServerDatabase(context: Context) :
         filesToDelete.forEach { storedPath ->
             try {
                 val candidate = File(root, storedPath).canonicalFile
-                if (candidate.parentFile != root || !candidate.exists() || !candidate.delete()) {
-                    if (candidate.exists()) failures.add(storedPath)
+                val rootPath = root.path + File.separator
+                if (!candidate.path.startsWith(rootPath)) {
+                    failures.add(storedPath)
+                } else if (candidate.exists() && !candidate.delete()) {
+                    failures.add(storedPath)
                 }
             } catch (_: Exception) {
                 failures.add(storedPath)
