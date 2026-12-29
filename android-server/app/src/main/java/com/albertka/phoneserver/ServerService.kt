@@ -21,25 +21,27 @@ private const val ACTION_STOP = "com.albertka.phoneserver.STOP"
 
 class ServerService : Service() {
     private var server: LocalApi? = null
+    private lateinit var database: ServerDatabase
     private lateinit var notifications: NotificationManager
 
     override fun onCreate() {
         super.onCreate()
         notifications = getSystemService(NotificationManager::class.java)
+        database = ServerDatabase(this)
         createNotificationChannels()
         startForeground(NOTIFICATION_ID, statusNotification("Serveur local en préparation"))
         try {
             val mediaDir = File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), "ALBERT-KA")
             if (!mediaDir.exists() && !mediaDir.mkdirs()) throw IOException("Dossier vidéo inaccessible")
-            server = LocalApi(mediaDir) { message -> notifyEvent(message) }
+            server = LocalApi(mediaDir, database) { message, type, severity -> notifyEvent(message, type, severity) }
                 .also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
             val ip = NetworkAddress.find(this)
             val address = if (ip == null) "Wi-Fi requis" else "http://$ip:8080"
             updateStatusNotification("Serveur local actif — $address")
-            notifyEvent("Le serveur ALBERT-KA a démarré. $address")
+            notifyEvent("Le serveur ALBERT-KA a démarré. $address", "server_started")
         } catch (e: Exception) {
             val reason = e.message ?: "erreur inconnue"
-            notifyEvent("Échec du démarrage du serveur : $reason")
+            notifyEvent("Échec du démarrage du serveur : $reason", "server_start_failed", "error")
             updateStatusNotification("Échec du démarrage : $reason")
             stopSelf()
         }
@@ -47,7 +49,7 @@ class ServerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            notifyEvent("Arrêt demandé : le serveur ALBERT-KA s'arrête.")
+            notifyEvent("Arrêt demandé : le serveur ALBERT-KA s'arrête.", "server_stop_requested")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -95,7 +97,8 @@ class ServerService : Service() {
         notifications.notify(NOTIFICATION_ID, statusNotification(message))
     }
 
-    private fun notifyEvent(message: String) {
+    private fun notifyEvent(message: String, type: String = "server_event", severity: String = "info") {
+        try { database.recordEvent(type, message, severity) } catch (_: Exception) { }
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             Notification.Builder(this, EVENTS_CHANNEL_ID) else Notification.Builder(this)
         val id = (System.currentTimeMillis() and 0x7fffffff).toInt()
@@ -111,22 +114,25 @@ class ServerService : Service() {
 
 private class LocalApi(
     private val mediaDir: File,
-    private val onEvent: (String) -> Unit
+    private val database: ServerDatabase,
+    private val onEvent: (String, String, String) -> Unit
 ) : NanoHTTPD("0.0.0.0", 8080) {
     override fun serve(session: IHTTPSession): Response {
         if (session.method == Method.GET && session.uri == "/health") {
             return newFixedLengthResponse(Response.Status.OK, "application/json",
-                JSONObject().put("service", "ALBERT-KA").put("status", "local-prototype").put("maxVideoBytes", MAX_VIDEO_BYTES).toString())
+                JSONObject().put("service", "ALBERT-KA").put("status", "local-server").put("maxVideoBytes", MAX_VIDEO_BYTES)
+                    .put("videoCount", database.snapshot().videoCount)
+                    .put("storedBytes", database.snapshot().storedBytes).toString())
         }
         if (session.method == Method.POST && session.uri == "/upload") {
             val length = session.headers["content-length"]?.toLongOrNull()
                 ?: return newFixedLengthResponse(Response.Status.LENGTH_REQUIRED, "text/plain", "Content-Length requis")
             if (length <= 0L) {
-                onEvent("Réception refusée : fichier vide.")
+                onEvent("Réception refusée : fichier vide.", "upload_rejected_empty", "warning")
                 return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Fichier vide")
             }
             if (length > MAX_VIDEO_BYTES) {
-                onEvent("Vidéo refusée : elle dépasse la limite de 50 Mo.")
+                onEvent("Vidéo refusée : elle dépasse la limite de 50 Mo.", "upload_rejected_size", "warning")
                 return newFixedLengthResponse(Response.Status.PAYLOAD_TOO_LARGE, "text/plain", "Vidéo refusée : maximum 50 Mo")
             }
             val files = HashMap<String, String>()
@@ -134,14 +140,15 @@ private class LocalApi(
                 session.parseBody(files)
                 val tempPath = files["postData"] ?: files.values.firstOrNull()
                     ?: return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Contenu manquant")
-                val destination = File(mediaDir, "video_${System.currentTimeMillis()}.upload")
+                val destination = File(mediaDir, "video_${System.currentTimeMillis()}.mp4")
                 File(tempPath).copyTo(destination, overwrite = false)
                 val savedBytes = destination.length()
-                onEvent("Vidéo reçue avec succès (${savedBytes / 1024L / 1024L} Mo).")
+                database.recordVideo(destination)
+                onEvent("Vidéo reçue avec succès (${savedBytes / 1024L / 1024L} Mo).", "video_received")
                 newFixedLengthResponse(Response.Status.CREATED, "application/json",
                     JSONObject().put("accepted", true).put("bytes", savedBytes).toString())
             } catch (e: Exception) {
-                onEvent("Erreur pendant la réception d'une vidéo.")
+                onEvent("Erreur pendant la réception d'une vidéo.", "upload_failed", "error")
                 newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "text/plain", "Échec de réception")
             }
         }
