@@ -7,7 +7,8 @@ Ce projet construit le serveur Android destiné à héberger les médias et les 
 - API HTTP locale sur le port 8080.
 - `GET /health` : état du service, limite de taille, nombre de vidéos cataloguées et volume stocké.
 - `POST /upload` : réception du corps brut d'une vidéo, avec refus au-delà de 50 Mio.
-- Clé API aléatoire de 256 bits générée et conservée dans les préférences privées de l’application ; chaque requête exige l’en-tête `Authorization: Bearer ...`.
+- Clé API aléatoire de 256 bits ; la clé est chiffrée avec AES-GCM et protégée par une clé non exportable de l’Android Keystore ; chaque requête exige l’en-tête `Authorization: Bearer ...`.
+- L’ancienne préférence contenant la clé en clair est supprimée lors de la mise à niveau ; aucune clé secrète n’est affichée dans l’interface ou les notifications.
 - Le serveur écoute exclusivement sur `127.0.0.1` : aucune connexion depuis le Wi-Fi, le réseau mobile ou Internet.
 - Fichiers enregistrés dans le répertoire privé de l'application, sans apparition automatique dans la galerie publique.
 - Base SQLite persistante pour le catalogue des vidéos et le journal des événements du serveur.
@@ -25,7 +26,7 @@ Le serveur complet est construit par étapes, sans migration destructive :
 
 ## Limites et sécurité
 - La version 0.1.6 est une fondation locale, pas encore un serveur public de production. Ne pas exposer directement le port 8080 à Internet.
-- Les routes locales exigent une clé API secrète et ne sont accessibles que depuis le téléphone (127.0.0.1). Aucun accès réseau distant n’est activé. Le relais HTTPS, l’authentification du propriétaire et la gestion sécurisée des clés restent à construire avant toute ouverture distante.
+- Les routes locales exigent une clé API secrète protégée par Android Keystore et ne sont accessibles que depuis le téléphone (127.0.0.1). Aucun accès réseau distant n’est activé. Le relais HTTPS, l’authentification du propriétaire et la gestion sécurisée des clés restent à construire avant toute ouverture distante.
 - Le téléphone doit rester alimenté et connecté. Android, la batterie, la mémoire (2 Go sur l'appareil cible) et le stockage disponible limitent le nombre de connexions simultanées et la capacité de service.
 - Le stockage global dépend de l'espace réellement libre sur le téléphone ; 50 Mio est uniquement la taille maximale d'une vidéo individuelle.
 - Un téléphone derrière le CGNAT d'un opérateur mobile n'est généralement pas directement joignable depuis Internet. Un relais/tunnel externe sera nécessaire pour l'accès distant.
