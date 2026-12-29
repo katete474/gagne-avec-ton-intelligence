@@ -8,66 +8,111 @@ import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import android.os.Environment
-import android.provider.Settings
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 
-private const val CHANNEL_ID = "albertka_server"
+private const val STATUS_CHANNEL_ID = "albertka_server_status"
+private const val EVENTS_CHANNEL_ID = "albertka_server_events_v2"
 private const val NOTIFICATION_ID = 4102
 private const val MAX_VIDEO_BYTES = 50L * 1024L * 1024L
+private const val ACTION_STOP = "com.albertka.phoneserver.STOP"
 
 class ServerService : Service() {
     private var server: LocalApi? = null
+    private lateinit var notifications: NotificationManager
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
-        startForeground(NOTIFICATION_ID, notification("Serveur local en préparation"))
+        notifications = getSystemService(NotificationManager::class.java)
+        createNotificationChannels()
+        startForeground(NOTIFICATION_ID, statusNotification("Serveur local en préparation"))
         try {
             val mediaDir = File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), "ALBERT-KA")
             if (!mediaDir.exists() && !mediaDir.mkdirs()) throw IOException("Dossier vidéo inaccessible")
-            server = LocalApi(mediaDir).also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
+            server = LocalApi(mediaDir) { message -> notifyEvent(message) }
+                .also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
             val ip = NetworkAddress.find(this)
             val address = if (ip == null) "Wi-Fi requis" else "http://$ip:8080"
-            updateNotification("Serveur local actif — $address")
+            updateStatusNotification("Serveur local actif — $address")
+            notifyEvent("Le serveur ALBERT-KA a démarré. $address")
         } catch (e: Exception) {
-            updateNotification("Échec du démarrage : ${e.message ?: "erreur"}")
+            val reason = e.message ?: "erreur inconnue"
+            notifyEvent("Échec du démarrage du serveur : $reason")
+            updateStatusNotification("Échec du démarrage : $reason")
             stopSelf()
         }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            notifyEvent("Arrêt demandé : le serveur ALBERT-KA s'arrête.")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        return START_STICKY
+    }
 
     override fun onDestroy() {
         server?.stop()
         server = null
+        if (::notifications.isInitialized) {
+            notifications.cancel(NOTIFICATION_ID)
+        }
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun createNotificationChannel() {
+    private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "Serveur ALBERT-KA", NotificationManager.IMPORTANCE_LOW)
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            val statusChannel = NotificationChannel(
+                STATUS_CHANNEL_ID, "État du serveur ALBERT-KA", NotificationManager.IMPORTANCE_LOW
+            ).apply { description = "Affiche si le serveur local est actif." }
+            val eventsChannel = NotificationChannel(
+                EVENTS_CHANNEL_ID, "Événements ALBERT-KA", NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Alertes de démarrage, arrêt, réception de vidéos et erreurs."
+                setShowBadge(true)
+            }
+            notifications.createNotificationChannel(statusChannel)
+            notifications.createNotificationChannel(eventsChannel)
         }
     }
 
-    private fun notification(message: String): Notification {
+    private fun statusNotification(message: String): Notification {
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-            Notification.Builder(this, CHANNEL_ID) else Notification.Builder(this)
-        return builder.setContentTitle("ALBERT-KA").setContentText(message)
-            .setSmallIcon(android.R.drawable.stat_sys_upload_done).build()
+            Notification.Builder(this, STATUS_CHANNEL_ID) else Notification.Builder(this)
+        return builder.setContentTitle("ALBERT-KA — Serveur")
+            .setContentText(message)
+            .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+            .setOngoing(true)
+            .build()
     }
 
-    private fun updateNotification(message: String) {
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(message))
+    private fun updateStatusNotification(message: String) {
+        notifications.notify(NOTIFICATION_ID, statusNotification(message))
+    }
+
+    private fun notifyEvent(message: String) {
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            Notification.Builder(this, EVENTS_CHANNEL_ID) else Notification.Builder(this)
+        val id = (System.currentTimeMillis() and 0x7fffffff).toInt()
+        val notification = builder.setContentTitle("ALBERT-KA")
+            .setContentText(message)
+            .setStyle(Notification.BigTextStyle().bigText(message))
+            .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+            .setAutoCancel(true)
+            .build()
+        notifications.notify(id, notification)
     }
 }
 
-private class LocalApi(private val mediaDir: File) : NanoHTTPD("0.0.0.0", 8080) {
+private class LocalApi(
+    private val mediaDir: File,
+    private val onEvent: (String) -> Unit
+) : NanoHTTPD("0.0.0.0", 8080) {
     override fun serve(session: IHTTPSession): Response {
         if (session.method == Method.GET && session.uri == "/health") {
             return newFixedLengthResponse(Response.Status.OK, "application/json",
@@ -76,8 +121,14 @@ private class LocalApi(private val mediaDir: File) : NanoHTTPD("0.0.0.0", 8080) 
         if (session.method == Method.POST && session.uri == "/upload") {
             val length = session.headers["content-length"]?.toLongOrNull()
                 ?: return newFixedLengthResponse(Response.Status.LENGTH_REQUIRED, "text/plain", "Content-Length requis")
-            if (length <= 0L) return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Fichier vide")
-            if (length > MAX_VIDEO_BYTES) return newFixedLengthResponse(Response.Status.PAYLOAD_TOO_LARGE, "text/plain", "Vidéo refusée : maximum 50 Mo")
+            if (length <= 0L) {
+                onEvent("Réception refusée : fichier vide.")
+                return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Fichier vide")
+            }
+            if (length > MAX_VIDEO_BYTES) {
+                onEvent("Vidéo refusée : elle dépasse la limite de 50 Mo.")
+                return newFixedLengthResponse(Response.Status.PAYLOAD_TOO_LARGE, "text/plain", "Vidéo refusée : maximum 50 Mo")
+            }
             val files = HashMap<String, String>()
             return try {
                 session.parseBody(files)
@@ -85,9 +136,12 @@ private class LocalApi(private val mediaDir: File) : NanoHTTPD("0.0.0.0", 8080) 
                     ?: return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Contenu manquant")
                 val destination = File(mediaDir, "video_${System.currentTimeMillis()}.upload")
                 File(tempPath).copyTo(destination, overwrite = false)
+                val savedBytes = destination.length()
+                onEvent("Vidéo reçue avec succès (${savedBytes / 1024L / 1024L} Mo).")
                 newFixedLengthResponse(Response.Status.CREATED, "application/json",
-                    JSONObject().put("accepted", true).put("bytes", destination.length()).toString())
+                    JSONObject().put("accepted", true).put("bytes", savedBytes).toString())
             } catch (e: Exception) {
+                onEvent("Erreur pendant la réception d'une vidéo.")
                 newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "text/plain", "Échec de réception")
             }
         }
