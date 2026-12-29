@@ -1,23 +1,34 @@
-# ALBERT-KA — Android phone server prototype
+# ALBERT-KA — serveur Android central
 
-This is an isolated experiment. It does not replace or modify the production web app, Supabase, or any existing publication.
+Ce projet construit le serveur Android destiné à héberger les médias et les données d'ALBERT-KA. Il reste isolé de l'application web en production et de GESTION CRÉDIT PRO.
 
-## Current prototype scope
-- Native Android application scaffold (Android 6.0+).
-- Foreground service hosting a local HTTP API on port 8080.
-- `GET /health` for a basic status check.
-- `POST /upload` accepts one raw video body only when Content-Length is at most 50 MiB; larger uploads are rejected.
-- Video files are placed in the app's private external Movies/ALBERT-KA directory. This is app-specific storage, not the public gallery.
-- The phone's available storage (the device has about 65 GB total according to the owner) is the overall capacity constraint, not 50 MB.
+## Fonctionnalités présentes dans la version 0.1.5
+- Application Android native et service au premier plan.
+- API HTTP locale sur le port 8080.
+- `GET /health` : état du service, limite de taille, nombre de vidéos cataloguées et volume stocké.
+- `POST /upload` : réception du corps brut d'une vidéo, avec refus au-delà de 50 Mio.
+- Fichiers enregistrés dans le répertoire privé de l'application, sans apparition automatique dans la galerie publique.
+- Base SQLite persistante pour le catalogue des vidéos et le journal des événements du serveur.
+- Notifications distinctes pour l'état du service et les événements importants (démarrage, arrêt demandé, vidéo reçue, refus et erreurs).
 
-## Important limitations
-- This first version is only a local-network technical test, not a public production server.
-- It has no user accounts, authentication, authorization, TLS, database of profiles/posts/comments/likes/messages, backup, or upload UI yet. Do not expose port 8080 to the Internet.
-- Local Wi-Fi access requires both phones on the same network. Mobile operators may block inbound Internet connections through CGNAT; public access needs a separately designed secure tunnel or relay.
-- Android battery and background restrictions can stop a phone service. Keep the phone powered during tests.
-- No production migration or data deletion is included.
+## Architecture cible
+Le serveur complet est construit par étapes, sans migration destructive :
+1. **Fondations locales** : service Android, stockage privé, base de données, catalogue et journal d'événements.
+2. **API sécurisée** : authentification, rôles et autorisations, validation des entrées, limites de débit, HTTPS pour tout accès hors réseau local.
+3. **Données applicatives** : profils, publications, commentaires, réactions, messages privés et états de modération.
+4. **Administration** : tableau de bord, recherche, blocage, suppression contrôlée, audit et alertes.
+5. **Accès distant** : tunnel ou relais sécurisé compatible avec les réseaux mobiles et le CGNAT.
+6. **Fiabilité** : sauvegarde hors du téléphone, restauration vérifiée, contrôle de l'espace libre, reprise après redémarrage et supervision.
+7. **Intégration ALBERT-KA** : adaptation du client et migration contrôlée seulement après tests de compatibilité, de sécurité et de restauration.
 
-## Build
-Open this directory as an Android Gradle project in Android Studio, or use the repository's GitHub Actions build workflow when added. Review permissions and run on a test device before any wider use.
+## Limites et sécurité
+- La version 0.1.5 est une fondation locale, pas encore un serveur public de production. Ne pas exposer directement le port 8080 à Internet.
+- Les routes actuelles ne disposent pas encore d'authentification ni de chiffrement. N'envoyer que des données de test non sensibles sur un réseau local de confiance.
+- Le téléphone doit rester alimenté et connecté. Android, la batterie, la mémoire (2 Go sur l'appareil cible) et le stockage disponible limitent le nombre de connexions simultanées et la capacité de service.
+- Le stockage global dépend de l'espace réellement libre sur le téléphone ; 50 Mio est uniquement la taille maximale d'une vidéo individuelle.
+- Un téléphone derrière le CGNAT d'un opérateur mobile n'est généralement pas directement joignable depuis Internet. Un relais/tunnel externe sera nécessaire pour l'accès distant.
+- Les données ne doivent jamais exister uniquement sur ce téléphone. Une sauvegarde indépendante est obligatoire avant tout usage réel.
+- Aucune publication existante n'est supprimée et aucune bascule de production n'est faite par ce projet.
 
-Build automation: the GitHub Actions workflow installs Android platform 35 and build-tools 35.0.0, then creates a debug APK artifact.
+## Compilation
+Le workflow GitHub Actions `.github/workflows/android-server.yml` construit l'APK debug avec Java 17, Android SDK 35 et Gradle 8.9.
