@@ -138,15 +138,38 @@ private class LocalApi(
             val files = HashMap<String, String>()
             return try {
                 session.parseBody(files)
-                val tempPath = files["postData"] ?: files.values.firstOrNull()
+                val tempPath = files["postData"]
                     ?: return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Contenu manquant")
-                val destination = File(mediaDir, "video_${System.currentTimeMillis()}.mp4")
-                File(tempPath).copyTo(destination, overwrite = false)
-                val savedBytes = destination.length()
-                database.recordVideo(destination)
-                onEvent("Vidéo reçue avec succès (${savedBytes / 1024L / 1024L} Mo).", "video_received", "info")
-                newFixedLengthResponse(Response.Status.CREATED, "application/json",
-                    JSONObject().put("accepted", true).put("bytes", savedBytes).toString())
+                val temporaryFile = File(tempPath)
+                val actualBytes = temporaryFile.length()
+                if (actualBytes <= 0L) {
+                    temporaryFile.delete()
+                    onEvent("Réception refusée : contenu vide.", "upload_rejected_empty", "warning")
+                    return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Fichier vide")
+                }
+                if (actualBytes > MAX_VIDEO_BYTES) {
+                    temporaryFile.delete()
+                    onEvent("Vidéo refusée : le contenu réel dépasse 50 Mo.", "upload_rejected_actual_size", "warning")
+                    return newFixedLengthResponse(Response.Status.PAYLOAD_TOO_LARGE, "text/plain", "Vidéo refusée : maximum 50 Mo")
+                }
+                val destination = File(mediaDir, "video_${java.util.UUID.randomUUID()}.mp4")
+                try {
+                    temporaryFile.copyTo(destination, overwrite = false)
+                    val savedBytes = destination.length()
+                    if (savedBytes != actualBytes || savedBytes > MAX_VIDEO_BYTES) {
+                        destination.delete()
+                        throw IOException("Taille du fichier incohérente")
+                    }
+                    database.recordVideo(destination)
+                    onEvent("Vidéo reçue avec succès (${savedBytes / 1024L / 1024L} Mo).", "video_received", "info")
+                    newFixedLengthResponse(Response.Status.CREATED, "application/json",
+                        JSONObject().put("accepted", true).put("bytes", savedBytes).toString())
+                } catch (e: Exception) {
+                    destination.delete()
+                    throw e
+                } finally {
+                    temporaryFile.delete()
+                }
             } catch (e: Exception) {
                 onEvent("Erreur pendant la réception d'une vidéo.", "upload_failed", "error")
                 newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "text/plain", "Échec de réception")
