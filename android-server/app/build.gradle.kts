@@ -8,7 +8,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.albertka.phoneserver.v2"
+        applicationId = "com.albertka.phoneserver.v3"
         minSdk = 23
         targetSdk = 34
         versionCode = 6
