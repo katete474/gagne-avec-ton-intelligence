@@ -8,15 +8,24 @@ import java.io.File
 import java.util.UUID
 
 /**
- * Persistent local catalogue for ALBERT-KA phone-server data.
- * Media bytes remain in app-private storage; SQLite stores metadata and an audit trail.
+ * Persistent ALBERT-KA data store.
+ * Media bytes remain in app-private storage. Schema upgrades are additive.
  */
 class ServerDatabase(context: Context) :
-    SQLiteOpenHelper(context, "albertka_server.db", null, 1) {
+    SQLiteOpenHelper(context, "albertka_server.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
+        createCoreTables(db)
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Never drop existing media or user data. New tables are additive.
+        if (oldVersion < 2) createSocialTables(db)
+    }
+
+    private fun createCoreTables(db: SQLiteDatabase) {
         db.execSQL("""
-            CREATE TABLE videos (
+            CREATE TABLE IF NOT EXISTS videos (
                 id TEXT PRIMARY KEY,
                 file_name TEXT NOT NULL UNIQUE,
                 byte_size INTEGER NOT NULL,
@@ -26,7 +35,7 @@ class ServerDatabase(context: Context) :
             )
         """.trimIndent())
         db.execSQL("""
-            CREATE TABLE server_events (
+            CREATE TABLE IF NOT EXISTS server_events (
                 id TEXT PRIMARY KEY,
                 event_type TEXT NOT NULL,
                 message TEXT NOT NULL,
@@ -34,12 +43,99 @@ class ServerDatabase(context: Context) :
                 severity TEXT NOT NULL DEFAULT 'info'
             )
         """.trimIndent())
-        db.execSQL("CREATE INDEX idx_videos_created_at ON videos(created_at DESC)")
-        db.execSQL("CREATE INDEX idx_server_events_created_at ON server_events(created_at DESC)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_videos_created_at ON videos(created_at DESC)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_server_events_created_at ON server_events(created_at DESC)")
+        createSocialTables(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Schema migrations must be additive; never drop user media or records.
+    private fun createSocialTables(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS profiles (
+                id TEXT PRIMARY KEY,
+                display_name TEXT NOT NULL,
+                photo_file TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'active'
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_profiles_name ON profiles(display_name COLLATE NOCASE)")
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS posts (
+                id TEXT PRIMARY KEY,
+                profile_id TEXT NOT NULL,
+                video_id TEXT,
+                caption TEXT NOT NULL DEFAULT '',
+                media_type TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'published',
+                FOREIGN KEY(profile_id) REFERENCES profiles(id),
+                FOREIGN KEY(video_id) REFERENCES videos(id)
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_posts_feed ON posts(status, created_at DESC)")
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS comments (
+                id TEXT PRIMARY KEY,
+                post_id TEXT NOT NULL,
+                profile_id TEXT NOT NULL,
+                body TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'visible',
+                FOREIGN KEY(post_id) REFERENCES posts(id),
+                FOREIGN KEY(profile_id) REFERENCES profiles(id)
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, created_at ASC)")
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS reactions (
+                id TEXT PRIMARY KEY,
+                post_id TEXT NOT NULL,
+                profile_id TEXT NOT NULL,
+                reaction_type TEXT NOT NULL DEFAULT 'like',
+                created_at INTEGER NOT NULL,
+                UNIQUE(post_id, profile_id, reaction_type),
+                FOREIGN KEY(post_id) REFERENCES posts(id),
+                FOREIGN KEY(profile_id) REFERENCES profiles(id)
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS private_messages (
+                id TEXT PRIMARY KEY,
+                sender_profile_id TEXT NOT NULL,
+                recipient_profile_id TEXT NOT NULL,
+                body TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                read_at INTEGER,
+                deleted_at INTEGER,
+                FOREIGN KEY(sender_profile_id) REFERENCES profiles(id),
+                FOREIGN KEY(recipient_profile_id) REFERENCES profiles(id)
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_messages_inbox ON private_messages(recipient_profile_id, created_at DESC)")
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS moderation_actions (
+                id TEXT PRIMARY KEY,
+                target_type TEXT NOT NULL,
+                target_id TEXT NOT NULL,
+                action TEXT NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
+                admin_id TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS auth_sessions (
+                id TEXT PRIMARY KEY,
+                profile_id TEXT NOT NULL,
+                token_hash TEXT NOT NULL UNIQUE,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                revoked_at INTEGER,
+                FOREIGN KEY(profile_id) REFERENCES profiles(id)
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON auth_sessions(expires_at)")
     }
 
     @Synchronized
