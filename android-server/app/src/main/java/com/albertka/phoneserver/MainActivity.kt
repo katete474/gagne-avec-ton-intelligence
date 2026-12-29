@@ -12,6 +12,9 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.security.MessageDigest
+import java.security.SecureRandom
+import android.util.Base64
 
 class MainActivity : Activity() {
     private lateinit var auth: OwnerAuth
@@ -85,6 +88,33 @@ class MainActivity : Activity() {
         addText("Propriétaire connecté :\n${OwnerAuth.OWNER_EMAIL}", 15f)
         status = TextView(this).apply { textSize = 17f; text = "Serveur local : état non vérifié" }
         root.addView(status, fieldParams())
+        val pairingDisplay = TextView(this).apply {
+            textSize = 18f
+            text = "Code de jumelage : aucun"
+            setPadding(0, 12, 0, 12)
+        }
+        root.addView(pairingDisplay, fieldParams())
+        root.addView(Button(this).apply {
+            text = "Générer un code de jumelage (2 minutes)"
+            setOnClickListener {
+                val randomValue = SecureRandom().nextInt(100_000_000)
+                val code = randomValue.toString().padStart(8, '0')
+                val hash = MessageDigest.getInstance("SHA-256").digest(code.toByteArray(Charsets.UTF_8))
+                val prefs = getSharedPreferences("server_security", MODE_PRIVATE)
+                val saved = prefs.edit()
+                    .putString("pair_code_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
+                    .putLong("pair_code_expiry", System.currentTimeMillis() + 120_000L)
+                    .commit()
+                val port = prefs.getInt("active_port", -1)
+                pairingDisplay.text = if (saved && port > 0) {
+                    "CODE : $code\\nPort : $port\\nValable 2 minutes, utilisable une seule fois."
+                } else if (saved) {
+                    "CODE : $code\\nServeur non actif : démarre-le avant le test."
+                } else {
+                    "Impossible de créer le code. Réessaie."
+                }
+            }
+        }, fieldParams())
         root.addView(Button(this).apply {
             text = "Démarrer le serveur local"
             setOnClickListener { requestNotificationPermissionAndStart() }
