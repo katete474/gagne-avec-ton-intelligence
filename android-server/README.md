@@ -19,3 +19,5 @@ This is an isolated experiment. It does not replace or modify the production web
 
 ## Build
 Open this directory as an Android Gradle project in Android Studio, or use the repository's GitHub Actions build workflow when added. Review permissions and run on a test device before any wider use.
+
+Build automation: the GitHub Actions workflow installs Android platform 35 and build-tools 35.0.0, then creates a debug APK artifact.
