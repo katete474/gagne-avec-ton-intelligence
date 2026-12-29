@@ -12,6 +12,9 @@ import fi.iki.elonen.NanoHTTPD
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
+import java.security.SecureRandom
+import android.util.Base64
 
 private const val STATUS_CHANNEL_ID = "albertka_server_status"
 private const val EVENTS_CHANNEL_ID = "albertka_server_events_v2"
@@ -33,7 +36,7 @@ class ServerService : Service() {
         try {
             val mediaDir = File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), "ALBERT-KA")
             if (!mediaDir.exists() && !mediaDir.mkdirs()) throw IOException("Dossier vidéo inaccessible")
-            server = LocalApi(mediaDir, database) { message, type, severity -> notifyEvent(message, type, severity) }
+            server = LocalApi(mediaDir, database, loadOrCreateApiToken()) { message, type, severity -> notifyEvent(message, type, severity) }
                 .also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
             val ip = NetworkAddress.find(this)
             val address = if (ip == null) "Wi-Fi requis" else "http://$ip:8080"
@@ -66,6 +69,16 @@ class ServerService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun loadOrCreateApiToken(): String {
+        val prefs = getSharedPreferences("server_security", MODE_PRIVATE)
+        val existing = prefs.getString("api_token", null)
+        if (!existing.isNullOrBlank()) return existing
+        val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+        val generated = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        check(prefs.edit().putString("api_token", generated).commit()) { "Impossible de sauvegarder la clé privée du serveur" }
+        return generated
+    }
 
     private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -115,9 +128,13 @@ class ServerService : Service() {
 private class LocalApi(
     private val mediaDir: File,
     private val database: ServerDatabase,
+    private val apiToken: String,
     private val onEvent: (String, String, String) -> Unit
-) : NanoHTTPD("0.0.0.0", 8080) {
+) : NanoHTTPD("127.0.0.1", 8080) {
     override fun serve(session: IHTTPSession): Response {
+        val supplied = session.headers["authorization"]?.removePrefix("Bearer ") ?: ""
+        val valid = MessageDigest.isEqual(supplied.toByteArray(Charsets.UTF_8), apiToken.toByteArray(Charsets.UTF_8))
+        if (!valid) return newFixedLengthResponse(Response.Status.UNAUTHORIZED, "application/json", """{"error":"unauthorized"}""")
         if (session.method == Method.GET && session.uri == "/health") {
             return newFixedLengthResponse(Response.Status.OK, "application/json",
                 JSONObject().put("service", "ALBERT-KA").put("status", "local-server").put("maxVideoBytes", MAX_VIDEO_BYTES)
