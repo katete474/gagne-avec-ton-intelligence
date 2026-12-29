@@ -31,8 +31,10 @@ class MainActivity : Activity() {
         val stop = Button(this).apply {
             text = "Arrêter le serveur"
             setOnClickListener {
-                stopService(Intent(this@MainActivity, ServerService::class.java))
-                status.text = "Serveur arrêté"
+                startService(Intent(this@MainActivity, ServerService::class.java).apply {
+                    action = "com.albertka.phoneserver.STOP"
+                })
+                status.text = "Arrêt du serveur demandé."
             }
         }
         layout.addView(status)
@@ -45,7 +47,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequestCode)
-            status.text = "Autorise les notifications pour afficher l'état du serveur."
+            status.text = "Autorise les notifications pour recevoir les alertes ALBERT-KA."
             return
         }
         startLocalServer()
@@ -57,13 +59,13 @@ class MainActivity : Activity() {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 startLocalServer()
             } else {
-                status.text = "Notifications refusées. Autorise-les dans les paramètres pour continuer."
+                status.text = "Notifications refusées. Autorise-les dans les paramètres."
             }
         }
     }
 
     private fun startLocalServer() {
         startForegroundService(Intent(this, ServerService::class.java))
-        status.text = "Démarrage demandé. Vérifie la notification ALBERT-KA."
+        status.text = "Démarrage demandé. Une alerte doit confirmer le démarrage."
     }
 }
