@@ -38,10 +38,8 @@ class ServerService : Service() {
             if (!mediaDir.exists() && !mediaDir.mkdirs()) throw IOException("Dossier vidéo inaccessible")
             server = LocalApi(mediaDir, database, loadOrCreateApiToken()) { message, type, severity -> notifyEvent(message, type, severity) }
                 .also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
-            val ip = NetworkAddress.find(this)
-            val address = if (ip == null) "Wi-Fi requis" else "http://$ip:8080"
-            updateStatusNotification("Serveur local actif — $address")
-            notifyEvent("Le serveur ALBERT-KA a démarré. $address", "server_started")
+            updateStatusNotification("Serveur actif — accès privé sur le téléphone uniquement")
+            notifyEvent("Le serveur ALBERT-KA a démarré en mode privé local. Aucun accès réseau externe.", "server_started")
         } catch (e: Exception) {
             val reason = e.message ?: "erreur inconnue"
             notifyEvent("Échec du démarrage du serveur : $reason", "server_start_failed", "error")
@@ -196,13 +194,3 @@ private class LocalApi(
     }
 }
 
-private object NetworkAddress {
-    fun find(context: android.content.Context): String? {
-        return try {
-            val wifi = context.applicationContext.getSystemService(android.content.Context.WIFI_SERVICE) as android.net.wifi.WifiManager
-            @Suppress("DEPRECATION")
-            val address = wifi.connectionInfo.ipAddress
-            if (address == 0) null else listOf(0, 8, 16, 24).joinToString(".") { ((address shr it) and 0xff).toString() }
-        } catch (_: Exception) { null }
-    }
-}
