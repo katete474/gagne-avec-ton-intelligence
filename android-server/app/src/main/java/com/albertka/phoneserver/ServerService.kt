@@ -22,6 +22,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import java.util.concurrent.ConcurrentHashMap
 
 private const val STATUS_CHANNEL_ID = "albertka_server_status"
 private const val EVENTS_CHANNEL_ID = "albertka_server_events_v2"
@@ -47,7 +48,7 @@ class ServerService : Service() {
             var startedServer: LocalApi? = null
             var lastPortError: IOException? = null
             for (port in 8080..8090) {
-                val candidate = LocalApi(mediaDir, database, token, port) { message, type, severity ->
+                val candidate = LocalApi(mediaDir, database, token, getSharedPreferences("server_security", MODE_PRIVATE), port) { message, type, severity ->
                     notifyEvent(message, type, severity)
                 }
                 try {
@@ -70,6 +71,7 @@ class ServerService : Service() {
                 lastPortError
             )
             val activePort = server?.listeningPort ?: 8080
+            getSharedPreferences("server_security", MODE_PRIVATE).edit().putInt("active_port", activePort).apply()
             updateStatusNotification("Serveur actif — accès privé — port $activePort")
             notifyEvent("Le serveur ALBERT-KA a démarré en mode privé local sur le port $activePort. Aucun accès réseau externe.", "server_started")
         } catch (e: Exception) {
@@ -92,6 +94,7 @@ class ServerService : Service() {
     override fun onDestroy() {
         server?.stop()
         server = null
+        if (::database.isInitialized) getSharedPreferences("server_security", MODE_PRIVATE).edit().remove("active_port").apply()
         if (::notifications.isInitialized) {
             notifications.cancel(NOTIFICATION_ID)
         }
@@ -213,18 +216,86 @@ private class LocalApi(
     private val mediaDir: File,
     private val database: ServerDatabase,
     private val apiToken: String,
+    private val securityPrefs: android.content.SharedPreferences,
     port: Int,
     private val onEvent: (String, String, String) -> Unit
 ) : NanoHTTPD("127.0.0.1", port) {
+    private val sessions = ConcurrentHashMap<String, Long>()
+    private val allowedOrigin = "https://katete474.github.io"
+    private val sessionLifetimeMs = 15L * 60L * 1000L
+
+    private fun json(status: Response.IStatus, body: JSONObject, origin: String? = null): Response {
+        val response = newFixedLengthResponse(status, "application/json", body.toString())
+        addCors(response, origin)
+        return response
+    }
+
+    private fun addCors(response: Response, origin: String?) {
+        if (origin == allowedOrigin) {
+            response.addHeader("Access-Control-Allow-Origin", allowedOrigin)
+            response.addHeader("Vary", "Origin")
+            response.addHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            response.addHeader("Access-Control-Allow-Headers", "Authorization, Content-Type")
+            response.addHeader("Access-Control-Allow-Private-Network", "true")
+            response.addHeader("Access-Control-Max-Age", "300")
+        }
+    }
+
+    private fun isSessionValid(token: String): Boolean {
+        val expiry = sessions[token] ?: return false
+        if (System.currentTimeMillis() >= expiry) { sessions.remove(token); return false }
+        return true
+    }
+
     override fun serve(session: IHTTPSession): Response {
+        val origin = session.headers["origin"]
+        val corsRoute = session.uri == "/pair" || session.uri == "/health"
+        if (session.method == Method.OPTIONS && corsRoute) {
+            val response = newFixedLengthResponse(Response.Status.NO_CONTENT, "text/plain", "")
+            addCors(response, origin)
+            return response
+        }
+        if (session.uri == "/pair") {
+            if (origin != allowedOrigin) return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json", """{"error":"origin_forbidden"}""")
+            if (session.method != Method.POST) return json(Response.Status.METHOD_NOT_ALLOWED, JSONObject().put("error", "method_not_allowed"), origin)
+            val files = HashMap<String, String>()
+            return try {
+                session.parseBody(files)
+                val raw = files["postData"]?.let { File(it).readText(Charsets.UTF_8) } ?: "{}"
+                val submitted = JSONObject(raw).optString("code", "")
+                if (!submitted.matches(Regex("[0-9]{8}"))) return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_code"), origin)
+                val expectedHash = MessageDigest.getInstance("SHA-256").digest(submitted.toByteArray(Charsets.UTF_8))
+                val now = System.currentTimeMillis()
+                val paired = synchronized(securityPrefs) {
+                    val stored = securityPrefs.getString("pair_code_hash", null) ?: return@synchronized false
+                    val expiry = securityPrefs.getLong("pair_code_expiry", 0L)
+                    val storedBytes = try { Base64.decode(stored, Base64.NO_WRAP) } catch (_: Exception) { byteArrayOf() }
+                    val match = expiry > now && MessageDigest.isEqual(storedBytes, expectedHash)
+                    if (match) securityPrefs.edit().remove("pair_code_hash").remove("pair_code_expiry").commit()
+                    match
+                }
+                if (!paired) return json(Response.Status.UNAUTHORIZED, JSONObject().put("error", "code_invalid_or_expired"), origin)
+                val tokenBytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+                val token = Base64.encodeToString(tokenBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                sessions[token] = now + sessionLifetimeMs
+                json(Response.Status.OK, JSONObject().put("paired", true).put("token", token).put("expiresInSeconds", 900), origin)
+            } catch (_: Exception) {
+                json(Response.Status.BAD_REQUEST, JSONObject().put("error", "invalid_request"), origin)
+            }
+        }
+
         val supplied = session.headers["authorization"]?.removePrefix("Bearer ") ?: ""
-        val valid = MessageDigest.isEqual(supplied.toByteArray(Charsets.UTF_8), apiToken.toByteArray(Charsets.UTF_8))
-        if (!valid) return newFixedLengthResponse(Response.Status.UNAUTHORIZED, "application/json", """{"error":"unauthorized"}""")
+        val masterValid = MessageDigest.isEqual(supplied.toByteArray(Charsets.UTF_8), apiToken.toByteArray(Charsets.UTF_8))
+        val sessionValid = session.uri == "/health" && isSessionValid(supplied)
+        if (!masterValid && !sessionValid) return newFixedLengthResponse(Response.Status.UNAUTHORIZED, "application/json", """{"error":"unauthorized"}""")
+        if (session.uri == "/health" && origin != null && origin != allowedOrigin) return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json", """{"error":"origin_forbidden"}""")
         if (session.method == Method.GET && session.uri == "/health") {
-            return newFixedLengthResponse(Response.Status.OK, "application/json",
+            val snapshot = database.snapshot()
+            val response = newFixedLengthResponse(Response.Status.OK, "application/json",
                 JSONObject().put("service", "ALBERT-KA").put("status", "local-server").put("maxVideoBytes", MAX_VIDEO_BYTES)
-                    .put("videoCount", database.snapshot().videoCount)
-                    .put("storedBytes", database.snapshot().storedBytes).toString())
+                    .put("videoCount", snapshot.videoCount).put("storedBytes", snapshot.storedBytes).toString())
+            addCors(response, origin)
+            return response
         }
         if (session.method == Method.POST && session.uri == "/upload") {
             val length = session.headers["content-length"]?.toLongOrNull()
@@ -240,18 +311,17 @@ private class LocalApi(
             val files = HashMap<String, String>()
             return try {
                 session.parseBody(files)
-                val tempPath = files["postData"]
-                    ?: return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Contenu manquant")
+                val tempPath = files["postData"] ?: return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Contenu manquant")
                 val temporaryFile = File(tempPath)
                 val actualBytes = temporaryFile.length()
                 if (actualBytes <= 0L) {
                     temporaryFile.delete()
-                    onEvent("Réception refusée : contenu vide.", "upload_rejected_empty", "warning")
+                    onEvent("Réception refusée : fichier vide.", "upload_rejected_empty", "warning")
                     return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Fichier vide")
                 }
                 if (actualBytes > MAX_VIDEO_BYTES) {
                     temporaryFile.delete()
-                    onEvent("Vidéo refusée : le contenu réel dépasse 50 Mo.", "upload_rejected_actual_size", "warning")
+                    onEvent("Vidéo refusée : contenu supérieur à 50 Mo.", "upload_rejected_actual_size", "warning")
                     return newFixedLengthResponse(Response.Status.PAYLOAD_TOO_LARGE, "text/plain", "Vidéo refusée : maximum 50 Mo")
                 }
                 val destination = File(mediaDir, "video_${java.util.UUID.randomUUID()}.mp4")
@@ -264,14 +334,11 @@ private class LocalApi(
                     }
                     database.recordVideo(destination)
                     onEvent("Vidéo reçue avec succès (${savedBytes / 1024L / 1024L} Mo).", "video_received", "info")
-                    newFixedLengthResponse(Response.Status.CREATED, "application/json",
-                        JSONObject().put("accepted", true).put("bytes", savedBytes).toString())
+                    newFixedLengthResponse(Response.Status.CREATED, "application/json", JSONObject().put("accepted", true).put("bytes", savedBytes).toString())
                 } catch (e: Exception) {
                     destination.delete()
                     throw e
-                } finally {
-                    temporaryFile.delete()
-                }
+                } finally { temporaryFile.delete() }
             } catch (e: Exception) {
                 onEvent("Erreur pendant la réception d'une vidéo.", "upload_failed", "error")
                 newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "text/plain", "Échec de réception")
@@ -280,4 +347,3 @@ private class LocalApi(
         return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Route inconnue")
     }
 }
-
