@@ -144,7 +144,7 @@ private class LocalApi(
                 File(tempPath).copyTo(destination, overwrite = false)
                 val savedBytes = destination.length()
                 database.recordVideo(destination)
-                onEvent("Vidéo reçue avec succès (${savedBytes / 1024L / 1024L} Mo).", "video_received")
+                onEvent("Vidéo reçue avec succès (${savedBytes / 1024L / 1024L} Mo).", "video_received", "info")
                 newFixedLengthResponse(Response.Status.CREATED, "application/json",
                     JSONObject().put("accepted", true).put("bytes", savedBytes).toString())
             } catch (e: Exception) {
