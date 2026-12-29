@@ -2,11 +2,15 @@
 
 Ce projet construit le serveur Android destiné à héberger les médias et les données d'ALBERT-KA. Il reste isolé de l'application web en production et de GESTION CRÉDIT PRO.
 
-## Fonctionnalités présentes dans la version 0.1.6
+## Fonctionnalités présentes dans la version expérimentale 0.1.9
 - Application Android native et service au premier plan.
 - API HTTP locale sur le port 8080.
 - `GET /health` : état du service, limite de taille, nombre de vidéos cataloguées et volume stocké.
 - `POST /upload` : réception du corps brut d'une vidéo, avec refus au-delà de 50 Mio.
+- Jumelage Chrome local : génération dans l'application propriétaire d'un code aléatoire à 8 chiffres, valable 2 minutes et à usage unique.
+- `GET /` : page de jumelage servie directement par le serveur du téléphone ; ouvrir `http://127.0.0.1:<port>/` dans Chrome sur le même téléphone.
+- `POST /pair` : échange du code temporaire contre un jeton de session limité à 15 minutes ; la clé API principale n'est jamais envoyée au navigateur.
+- `GET /health` accepte le jeton de session temporaire pour le test ; `POST /upload` reste protégé par la clé principale et n'est pas exposé au navigateur dans cette étape.
 - Clé API aléatoire de 256 bits ; la clé est chiffrée avec AES-GCM et protégée par une clé non exportable de l’Android Keystore ; chaque requête exige l’en-tête `Authorization: Bearer ...`.
 - L’ancienne préférence contenant la clé en clair est supprimée lors de la mise à niveau ; aucune clé secrète n’est affichée dans l’interface ou les notifications.
 - Le serveur écoute exclusivement sur `127.0.0.1` : aucune connexion depuis le Wi-Fi, le réseau mobile ou Internet.
@@ -25,8 +29,8 @@ Le serveur complet est construit par étapes, sans migration destructive :
 7. **Intégration ALBERT-KA** : adaptation du client et migration contrôlée seulement après tests de compatibilité, de sécurité et de restauration.
 
 ## Limites et sécurité
-- La version 0.1.6 est une fondation locale, pas encore un serveur public de production. Ne pas exposer directement le port 8080 à Internet.
-- Les routes locales exigent une clé API secrète protégée par Android Keystore et ne sont accessibles que depuis le téléphone (127.0.0.1). Aucun accès réseau distant n’est activé. Le relais HTTPS, l’authentification du propriétaire et la gestion sécurisée des clés restent à construire avant toute ouverture distante.
+- La version expérimentale 0.1.9 reste une fondation locale, pas encore un serveur public de production. Ne pas exposer directement le port 8080 à Internet.
+- La clé API principale reste protégée par Android Keystore. Le navigateur ne reçoit qu'un jeton de test temporaire, limité à la lecture de `/health`. Les routes restent accessibles uniquement depuis le téléphone (127.0.0.1). Aucun accès réseau distant n’est activé. Le relais HTTPS, l’authentification du propriétaire et la gestion sécurisée des clés restent à construire avant toute ouverture distante.
 - Le téléphone doit rester alimenté et connecté. Android, la batterie, la mémoire (2 Go sur l'appareil cible) et le stockage disponible limitent le nombre de connexions simultanées et la capacité de service.
 - Le stockage global dépend de l'espace réellement libre sur le téléphone ; 50 Mio est uniquement la taille maximale d'une vidéo individuelle.
 - Un téléphone derrière le CGNAT d'un opérateur mobile n'est généralement pas directement joignable depuis Internet. Un relais/tunnel externe sera nécessaire pour l'accès distant.
