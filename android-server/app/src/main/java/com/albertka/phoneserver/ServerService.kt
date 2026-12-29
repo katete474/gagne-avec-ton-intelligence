@@ -221,7 +221,7 @@ private class LocalApi(
     private val onEvent: (String, String, String) -> Unit
 ) : NanoHTTPD("127.0.0.1", port) {
     private val sessions = ConcurrentHashMap<String, Long>()
-    private val allowedOrigin = "https://katete474.github.io"
+    private val allowedOrigin = "http://127.0.0.1:$port"
     private val sessionLifetimeMs = 15L * 60L * 1000L
 
     private fun json(status: Response.IStatus, body: JSONObject, origin: String? = null): Response {
@@ -248,6 +248,43 @@ private class LocalApi(
     }
 
     override fun serve(session: IHTTPSession): Response {
+        if (session.method == Method.GET && session.uri == "/") {
+            val page = """<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALBERT-KA — Jumelage local</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:520px;margin:36px auto;padding:0 18px;color:#18202a}
+h1{font-size:1.45rem}input,button{box-sizing:border-box;width:100%;padding:14px;font-size:1rem;border:1px solid #9aa4b2;border-radius:9px;margin:8px 0}
+button{background:#172b4d;color:white;border:0;font-weight:600}#result{white-space:pre-wrap;background:#f1f4f7;padding:14px;border-radius:9px;margin-top:16px;overflow-wrap:anywhere}
+</style></head><body>
+<h1>ALBERT-KA — Serveur du téléphone</h1>
+<p>Entre le code à 8 chiffres affiché dans l’application ALBERT-KA Serveur.</p>
+<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Code à 8 chiffres">
+<button id="connect">Jumeler et vérifier</button><div id="result">Serveur local prêt. En attente du code.</div>
+<script>
+const result=document.getElementById('result'),button=document.getElementById('connect');
+button.addEventListener('click',async()=>{
+ const code=document.getElementById('code').value.trim();
+ if(!/^\\d{8}$/.test(code)){result.textContent='Entre le code à 8 chiffres.';return;}
+ button.disabled=true;result.textContent='Vérification du code…';
+ try{
+  const pair=await fetch('/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+  const data=await pair.json().catch(()=>({}));
+  if(!pair.ok||!data.token)throw new Error(data.error||('Jumelage refusé : HTTP '+pair.status));
+  const response=await fetch('/health',{headers:{'Authorization':'Bearer '+data.token}});
+  const state=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(state.error||('Lecture refusée : HTTP '+response.status));
+  result.textContent='JUMELAGE RÉUSSI\\nServeur : '+state.service+'\\nÉtat : '+state.status+'\\nVidéos enregistrées : '+state.videoCount+'\\nEspace utilisé : '+state.storedBytes+' octets\\nLimite par vidéo : '+Math.round(state.maxVideoBytes/1048576)+' Mo\\nSession temporaire : 15 minutes.';
+  document.getElementById('code').value='';
+ }catch(error){result.textContent='ÉCHEC : '+error.message+'\\nVérifie que le serveur est actif et que le code est encore valide.';}
+ finally{button.disabled=false;}
+});
+</script></body></html>"""
+            return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", page).apply {
+                addHeader("Cache-Control", "no-store")
+                addHeader("X-Content-Type-Options", "nosniff")
+            }
+        }
         val origin = session.headers["origin"]
         val corsRoute = session.uri == "/pair" || session.uri == "/health"
         if (session.method == Method.OPTIONS && corsRoute) {
