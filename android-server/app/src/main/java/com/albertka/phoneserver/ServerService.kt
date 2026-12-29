@@ -265,7 +265,7 @@ button{background:#172b4d;color:white;border:0;font-weight:600}#result{white-spa
 const result=document.getElementById('result'),button=document.getElementById('connect');
 button.addEventListener('click',async()=>{
  const code=document.getElementById('code').value.trim();
- if(!/^\\d{8}$/.test(code)){result.textContent='Entre le code à 8 chiffres.';return;}
+  if(!/^\d{8}$/.test(code)){result.textContent='Entre le code à 8 chiffres.';return;}
  button.disabled=true;result.textContent='Vérification du code…';
  try{
   const pair=await fetch('/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
@@ -274,9 +274,9 @@ button.addEventListener('click',async()=>{
   const response=await fetch('/health',{headers:{'Authorization':'Bearer '+data.token}});
   const state=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(state.error||('Lecture refusée : HTTP '+response.status));
-  result.textContent='JUMELAGE RÉUSSI\\nServeur : '+state.service+'\\nÉtat : '+state.status+'\\nVidéos enregistrées : '+state.videoCount+'\\nEspace utilisé : '+state.storedBytes+' octets\\nLimite par vidéo : '+Math.round(state.maxVideoBytes/1048576)+' Mo\\nSession temporaire : 15 minutes.';
+  result.textContent='JUMELAGE RÉUSSI\nServeur : '+state.service+'\nÉtat : '+state.status+'\nVidéos enregistrées : '+state.videoCount+'\nEspace utilisé : '+state.storedBytes+' octets\nLimite par vidéo : '+Math.round(state.maxVideoBytes/1048576)+' Mo\nSession temporaire : 15 minutes.';
   document.getElementById('code').value='';
- }catch(error){result.textContent='ÉCHEC : '+error.message+'\\nVérifie que le serveur est actif et que le code est encore valide.';}
+ }catch(error){result.textContent='ÉCHEC : '+error.message+'\nVérifie que le serveur est actif et que le code est encore valide.';}
  finally{button.disabled=false;}
 });
 </script></body></html>"""
