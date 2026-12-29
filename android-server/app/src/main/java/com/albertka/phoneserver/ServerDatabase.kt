@@ -163,6 +163,127 @@ class ServerDatabase(context: Context) :
         writableDatabase.insertOrThrow("videos", null, values)
     }
 
+
+    /**
+     * Hide or restore a moderation target without deleting its data.
+     * Supported types: profile, video, post, comment.
+     */
+    @Synchronized
+    fun setModerationVisibility(type: String, id: String, visible: Boolean): Boolean {
+        require(id.isNotBlank()) { "Identifiant manquant" }
+        val (table, statusColumn, active, hidden) = when (type) {
+            "profile" -> listOf("profiles", "status", "active", "hidden")
+            "video" -> listOf("videos", "state", "stored", "hidden")
+            "post" -> listOf("posts", "status", "published", "hidden")
+            "comment" -> listOf("comments", "status", "visible", "hidden")
+            else -> throw IllegalArgumentException("Type de contenu non pris en charge")
+        }
+        val values = ContentValues().apply { put(statusColumn, if (visible) active else hidden) }
+        return writableDatabase.update(table, values, "id = ?", arrayOf(id)) == 1
+    }
+
+    /**
+     * Permanently removes a target and its dependent records. Returns media paths
+     * that could not be deleted; callers must expose this only behind owner auth,
+     * an explicit confirmation step and a verified backup policy.
+     */
+    @Synchronized
+    fun permanentlyDelete(type: String, id: String, mediaDir: File): List<String> {
+        require(id.isNotBlank()) { "Identifiant manquant" }
+        val db = writableDatabase
+        val filesToDelete = linkedSetOf<String>()
+        db.beginTransaction()
+        try {
+            when (type) {
+                "comment" -> {
+                    db.delete("comments", "id = ?", arrayOf(id))
+                }
+                "video" -> {
+                    val fileName = db.rawQuery("SELECT file_name FROM videos WHERE id = ?", arrayOf(id)).use { c ->
+                        if (c.moveToFirst()) c.getString(0) else null
+                    }
+                    if (fileName != null) filesToDelete.add(fileName)
+                    db.delete("posts", "video_id = ?", arrayOf(id))
+                    db.delete("videos", "id = ?", arrayOf(id))
+                }
+                "post" -> {
+                    val videoId = db.rawQuery("SELECT video_id FROM posts WHERE id = ?", arrayOf(id)).use { c ->
+                        if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
+                    }
+                    db.delete("comments", "post_id = ?", arrayOf(id))
+                    db.delete("reactions", "post_id = ?", arrayOf(id))
+                    db.delete("posts", "id = ?", arrayOf(id))
+                    if (videoId != null) {
+                        val stillUsed = db.rawQuery("SELECT COUNT(*) FROM posts WHERE video_id = ?", arrayOf(videoId)).use { c ->
+                            c.moveToFirst() && c.getInt(0) > 0
+                        }
+                        if (!stillUsed) {
+                            val name = db.rawQuery("SELECT file_name FROM videos WHERE id = ?", arrayOf(videoId)).use { c ->
+                                if (c.moveToFirst()) c.getString(0) else null
+                            }
+                            if (name != null) filesToDelete.add(name)
+                            db.delete("videos", "id = ?", arrayOf(videoId))
+                        }
+                    }
+                }
+                "profile" -> {
+                    val photo = db.rawQuery("SELECT photo_file FROM profiles WHERE id = ?", arrayOf(id)).use { c ->
+                        if (c.moveToFirst()) c.getString(0) else null
+                    }
+                    if (!photo.isNullOrBlank()) filesToDelete.add(photo)
+                    val postIds = mutableListOf<String>()
+                    val videoIds = mutableListOf<String>()
+                    db.rawQuery("SELECT id, video_id FROM posts WHERE profile_id = ?", arrayOf(id)).use { c ->
+                        while (c.moveToNext()) {
+                            postIds.add(c.getString(0))
+                            if (!c.isNull(1)) videoIds.add(c.getString(1))
+                        }
+                    }
+                    postIds.forEach { postId ->
+                        db.delete("comments", "post_id = ?", arrayOf(postId))
+                        db.delete("reactions", "post_id = ?", arrayOf(postId))
+                    }
+                    db.delete("comments", "profile_id = ?", arrayOf(id))
+                    db.delete("reactions", "profile_id = ?", arrayOf(id))
+                    db.delete("private_messages", "sender_profile_id = ? OR recipient_profile_id = ?", arrayOf(id, id))
+                    db.delete("auth_sessions", "profile_id = ?", arrayOf(id))
+                    db.delete("posts", "profile_id = ?", arrayOf(id))
+                    db.delete("profiles", "id = ?", arrayOf(id))
+                    videoIds.distinct().forEach { videoId ->
+                        val stillUsed = db.rawQuery("SELECT COUNT(*) FROM posts WHERE video_id = ?", arrayOf(videoId)).use { c ->
+                            c.moveToFirst() && c.getInt(0) > 0
+                        }
+                        if (!stillUsed) {
+                            val name = db.rawQuery("SELECT file_name FROM videos WHERE id = ?", arrayOf(videoId)).use { c ->
+                                if (c.moveToFirst()) c.getString(0) else null
+                            }
+                            if (name != null) filesToDelete.add(name)
+                            db.delete("videos", "id = ?", arrayOf(videoId))
+                        }
+                    }
+                }
+                else -> throw IllegalArgumentException("Type de suppression non pris en charge")
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+
+        val root = mediaDir.canonicalFile
+        val failures = mutableListOf<String>()
+        filesToDelete.forEach { storedPath ->
+            try {
+                val candidate = File(root, storedPath).canonicalFile
+                if (candidate.parentFile != root || !candidate.exists() || !candidate.delete()) {
+                    if (candidate.exists()) failures.add(storedPath)
+                }
+            } catch (_: Exception) {
+                failures.add(storedPath)
+            }
+        }
+        return failures
+    }
+
     @Synchronized
     fun snapshot(): ServerSnapshot {
         val db = readableDatabase
