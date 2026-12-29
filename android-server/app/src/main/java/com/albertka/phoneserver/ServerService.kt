@@ -43,10 +43,35 @@ class ServerService : Service() {
         try {
             val mediaDir = File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), "ALBERT-KA")
             if (!mediaDir.exists() && !mediaDir.mkdirs()) throw IOException("Dossier vidéo inaccessible")
-            server = LocalApi(mediaDir, database, loadOrCreateApiToken()) { message, type, severity -> notifyEvent(message, type, severity) }
-                .also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
-            updateStatusNotification("Serveur actif — accès privé sur le téléphone uniquement")
-            notifyEvent("Le serveur ALBERT-KA a démarré en mode privé local. Aucun accès réseau externe.", "server_started")
+            val token = loadOrCreateApiToken()
+            var startedServer: LocalApi? = null
+            var lastPortError: IOException? = null
+            for (port in 8080..8090) {
+                val candidate = LocalApi(mediaDir, database, token, port) { message, type, severity ->
+                    notifyEvent(message, type, severity)
+                }
+                try {
+                    candidate.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+                    startedServer = candidate
+                    break
+                } catch (e: IOException) {
+                    candidate.stop()
+                    val message = e.message.orEmpty()
+                    if (message.contains("EADDRINUSE", ignoreCase = true) ||
+                        message.contains("Address already in use", ignoreCase = true)) {
+                        lastPortError = e
+                        continue
+                    }
+                    throw e
+                }
+            }
+            server = startedServer ?: throw IOException(
+                "Ports 8080 à 8090 déjà utilisés. Ferme l'application qui occupe ces ports puis réessaie.",
+                lastPortError
+            )
+            val activePort = server?.listeningPort ?: 8080
+            updateStatusNotification("Serveur actif — accès privé — port $activePort")
+            notifyEvent("Le serveur ALBERT-KA a démarré en mode privé local sur le port $activePort. Aucun accès réseau externe.", "server_started")
         } catch (e: Exception) {
             val reason = e.message ?: "erreur inconnue"
             notifyEvent("Échec du démarrage du serveur : $reason", "server_start_failed", "error")
@@ -188,8 +213,9 @@ private class LocalApi(
     private val mediaDir: File,
     private val database: ServerDatabase,
     private val apiToken: String,
+    port: Int,
     private val onEvent: (String, String, String) -> Unit
-) : NanoHTTPD("127.0.0.1", 8080) {
+) : NanoHTTPD("127.0.0.1", port) {
     override fun serve(session: IHTTPSession): Response {
         val supplied = session.headers["authorization"]?.removePrefix("Bearer ") ?: ""
         val valid = MessageDigest.isEqual(supplied.toByteArray(Charsets.UTF_8), apiToken.toByteArray(Charsets.UTF_8))
