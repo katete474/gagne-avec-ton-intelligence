@@ -15,6 +15,13 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import android.util.Base64
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 private const val STATUS_CHANNEL_ID = "albertka_server_status"
 private const val EVENTS_CHANNEL_ID = "albertka_server_events_v2"
@@ -70,12 +77,66 @@ class ServerService : Service() {
 
     private fun loadOrCreateApiToken(): String {
         val prefs = getSharedPreferences("server_security", MODE_PRIVATE)
-        val existing = prefs.getString("api_token", null)
-        if (!existing.isNullOrBlank()) return existing
+        val encrypted = prefs.getString("api_token_encrypted", null)
+        if (!encrypted.isNullOrBlank()) {
+            try {
+                val packed = Base64.decode(encrypted, Base64.NO_WRAP)
+                require(packed.size > 12) { "Clé chiffrée invalide" }
+                val iv = packed.copyOfRange(0, 12)
+                val ciphertext = packed.copyOfRange(12, packed.size)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, getOrCreateKeystoreKey(), GCMParameterSpec(128, iv))
+                return String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+            } catch (_: Exception) {
+                // Corrupted or invalidated local key: discard it and create a fresh secret.
+                prefs.edit().remove("api_token_encrypted").remove("api_token").commit()
+                deleteKeystoreKey()
+            }
+        } else {
+            // Discard the legacy plaintext preference from version 0.1.6.
+            prefs.edit().remove("api_token").commit()
+        }
+
         val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val generated = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-        check(prefs.edit().putString("api_token", generated).commit()) { "Impossible de sauvegarder la clé privée du serveur" }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKeystoreKey())
+        val encryptedBytes = cipher.iv + cipher.doFinal(generated.toByteArray(Charsets.UTF_8))
+        val stored = Base64.encodeToString(encryptedBytes, Base64.NO_WRAP)
+        check(prefs.edit().putString("api_token_encrypted", stored).commit()) {
+            "Impossible de sauvegarder la clé privée chiffrée du serveur"
+        }
         return generated
+    }
+
+    private fun getOrCreateKeystoreKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        return generator.generateKey()
+    }
+
+    private fun deleteKeystoreKey() {
+        try {
+            KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                if (containsAlias(KEY_ALIAS)) deleteEntry(KEY_ALIAS)
+            }
+        } catch (_: Exception) { }
+    }
+
+    companion object {
+        private const val KEY_ALIAS = "albertka_server_api_key_v1"
     }
 
     private fun createNotificationChannels() {
