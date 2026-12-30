@@ -6,6 +6,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import java.net.NetworkInterface
 import android.text.InputType
 import android.view.Gravity
 import android.widget.Button
@@ -21,6 +24,15 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var status: TextView
     private val notificationRequestCode = 4103
+    private val dashboardHandler = Handler(Looper.getMainLooper())
+    private val dashboardRefresh = object : Runnable {
+        override fun run() {
+            if (::status.isInitialized && auth.isConfigured) {
+                refreshDashboardStatus()
+                dashboardHandler.postDelayed(this, 1000L)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -130,6 +142,45 @@ class MainActivity : Activity() {
             text = "Déconnexion"
             setOnClickListener { showAccessScreen() }
         }, fieldParams())
+        refreshDashboardStatus()
+        dashboardHandler.removeCallbacks(dashboardRefresh)
+        dashboardHandler.post(dashboardRefresh)
+    }
+
+    private fun refreshDashboardStatus() {
+        val prefs = getSharedPreferences("server_security", MODE_PRIVATE)
+        val port = prefs.getInt("active_port", -1)
+        val startedAt = prefs.getLong("active_since", 0L)
+        val requests = prefs.getLong("request_count", 0L)
+        if (port > 0 && startedAt > 0L) {
+            val elapsed = ((System.currentTimeMillis() - startedAt).coerceAtLeast(0L)) / 1000L
+            val duration = String.format("%02d h %02d min %02d s", elapsed / 3600L, (elapsed % 3600L) / 60L, elapsed % 60L)
+            val ip = localIpv4Address()
+            status.text = "ÉTAT : SERVEUR ACTIF\nDurée : $duration\nAdresse Wi-Fi : ${if (ip == null) "non disponible" else "http://$ip:$port/"}\nPort : $port\nRequêtes reçues : $requests"
+        } else {
+            status.text = "ÉTAT : SERVEUR ARRÊTÉ\nDurée : 00 h 00 min 00 s\nAdresse Wi-Fi : —\nPort : —\nRequêtes reçues : $requests"
+        }
+    }
+
+    private fun localIpv4Address(): String? {
+        return try {
+            val interfaces = NetworkInterface.getNetworkInterfaces()
+            while (interfaces.hasMoreElements()) {
+                val network = interfaces.nextElement()
+                if (!network.isUp || network.isLoopback) continue
+                val addresses = network.inetAddresses
+                while (addresses.hasMoreElements()) {
+                    val address = addresses.nextElement()
+                    if (address is java.net.Inet4Address && address.isSiteLocalAddress) return address.hostAddress
+                }
+            }
+            null
+        } catch (_: Exception) { null }
+    }
+
+    override fun onDestroy() {
+        dashboardHandler.removeCallbacks(dashboardRefresh)
+        super.onDestroy()
     }
 
     private fun addText(value: String, size: Float) {
