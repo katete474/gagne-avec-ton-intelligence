@@ -222,7 +222,7 @@ private class LocalApi(
     private val database: ServerDatabase,
     private val apiToken: String,
     private val securityPrefs: android.content.SharedPreferences,
-    port: Int,
+    private val port: Int,
     private val onEvent: (String, String, String) -> Unit
 ) : NanoHTTPD("0.0.0.0", port) {
     private val sessions = ConcurrentHashMap<String, Long>()
