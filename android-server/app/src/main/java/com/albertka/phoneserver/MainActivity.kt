@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import java.net.NetworkInterface
+import java.net.HttpURLConnection
+import java.net.URL
 import android.text.InputType
 import android.view.Gravity
 import android.widget.Button
@@ -23,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var auth: OwnerAuth
     private lateinit var root: LinearLayout
     private lateinit var status: TextView
+    private lateinit var networkDiagnostic: TextView
     private val notificationRequestCode = 4103
     private val dashboardHandler = Handler(Looper.getMainLooper())
     private val dashboardRefresh = object : Runnable {
@@ -100,6 +103,16 @@ class MainActivity : Activity() {
         addText("Propriétaire connecté :\n${OwnerAuth.OWNER_EMAIL}", 15f)
         status = TextView(this).apply { textSize = 17f; text = "Serveur local : état non vérifié" }
         root.addView(status, fieldParams())
+        networkDiagnostic = TextView(this).apply {
+            textSize = 14f
+            text = "DIAGNOSTIC RÉSEAU ORANGE\nNon effectué"
+            setPadding(0, 8, 0, 12)
+        }
+        root.addView(networkDiagnostic, fieldParams())
+        root.addView(Button(this).apply {
+            text = "Diagnostiquer la connexion Internet"
+            setOnClickListener { runNetworkDiagnostic() }
+        }, fieldParams())
         val pairingDisplay = TextView(this).apply {
             textSize = 18f
             text = "Code de jumelage : aucun"
@@ -160,6 +173,48 @@ class MainActivity : Activity() {
         } else {
             status.text = "ÉTAT : SERVEUR ARRÊTÉ\nDurée : 00 h 00 min 00 s\nAdresse Wi-Fi : —\nPort : —\nRequêtes reçues : $requests"
         }
+    }
+
+    private fun runNetworkDiagnostic() {
+        networkDiagnostic.text = "DIAGNOSTIC RÉSEAU ORANGE\nVérification de l'adresse Internet…"
+        Thread {
+            val localIp = localIpv4Address() ?: "non détectée"
+            var publicIp: String? = null
+            var failure: String? = null
+            try {
+                val connection = (URL("https://api.ipify.org").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 7000
+                    readTimeout = 7000
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "text/plain")
+                }
+                try {
+                    if (connection.responseCode == 200) {
+                        publicIp = connection.inputStream.bufferedReader().use { it.readText().trim() }
+                    } else failure = "Service IP indisponible (HTTP ${connection.responseCode})"
+                } finally { connection.disconnect() }
+            } catch (e: Exception) {
+                failure = e.message ?: "Connexion Internet impossible"
+            }
+            val ip = publicIp
+            val result = if (ip == null) {
+                "DIAGNOSTIC RÉSEAU ORANGE\nAdresse locale : $localIp\nAdresse publique : non obtenue\nErreur : $failure\nRéessaie avec les données mobiles Orange activées."
+            } else {
+                val parts = ip.split(".").mapNotNull { it.toIntOrNull() }
+                val validIpv4 = parts.size == 4 && parts.all { it in 0..255 }
+                val first = if (validIpv4) parts[0] else -1
+                val second = if (validIpv4) parts[1] else -1
+                val carrierNat = validIpv4 && first == 100 && second in 64..127
+                val privateAddress = validIpv4 && (first == 10 || first == 192 && second == 168 || first == 172 && second in 16..31)
+                val classification = when {
+                    !validIpv4 -> "Adresse retournée non reconnue comme IPv4"
+                    carrierNat || privateAddress -> "Adresse non publique détectée : NAT opérateur ou réseau privé probable"
+                    else -> "Adresse IPv4 publique apparente"
+                }
+                "DIAGNOSTIC RÉSEAU ORANGE\nAdresse locale du téléphone : $localIp\nAdresse vue sur Internet : $ip\nRésultat : $classification\nImportant : cela ne confirme pas que le port 8080 accepte les connexions entrantes. Un test externe reste nécessaire."
+            }
+            runOnUiThread { if (::networkDiagnostic.isInitialized) networkDiagnostic.text = result }
+        }.start()
     }
 
     private fun localIpv4Address(): String? {
