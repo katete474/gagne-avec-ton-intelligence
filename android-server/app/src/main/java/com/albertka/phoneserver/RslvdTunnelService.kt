@@ -70,5 +70,10 @@ class RslvdTunnelService : Service() {
         return builder.setContentTitle("ALBERT-KA — Relais Internet").setContentText(message)
             .setSmallIcon(android.R.drawable.stat_sys_upload).setOngoing(true).build()
     }
-    override fun onDestroy() {\n        getSharedPreferences("server_security", MODE_PRIVATE).edit().putString("rslvd_tunnel_status", "arrêté").apply()\n        scope.cancel(); super.onDestroy()\n    }
+    override fun onDestroy() {
+        getSharedPreferences("server_security", MODE_PRIVATE).edit()
+            .putString("rslvd_tunnel_status", "arrêté").apply()
+        scope.cancel()
+        super.onDestroy()
+    }
 }
