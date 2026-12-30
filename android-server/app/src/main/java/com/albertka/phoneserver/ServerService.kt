@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
 private const val STATUS_CHANNEL_ID = "albertka_server_status"
 private const val EVENTS_CHANNEL_ID = "albertka_server_events_v2"
 private const val NOTIFICATION_ID = 4102
-private const val MAX_VIDEO_BYTES = 50L * 1024L * 1024L
+private const val MAX_VIDEO_BYTES = 30L * 1024L * 1024L
 private const val ACTION_STOP = "com.albertka.phoneserver.STOP"
 
 class ServerService : Service() {
@@ -359,8 +359,8 @@ button.addEventListener('click',async()=>{
                 return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Fichier vide")
             }
             if (length > MAX_VIDEO_BYTES) {
-                onEvent("Vidéo refusée : elle dépasse la limite de 50 Mo.", "upload_rejected_size", "warning")
-                return newFixedLengthResponse(Response.Status.PAYLOAD_TOO_LARGE, "text/plain", "Vidéo refusée : maximum 50 Mo")
+                onEvent("Vidéo refusée : elle dépasse la limite de 30 Mo.", "upload_rejected_size", "warning")
+                return newFixedLengthResponse(Response.Status.PAYLOAD_TOO_LARGE, "text/plain", "Vidéo refusée : maximum 30 Mo")
             }
             val files = HashMap<String, String>()
             return try {
@@ -375,8 +375,8 @@ button.addEventListener('click',async()=>{
                 }
                 if (actualBytes > MAX_VIDEO_BYTES) {
                     temporaryFile.delete()
-                    onEvent("Vidéo refusée : contenu supérieur à 50 Mo.", "upload_rejected_actual_size", "warning")
-                    return newFixedLengthResponse(Response.Status.PAYLOAD_TOO_LARGE, "text/plain", "Vidéo refusée : maximum 50 Mo")
+                    onEvent("Vidéo refusée : contenu supérieur à 30 Mo.", "upload_rejected_actual_size", "warning")
+                    return newFixedLengthResponse(Response.Status.PAYLOAD_TOO_LARGE, "text/plain", "Vidéo refusée : maximum 30 Mo")
                 }
                 val destination = File(mediaDir, "video_${java.util.UUID.randomUUID()}.mp4")
                 try {
