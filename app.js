@@ -294,7 +294,7 @@ async function startCameraRecording(){
    if(!blob.size){showMsg('submitMsg','La vidéo enregistrée est vide. Réessayez.',true);closePhoneCamera(true);return}
    selectedVideoFile=new File([blob],'albert-ka-camera-'+Date.now()+'.'+ext,{type,lastModified:Date.now()});
    selectedVideoFile.__akH264Mp4=type.includes('avc1')&&type.includes('mp4a');
-   selectedVideoFile.__akDurationSeconds=Math.max(1,Math.min(179,(Date.now()-phoneCameraStartedAt)/1000));
+   selectedVideoFile.__akDurationSeconds=Math.max(1,Math.min(180,(Date.now()-phoneCameraStartedAt)/1000));
    if(phoneCameraAudioDestination){if(phoneCameraMusicSource){try{phoneCameraMusicSource.disconnect(phoneCameraAudioDestination)}catch(_){}}phoneCameraAudioDestination.stream.getTracks().forEach(t=>t.stop());phoneCameraAudioDestination=null}
    if(window.birthdayAudio){window.birthdayAudio.pause();try{window.birthdayAudio.currentTime=0}catch(_){}}
    closePhoneCamera(true);validateSelectedVideo();
@@ -306,9 +306,9 @@ async function startCameraRecording(){
   phoneCameraClock=setInterval(()=>{
    const elapsed=Math.floor((Date.now()-phoneCameraStartedAt)/1000),m=String(Math.floor(elapsed/60)).padStart(2,'0'),sec=String(elapsed%60).padStart(2,'0');
    $('phoneCameraStatus').textContent='🔴 Enregistrement en cours · '+m+':'+sec;
-   if(elapsed>=179)stopCameraRecording();
+   if(elapsed>=180)stopCameraRecording();
   },500);
-  phoneCameraLimit=setTimeout(()=>stopCameraRecording(),179000);
+  phoneCameraLimit=setTimeout(()=>stopCameraRecording(),180000);
  }catch(e){console.warn('Démarrage caméra ALBERT-KA impossible',e);closePhoneCamera(true);showMsg('submitMsg','Impossible de démarrer l’enregistrement : '+(e.message||'erreur caméra')+'. Vérifiez les autorisations et réessayez.',true)}
 }
 function stopCameraRecording(){
@@ -330,9 +330,9 @@ function closePhoneCamera(hide=true){
 window.openPhoneCamera=openPhoneCamera;window.startCameraRecording=startCameraRecording;window.stopCameraRecording=stopCameraRecording;window.closePhoneCamera=closePhoneCamera;
 let videoPreparationBusy=false;
 async function transcodeVideoForLimits(file,duration,onProgress){
- const MAX_BYTES=50*1024*1024,MAX_SECONDS=179;
+ const MAX_BYTES=30*1024*1024,MAX_SECONDS=180;
  const targetSeconds=Math.min(MAX_SECONDS,duration);
- if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Ce navigateur ne peut pas adapter automatiquement cette vidéo. Essayez une vidéo de moins de 3 minutes et 50 Mo.');
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Ce navigateur ne peut pas adapter automatiquement cette vidéo. Essayez une vidéo de 3 minutes maximum et 30 Mo maximum.');
  const url=URL.createObjectURL(file),video=document.createElement('video');
  video.preload='auto';video.playsInline=true;video.setAttribute('playsinline','');video.muted=false;video.volume=1;
  let canvasStream=null,sourceStream=null,combined=null,drawTimer=null,stopTimer=null;
@@ -399,15 +399,15 @@ async function validateSelectedVideo(){
   if(!Number.isFinite(duration)||duration<=0){showMsg('submitMsg','Impossible de lire la durée de cette vidéo. Choisissez un autre fichier.',true);selectedVideoFile=null;return}
   // Garder le fichier original et sa piste audio intacte lorsqu'il respecte déjà les limites.
   // Le réencodage est réservé aux vidéos trop longues ou trop volumineuses.
-  const needsAdaptation=duration>=180||f.size>50*1024*1024;
+  const needsAdaptation=duration>180||f.size>30*1024*1024;
   if(!needsAdaptation){videoDuration=duration;$('durationText').textContent=durationLabel(videoDuration);$('durationBox').classList.remove('hidden');showMsg('submitMsg','Vidéo originale conservée : '+durationLabel(videoDuration)+' · '+(f.size/1024/1024).toFixed(1)+' Mo. Son original préservé.');return}
   videoPreparationBusy=true;
   const originalName=f.name;
-  showMsg('submitMsg','Adaptation automatique en cours : limite de 3 minutes et 50 Mo. Ne fermez pas cette page.');
+  showMsg('submitMsg','Adaptation automatique en cours : limite de 3 minutes et 30 Mo. Ne fermez pas cette page.');
   try{
    const adapted=await transcodeVideoForLimits(f,duration,(current,total)=>{const percent=Math.min(99,Math.floor(current/Math.max(1,total)*100));$('submitMsg').textContent='Adaptation automatique de la vidéo… '+durationLabel(current)+' / '+durationLabel(total)});
    if(selectedVideoFile!==f)return;
-   selectedVideoFile=adapted;videoDuration=adapted.__akDurationSeconds||Math.min(179,duration);
+   selectedVideoFile=adapted;videoDuration=adapted.__akDurationSeconds||Math.min(180,duration);
    $('durationText').textContent=durationLabel(videoDuration);$('durationBox').classList.remove('hidden');
    showMsg('submitMsg','Vidéo coupée depuis le début et optimisée : '+durationLabel(videoDuration)+' · '+(adapted.size/1024/1024).toFixed(1)+' Mo. Son original conservé sans ajout de musique ALBERT-KA.');
   }catch(error){if(selectedVideoFile===f){selectedVideoFile=null;videoDuration=0;showMsg('submitMsg','Préparation automatique impossible : '+(error.message||'erreur vidéo')+' Choisissez un autre fichier.',true)}}
@@ -676,8 +676,8 @@ function submitVideo(){
  const selectedMime=akNormalizeMediaMime(file),allowedPhotoMimes=['image/jpeg','image/png','image/webp'],allowedVideoMimes=['video/mp4','video/webm','video/quicktime','video/x-m4v','video/3gpp'];
  if(isSimplePhoto&&!allowedPhotoMimes.includes(selectedMime))return showMsg('submitMsg','Format de photo non accepté. Utilisez JPG, PNG ou WebP.',true);
  if(!isSimplePhoto&&!allowedVideoMimes.includes(selectedMime))return showMsg('submitMsg','Format vidéo non accepté. Utilisez MP4, WebM, MOV, M4V ou 3GP.',true);
- if(file.size>(isSimplePhoto?12:50)*1024*1024)return showMsg('submitMsg',isSimplePhoto?'La photo dépasse 12 Mo.':'La vidéo préparée dépasse encore 50 Mo. Choisissez un autre fichier.',true);
- if(!isSimplePhoto&&duration>=180)return showMsg('submitMsg','La vidéo doit être préparée automatiquement avant la publication. Attendez la fin de la préparation.',true);
+ if(file.size>(isSimplePhoto?12:30)*1024*1024)return showMsg('submitMsg',isSimplePhoto?'La photo dépasse 12 Mo.':'La vidéo préparée dépasse encore 30 Mo. Choisissez un autre fichier.',true);
+ if(!isSimplePhoto&&duration>180)return showMsg('submitMsg','La vidéo doit être préparée automatiquement avant la publication. Attendez la fin de la préparation.',true);
  const btn=$(isPhotoPublication?'submitPhotoBtn':'submitBtn');
  // Une seule publication active par onglet : son état de progression reste isolé.
  // Les autres visiteurs et les autres navigateurs gardent leurs propres sessions.
