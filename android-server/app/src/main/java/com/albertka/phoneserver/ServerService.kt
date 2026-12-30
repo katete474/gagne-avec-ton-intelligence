@@ -71,7 +71,11 @@ class ServerService : Service() {
                 lastPortError
             )
             val activePort = server?.listeningPort ?: 8080
-            getSharedPreferences("server_security", MODE_PRIVATE).edit().putInt("active_port", activePort).apply()
+            getSharedPreferences("server_security", MODE_PRIVATE).edit()
+                .putInt("active_port", activePort)
+                .putLong("active_since", System.currentTimeMillis())
+                .putLong("request_count", 0L)
+                .apply()
             updateStatusNotification("Serveur actif — accès privé — port $activePort")
             notifyEvent("Le serveur ALBERT-KA a démarré en mode privé local sur le port $activePort. Aucun accès réseau externe.", "server_started")
         } catch (e: Exception) {
@@ -94,7 +98,8 @@ class ServerService : Service() {
     override fun onDestroy() {
         server?.stop()
         server = null
-        if (::database.isInitialized) getSharedPreferences("server_security", MODE_PRIVATE).edit().remove("active_port").apply()
+        if (::database.isInitialized) getSharedPreferences("server_security", MODE_PRIVATE).edit()
+            .remove("active_port").remove("active_since").apply()
         if (::notifications.isInitialized) {
             notifications.cancel(NOTIFICATION_ID)
         }
@@ -219,9 +224,8 @@ private class LocalApi(
     private val securityPrefs: android.content.SharedPreferences,
     port: Int,
     private val onEvent: (String, String, String) -> Unit
-) : NanoHTTPD("127.0.0.1", port) {
+) : NanoHTTPD("0.0.0.0", port) {
     private val sessions = ConcurrentHashMap<String, Long>()
-    private val allowedOrigin = "http://127.0.0.1:$port"
     private val sessionLifetimeMs = 15L * 60L * 1000L
 
     private fun json(status: Response.IStatus, body: JSONObject, origin: String? = null): Response {
@@ -230,9 +234,21 @@ private class LocalApi(
         return response
     }
 
+    private fun isAllowedLocalOrigin(origin: String?): Boolean {
+        if (origin.isNullOrBlank()) return false
+        return try {
+            val uri = java.net.URI(origin)
+            if (uri.scheme != "http" || uri.port != port) return false
+            val host = uri.host ?: return false
+            if (host.equals("localhost", true) || host == "127.0.0.1") return true
+            val address = java.net.InetAddress.getByName(host)
+            address.isSiteLocalAddress && address.hostAddress == host
+        } catch (_: Exception) { false }
+    }
+
     private fun addCors(response: Response, origin: String?) {
-        if (origin == allowedOrigin) {
-            response.addHeader("Access-Control-Allow-Origin", allowedOrigin)
+        if (isAllowedLocalOrigin(origin)) {
+            response.addHeader("Access-Control-Allow-Origin", origin!!)
             response.addHeader("Vary", "Origin")
             response.addHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             response.addHeader("Access-Control-Allow-Headers", "Authorization, Content-Type")
@@ -248,6 +264,7 @@ private class LocalApi(
     }
 
     override fun serve(session: IHTTPSession): Response {
+        securityPrefs.edit().putLong("request_count", securityPrefs.getLong("request_count", 0L) + 1L).apply()
         if (session.method == Method.GET && session.uri == "/") {
             val page = """<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -293,7 +310,7 @@ button.addEventListener('click',async()=>{
             return response
         }
         if (session.uri == "/pair") {
-            if (origin != allowedOrigin) return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json", """{"error":"origin_forbidden"}""")
+            if (!isAllowedLocalOrigin(origin)) return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json", """{"error":"origin_forbidden"}""")
             if (session.method != Method.POST) return json(Response.Status.METHOD_NOT_ALLOWED, JSONObject().put("error", "method_not_allowed"), origin)
             val files = HashMap<String, String>()
             return try {
@@ -325,7 +342,7 @@ button.addEventListener('click',async()=>{
         val masterValid = MessageDigest.isEqual(supplied.toByteArray(Charsets.UTF_8), apiToken.toByteArray(Charsets.UTF_8))
         val sessionValid = session.uri == "/health" && isSessionValid(supplied)
         if (!masterValid && !sessionValid) return newFixedLengthResponse(Response.Status.UNAUTHORIZED, "application/json", """{"error":"unauthorized"}""")
-        if (session.uri == "/health" && origin != null && origin != allowedOrigin) return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json", """{"error":"origin_forbidden"}""")
+        if (session.uri == "/health" && origin != null && !isAllowedLocalOrigin(origin)) return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json", """{"error":"origin_forbidden"}""")
         if (session.method == Method.GET && session.uri == "/health") {
             val snapshot = database.snapshot()
             val response = newFixedLengthResponse(Response.Status.OK, "application/json",
