@@ -222,9 +222,9 @@ private class LocalApi(
     private val database: ServerDatabase,
     private val apiToken: String,
     private val securityPrefs: android.content.SharedPreferences,
-    private val port: Int,
+    private val listenPort: Int,
     private val onEvent: (String, String, String) -> Unit
-) : NanoHTTPD("0.0.0.0", port) {
+) : NanoHTTPD("0.0.0.0", listenPort) {
     private val sessions = ConcurrentHashMap<String, Long>()
     private val sessionLifetimeMs = 15L * 60L * 1000L
 
@@ -238,7 +238,7 @@ private class LocalApi(
         if (origin.isNullOrBlank()) return false
         return try {
             val uri = java.net.URI(origin)
-            if (uri.scheme != "http" || uri.port != port) return false
+            if (uri.scheme != "http" || uri.port != listenPort) return false
             val host = uri.host ?: return false
             if (host.equals("localhost", true) || host == "127.0.0.1") return true
             val address = java.net.InetAddress.getByName(host)
