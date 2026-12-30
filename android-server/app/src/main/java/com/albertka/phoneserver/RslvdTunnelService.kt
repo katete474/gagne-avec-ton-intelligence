@@ -29,8 +29,7 @@ class RslvdTunnelService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
         }
         fun stop(context: Context) {
-            val intent = Intent(context, RslvdTunnelService::class.java).setAction(ACTION_STOP)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
+            context.stopService(Intent(context, RslvdTunnelService::class.java))
         }
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -39,7 +38,7 @@ class RslvdTunnelService : Service() {
         if (intent?.action == ACTION_STOP) {
             getSharedPreferences("server_security", MODE_PRIVATE).edit().putString("rslvd_tunnel_status", "arrêté").apply()
             scope.cancel()
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopForeground(true)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -56,7 +55,7 @@ class RslvdTunnelService : Service() {
             }
             try { client.run(this) } finally {
                 getSharedPreferences("server_security", MODE_PRIVATE).edit().putString("rslvd_tunnel_status", "arrêté").apply()
-                stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+                stopForeground(true); stopSelf()
             }
         }
         return START_NOT_STICKY
@@ -71,5 +70,5 @@ class RslvdTunnelService : Service() {
         return builder.setContentTitle("ALBERT-KA — Relais Internet").setContentText(message)
             .setSmallIcon(android.R.drawable.stat_sys_upload).setOngoing(true).build()
     }
-    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+    override fun onDestroy() {\n        getSharedPreferences("server_security", MODE_PRIVATE).edit().putString("rslvd_tunnel_status", "arrêté").apply()\n        scope.cancel(); super.onDestroy()\n    }
 }
