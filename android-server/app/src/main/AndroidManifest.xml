@@ -20,6 +20,10 @@
             </intent-filter>
         </activity>
         <service
+            android:name=".RslvdTunnelService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service
             android:name=".ServerService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
