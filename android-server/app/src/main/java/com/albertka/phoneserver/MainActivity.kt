@@ -140,6 +140,44 @@ class MainActivity : Activity() {
                 }
             }
         }, fieldParams())
+        val relayTitle = TextView(this).apply { text = "RELAIS INTERNET GRATUIT (rslvd)"; textSize = 16f; setPadding(0, 18, 0, 6) }
+        root.addView(relayTitle, fieldParams())
+        val relayToken = EditText(this).apply {
+            setSingleLine(true)
+            hint = "Jeton du tunnel rslvd"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        root.addView(relayToken, fieldParams())
+        val relayStatus = TextView(this).apply { textSize = 14f; text = "Relais Internet : non démarré" }
+        root.addView(relayStatus, fieldParams())
+        root.addView(Button(this).apply {
+            text = "Activer l'accès Internet public"
+            setOnClickListener {
+                val token = relayToken.text.toString().trim()
+                val activePort = getSharedPreferences("server_security", MODE_PRIVATE).getInt("active_port", -1)
+                if (activePort !in 1..65535) relayStatus.text = "Démarre d'abord le serveur local."
+                else if (token.isBlank()) relayStatus.text = "Ajoute d'abord le jeton du tunnel rslvd."
+                else {
+                    RslvdTunnelService.start(this@MainActivity, token, activePort)
+                    relayStatus.text = "Connexion au relais demandée…"
+                }
+            }
+        }, fieldParams())
+        root.addView(Button(this).apply {
+            text = "Arrêter le relais Internet"
+            setOnClickListener { RslvdTunnelService.stop(this@MainActivity); relayStatus.text = "Arrêt demandé." }
+        }, fieldParams())
+        val relayRefresh = object : Runnable {
+            override fun run() {
+                if (::status.isInitialized && auth.isConfigured) {
+                    relayStatus.text = "Relais Internet : " + getSharedPreferences("server_security", MODE_PRIVATE)
+                        .getString("rslvd_tunnel_status", "non démarré")
+                    dashboardHandler.postDelayed(this, 2000L)
+                }
+            }
+        }
+        dashboardHandler.post(relayRefresh)
+
         root.addView(Button(this).apply {
             text = "Démarrer le serveur local"
             setOnClickListener { requestNotificationPermissionAndStart() }
