@@ -6,7 +6,8 @@ on:
     branches:
       - albertka-rslvd-android-evaluation
     paths:
-      - ".github/workflows/rslvd-android-client-poc.yml"\n      - "android-server/**"
+      - ".github/workflows/rslvd-android-client-poc.yml"
+      - "android-server/**"
 
 permissions:
   contents: read
